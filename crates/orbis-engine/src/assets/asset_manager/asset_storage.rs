@@ -1,15 +1,14 @@
 use std::collections::HashMap;
 use std::hash::Hash;
 
-use super::asset_id::*;
-use crate::ResourceId;
+use super::asset_id::{AssetId, AssetIdAllocator, AssetIdValue};
 
 pub trait Asset: Sized + 'static {
     type Key: Eq + Hash + Clone;
 
     fn key(&self) -> &Self::Key;
 
-    fn dependencies(&self) -> Vec<ResourceId> {
+    fn asset_dependencies(&self) -> Vec<AssetId> {
         Vec::new()
     }
 
@@ -18,56 +17,124 @@ pub trait Asset: Sized + 'static {
     }
 }
 
+pub trait TypedAsset: Asset {
+    type Id: AssetIdValue + Eq + Hash;
+}
+
 #[derive(Debug)]
 struct Slot<T> {
     version: u32,
     value: T,
 }
 
-pub struct AssetStorage<T: Asset> {
-    slots: HashMap<ResourceId, Slot<T>>,
+pub struct AssetStorage<T: Asset, I> {
+    slots: HashMap<I, Slot<T>>,
 }
 
-impl<T: Asset> Default for AssetStorage<T> {
+impl<T: Asset, I> Default for AssetStorage<T, I> {
     fn default() -> Self {
-        Self {
-            slots: HashMap::new(),
-        }
+        Self { slots: HashMap::new() }
     }
 }
 
-impl<T: Asset> AssetStorage<T> {
-    pub fn insert(&mut self, id: ResourceId, asset: T) -> AssetHandle<T> {
+impl<T: Asset, I: Copy + Eq + Hash> AssetStorage<T, I> {
+    pub fn insert(&mut self, id: I, asset: T) {
         debug_assert!(!self.slots.contains_key(&id));
-
-        self.slots.insert(
-            id,
-            Slot {
-                version: 0,
-                value: asset,
-            },
-        );
-
-        AssetHandle::new(id)
+        self.slots.insert(id, Slot { version: 0, value: asset });
     }
 
-    pub fn get_mut(&mut self, handle: AssetHandle<T>) -> Option<&mut T> {
-        let slot = self.slots.get_mut(&handle.id())?;
+    pub fn get_mut(&mut self, id: I) -> Option<&mut T> {
+        let slot = self.slots.get_mut(&id)?;
         slot.version = slot.version.wrapping_add(1);
         Some(&mut slot.value)
     }
 
-    pub fn remove_by_id(&mut self, id: ResourceId) -> usize {
-        self.slots
-            .remove(&id)
-            .map_or(0, |slot| slot.value.estimated_size())
+    pub fn remove_by_id(&mut self, id: I) -> usize {
+        self.slots.remove(&id).map_or(0, |slot| slot.value.estimated_size())
     }
 
-    pub fn iter(&self) -> impl Iterator<Item = (ResourceId, &T)> {
+    pub fn iter(&self) -> impl Iterator<Item = (I, &T)> {
         self.slots.iter().map(|(id, slot)| (*id, &slot.value))
     }
 
-    pub fn get_by_id(&self, id: ResourceId) -> Option<&T> {
+    pub fn get_by_id(&self, id: I) -> Option<&T> {
         self.slots.get(&id).map(|slot| &slot.value)
+    }
+}
+
+pub struct TypedAssetStorage<T: TypedAsset> {
+    ids: AssetIdAllocator<T::Id>,
+    storage: AssetStorage<T, T::Id>,
+}
+
+impl<T: TypedAsset> Default for TypedAssetStorage<T> {
+    fn default() -> Self {
+        Self {
+            ids: AssetIdAllocator::default(),
+            storage: AssetStorage::default(),
+        }
+    }
+}
+
+impl<T: TypedAsset> TypedAssetStorage<T> {
+    pub fn insert(&mut self, asset: T) -> Option<T::Id> {
+        let id = self.ids.allocate()?;
+        self.storage.insert(id, asset);
+        Some(id)
+    }
+
+    pub fn get(&self, id: T::Id) -> Option<&T> {
+        self.storage.get_by_id(id)
+    }
+
+    pub fn get_mut(&mut self, id: T::Id) -> Option<&mut T> {
+        self.storage.get_mut(id)
+    }
+
+    pub fn remove(&mut self, id: T::Id) -> usize {
+        self.storage.remove_by_id(id)
+    }
+
+    pub fn iter(&self) -> impl Iterator<Item = (T::Id, &T)> {
+        self.storage.iter()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::assets::asset_manager::TextureId;
+
+    struct TestTexture {
+        key: String,
+    }
+
+    impl Asset for TestTexture {
+        type Key = String;
+
+        fn key(&self) -> &Self::Key {
+            &self.key
+        }
+    }
+
+    impl TypedAsset for TestTexture {
+        type Id = TextureId;
+    }
+
+    #[test]
+    fn typed_storage_allocates_and_uses_typed_ids() {
+        let mut storage = TypedAssetStorage::<TestTexture>::default();
+
+        let first = storage.insert(TestTexture { key: "first".into() }).unwrap();
+        let second = storage.insert(TestTexture { key: "second".into() }).unwrap();
+
+        assert_eq!(first.raw(), 0);
+        assert_eq!(second.raw(), 1);
+        assert_eq!(storage.get(first).unwrap().key, "first");
+        assert_eq!(storage.get(second).unwrap().key, "second");
+
+        assert_eq!(storage.remove(first), 0);
+        assert!(storage.get(first).is_none());
+        assert!(storage.get(second).is_some());
     }
 }

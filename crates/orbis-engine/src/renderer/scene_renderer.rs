@@ -5,7 +5,7 @@ use crate::gpu::{
 };
 use crate::prelude::{debug, info};
 use crate::renderer::framebuilder::{DrawStats, FrameData};
-use crate::renderer::rendergraph::{CompiledRenderGraph, RenderGraph, ResourceId};
+use crate::renderer::rendergraph::{CompiledRenderGraph, RenderGraph, RenderResource};
 use crate::renderer::renderpass::*;
 use wgpu::Device;
 
@@ -135,11 +135,11 @@ impl SceneRenderer {
             .iter()
             .filter_map(|lifetime| {
                 let kind = match lifetime.resource {
-                    ResourceId::HDR => FramebufferKind::Hdr,
-                    ResourceId::OPAQUE => FramebufferKind::OpaqueWithMips,
-                    ResourceId::ENTITY => FramebufferKind::EntityId,
-                    ResourceId::DEPTH => FramebufferKind::Depth,
-                    ResourceId::LDR | ResourceId::PICKBUFFER | ResourceId::SHADOWMAP => {
+                    RenderResource::HDR => FramebufferKind::Hdr,
+                    RenderResource::OPAQUE => FramebufferKind::OpaqueWithMips,
+                    RenderResource::ENTITY => FramebufferKind::EntityId,
+                    RenderResource::DEPTH => FramebufferKind::Depth,
+                    RenderResource::LDR | RenderResource::PICKBUFFER | RenderResource::SHADOWMAP => {
                         return None;
                     }
                 };

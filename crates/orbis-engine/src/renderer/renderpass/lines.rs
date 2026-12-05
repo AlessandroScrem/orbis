@@ -5,7 +5,7 @@ pub struct LinesPass {}
 
 const FIELDS: &[ResourceUse] = &[
     ResourceUse {
-        resource: ResourceId::HDR,
+        resource: RenderResource::HDR,
         access: ResourceAccess::ReadWrite,
     }
 ];

@@ -74,7 +74,7 @@ pub fn handle_scene_event(app: &mut App, event: SceneEvent, bus: &mut EventBus) 
             scene::spawn_scene(
                 &mut app.current_scene.world,
                 &loaded_scene,
-                &app.asset_mgr,
+                &mut app.asset_mgr,
                 transform,
             );
             app.editor_scene_revision = app.editor_scene_revision.wrapping_add(1);
@@ -149,7 +149,7 @@ pub fn handle_asset_event(app: &mut App, event: AssetEvent, bus: &mut EventBus) 
     match event {
         AssetEvent::UpdateMaterial(material_id, desc) => {
             app.asset_mgr
-                .update::<MaterialAsset>(material_id, |asset| asset.desc = desc);
+                .update_typed::<MaterialAsset>(material_id, |asset| asset.desc = desc);
         }
         AssetEvent::LoadGltf(path) => {
             if let Some(loaded) = crate::assets::gltf_loader::load_gltf(path, &mut app.asset_mgr) {
@@ -163,8 +163,9 @@ pub fn handle_asset_event(app: &mut App, event: AssetEvent, bus: &mut EventBus) 
         AssetEvent::AddIbl(path) => {
             use crate::assets::texture_asset::*;
             let texture_asset = create_texture(path.clone(), TextureUsage::HDR16);
-            let hdr_id = app.asset_mgr.add::<TextureAsset>(texture_asset);
-            app.asset_mgr.add::<IblAsset>(IblAsset::new(hdr_id, path));
+            let hdr_id = app.asset_mgr.add_typed::<TextureAsset>(texture_asset).expect("texture asset ID space exhausted");
+            app.asset_mgr.add_typed::<IblAsset>(IblAsset::new(hdr_id, path)).expect("IBL asset ID space exhausted");
+            app.asset_mgr.release_typed::<TextureAsset>(hdr_id);
             app.editor_ibl_revision = app.editor_ibl_revision.wrapping_add(1);
         }
     }

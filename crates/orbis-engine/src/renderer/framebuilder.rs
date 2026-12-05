@@ -184,12 +184,12 @@ impl FrameBuilder {
             if gpu_cache.mesh.get(&object.mesh).is_none() {
                 continue;
             }
-            let Some(mesh) = assets.get::<MeshAsset>(object.mesh) else {
+            let Some(mesh) = assets.get_typed::<MeshAsset>(object.mesh) else {
                 continue;
             };
             let materials_ready = mesh.desc.submeshes.iter().all(|submesh| {
                 assets
-                    .get::<MaterialAsset>(submesh.material)
+                    .get_typed::<MaterialAsset>(submesh.material)
                     .is_some_and(|material| {
                         gpu_cache.material.get(&submesh.material).is_some()
                             && texture_loader.is_material_ready(&material.desc)
@@ -200,7 +200,7 @@ impl FrameBuilder {
             }
 
             for submesh in &mesh.desc.submeshes {
-                let Some(material) = assets.get::<MaterialAsset>(submesh.material) else {
+                let Some(material) = assets.get_typed::<MaterialAsset>(submesh.material) else {
                     continue;
                 };
 
@@ -295,9 +295,9 @@ mod tests {
 
     #[test]
     fn batches_are_sorted_deterministically() {
-        let mesh_a = MeshId::new();
-        let mesh_b = MeshId::new();
-        let material = MaterialId::new();
+        let mesh_a = MeshId::new(1);
+        let mesh_b = MeshId::new(2);
+        let material = MaterialId::new(1);
         let mut map = HashMap::new();
 
         map.insert(

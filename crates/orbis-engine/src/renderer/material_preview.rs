@@ -1,4 +1,4 @@
-use crate::ResourceId;
+use crate::ui::UiTextureKey;
 use crate::assets::texture_asset::ColorSpace;
 use crate::assets::{MaterialId, VertexInstance};
 use crate::gpu::pipeline_manager::{PipelineKind, PipelineManager};
@@ -114,7 +114,7 @@ struct CachedMaterialPreview {
 }
 
 pub struct MaterialPreviewRenderer {
-    resource_id: ResourceId,
+    texture_key: UiTextureKey,
     cache: std::collections::HashMap<MaterialId, CachedMaterialPreview>,
     sphere: GpuMesh,
     index_count: u32,
@@ -202,7 +202,7 @@ impl MaterialPreviewRenderer {
         });
 
         Self {
-            resource_id: ResourceId::new(),
+            texture_key: UiTextureKey::MaterialPreview,
             cache: std::collections::HashMap::new(),
             sphere,
             index_count,
@@ -217,8 +217,8 @@ impl MaterialPreviewRenderer {
         }
     }
 
-    pub fn resource_id(&self) -> ResourceId {
-        self.resource_id
+    pub fn texture_key(&self) -> UiTextureKey {
+        self.texture_key
     }
 
     pub fn invalidate_environment(&mut self) {
@@ -428,8 +428,8 @@ mod tests {
 
     #[test]
     fn cached_preview_is_published_when_selection_changes() {
-        let first = MaterialId::new();
-        let second = MaterialId::new();
+        let first = MaterialId::new(1);
+        let second = MaterialId::new(2);
         let mut displayed = None;
 
         assert!(publish_cached_preview(&mut displayed, first));

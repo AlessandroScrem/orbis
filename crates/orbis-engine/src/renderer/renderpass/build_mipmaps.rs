@@ -7,11 +7,11 @@ pub struct BuildMipmapsPass {}
 
 const FIELDS: &[ResourceUse] = &[
     ResourceUse {
-        resource: ResourceId::HDR,
+        resource: RenderResource::HDR,
         access: ResourceAccess::Read,
     },
     ResourceUse {
-        resource: ResourceId::OPAQUE,
+        resource: RenderResource::OPAQUE,
         access: ResourceAccess::Write,
     },
 ];

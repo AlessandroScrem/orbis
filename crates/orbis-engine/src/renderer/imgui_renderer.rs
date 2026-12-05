@@ -1,20 +1,22 @@
-use crate::ResourceId;
+use crate::assets::TextureId;
 use crate::asset_path;
 use crate::gpu::*;
 use crate::prelude::*;
-use crate::ui::UiTextures;
+use crate::ui::{UiTextureKey, UiTextures};
 use imgui_wgpu::*;
 use std::collections::HashMap;
 use wgpu::*;
 
 pub struct ImGuiTextureRegistry {
-    textures: HashMap<ResourceId, imgui::TextureId>,
+    textures: HashMap<UiTextureKey, imgui::TextureId>,
+    asset_textures: HashMap<TextureId, imgui::TextureId>,
 }
 
 impl ImGuiTextureRegistry {
     pub fn new() -> Self {
         Self {
             textures: HashMap::new(),
+            asset_textures: HashMap::new(),
         }
     }
 
@@ -22,7 +24,7 @@ impl ImGuiTextureRegistry {
         &mut self,
         renderer: &mut imgui_wgpu::Renderer,
         device: &Device,
-        resource_id: ResourceId,
+        key: UiTextureKey,
         texture: &GpuTexture,
     ) -> imgui::TextureId {
         let texture_config = RawTextureConfig {
@@ -44,34 +46,70 @@ impl ImGuiTextureRegistry {
             texture.extent,
         );
 
-        if let Some(id) = self.textures.get(&resource_id).copied() {
+        if let Some(id) = self.textures.get(&key).copied() {
             renderer.textures.replace(id, imgui_texture);
             id
         } else {
             let id = renderer.textures.insert(imgui_texture);
-            self.textures.insert(resource_id, id);
+            self.textures.insert(key, id);
             id
         }
     }
 
-    pub fn remove(
+    pub fn add_asset(
         &mut self,
         renderer: &mut imgui_wgpu::Renderer,
-        resource_id: ResourceId,
+        device: &Device,
+        texture_id: TextureId,
+        texture: &GpuTexture,
+    ) -> imgui::TextureId {
+        let texture_config = RawTextureConfig {
+            label: None,
+            sampler_desc: wgpu::SamplerDescriptor {
+                mag_filter: wgpu::FilterMode::Linear,
+                min_filter: wgpu::FilterMode::Linear,
+                mipmap_filter: wgpu::MipmapFilterMode::Linear,
+                ..Default::default()
+            },
+        };
+        let imgui_texture = imgui_wgpu::Texture::from_raw_parts(
+            device,
+            renderer,
+            texture.inner.clone(),
+            texture.view.clone(),
+            None,
+            Some(&texture_config),
+            texture.extent,
+        );
+
+        if let Some(id) = self.asset_textures.get(&texture_id).copied() {
+            renderer.textures.replace(id, imgui_texture);
+            id
+        } else {
+            let id = renderer.textures.insert(imgui_texture);
+            self.asset_textures.insert(texture_id, id);
+            id
+        }
+    }
+
+    pub fn remove_asset(
+        &mut self,
+        renderer: &mut imgui_wgpu::Renderer,
+        texture_id: TextureId,
     ) -> Option<imgui::TextureId> {
-        let id = self.textures.remove(&resource_id)?;
+        let id = self.asset_textures.remove(&texture_id)?;
         renderer.textures.remove(id);
         Some(id)
     }
 
     #[allow(unused)]
-    pub fn get(&self, resource_id: ResourceId) -> Option<imgui::TextureId> {
-        self.textures.get(&resource_id).copied()
+    pub fn get(&self, key: UiTextureKey) -> Option<imgui::TextureId> {
+        self.textures.get(&key).copied()
     }
 
-    pub fn ui_textures(&self, shadow_map: ResourceId, material_preview: ResourceId) -> UiTextures {
+    pub fn ui_textures(&self, shadow_map: UiTextureKey, material_preview: UiTextureKey) -> UiTextures {
         UiTextures::new(
-            self.textures.clone(),
+            self.asset_textures.clone(),
             self.textures.get(&shadow_map).copied(),
             self.textures.get(&material_preview).copied(),
         )
@@ -200,7 +238,7 @@ mod tests {
         let mut context = imgui::Context::create();
         let mut renderer = create_renderer(&mut context, gpu.device, gpu.queue);
         let mut registry = ImGuiTextureRegistry::new();
-        let resource_id = ResourceId::new();
+        let resource_id = UiTextureKey::MaterialPreview;
         let first = GpuTextureBuilder::from_empty(1, 1)
             .usage(GpuTextureUsage::RenderTarget)
             .build(&gpu);
@@ -213,11 +251,10 @@ mod tests {
 
         assert_eq!(second_id, first_id);
         assert_eq!(registry.get(resource_id), Some(first_id));
-        assert_eq!(registry.remove(&mut renderer, resource_id), Some(first_id));
     }
 
     #[test]
-    fn remove_returns_registered_texture_id() {
+    fn internal_texture_lookup_returns_registered_id() {
         let _guard = IMGUI_TEST_LOCK
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner);
@@ -228,15 +265,10 @@ mod tests {
         let texture = GpuTextureBuilder::from_empty(1, 1)
             .usage(GpuTextureUsage::RenderTarget)
             .build(&gpu);
-        let resource_id = ResourceId::new();
+        let resource_id = UiTextureKey::ShadowMap;
 
         let texture_id = registry.add(&mut renderer, gpu.device, resource_id, &texture);
 
-        assert_eq!(
-            registry.remove(&mut renderer, resource_id),
-            Some(texture_id)
-        );
-        assert_eq!(registry.get(resource_id), None);
-        assert_eq!(registry.remove(&mut renderer, resource_id), None);
+        assert_eq!(registry.get(resource_id), Some(texture_id));
     }
 }

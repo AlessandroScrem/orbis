@@ -1,6 +1,6 @@
 use super::types::*;
-use crate::ResourceId;
 use crate::assets::asset_manager::AssetManager;
+use crate::assets::MeshAsset;
 use crate::prelude::warn;
 
 use legion::*;
@@ -115,16 +115,16 @@ fn remove_meshes_from_all(asset_mgr: &mut AssetManager, entity: Entity, world: &
     // asset will remove dependency : (material, textures)
     // TODO: check if mesh is shared by others before removing
     for mesh_id in mesh_ids {
-        asset_mgr.remove(mesh_id);
+        asset_mgr.remove_typed::<MeshAsset>(mesh_id);
     }
 }
 
-type ResourceIdCollectionCollection = Vec<ResourceId>;
+type MeshAssetIdCollection = Vec<crate::assets::MeshId>;
 
 fn collect_mesh_asset_ids_from_entity(
     world: &legion::World,
     entities: &[Entity],
-) -> ResourceIdCollectionCollection {
+) -> MeshAssetIdCollection {
     let mut ids = vec![];
 
     for e in entities {

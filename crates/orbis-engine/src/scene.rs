@@ -182,7 +182,7 @@ fn collect_mesh_nodes(nodes: &[NodeData], index: usize, output: &mut Vec<usize>)
 pub fn spawn_scene(
     world: &mut legion::World,
     loaded: &GltfGroup,
-    asset_mgr: &AssetManager,
+    asset_mgr: &mut AssetManager,
     root_transform: TransformComponent,
 ) {
     let mut mesh_node_indices = Vec::new();
@@ -219,9 +219,10 @@ pub fn spawn_scene(
         if let Some(mesh_idx) = node.mesh {
             let entity = node_to_entity[*node_idx].unwrap();
             let mesh_id = &loaded.meshes[mesh_idx];
+            asset_mgr.retain_typed::<MeshAsset>(*mesh_id);
             if let Some(mut entry) = world.entry(entity) {
                 entry.add_component(MeshComponent { handle: *mesh_id });
-                if let Some(mesh_asset) = asset_mgr.get::<MeshAsset>(*mesh_id) {
+                if let Some(mesh_asset) = asset_mgr.get_typed::<MeshAsset>(*mesh_id) {
                     let bbox = &mesh_asset.desc.bounds;
                     entry.add_component(BoundingBoxComponent {
                         bounding_box: bbox.clone(),
@@ -230,6 +231,11 @@ pub fn spawn_scene(
                 }
             }
         }
+    }
+
+    // Transfer the loader's temporary references to the scene entities.
+    for mesh_id in &loaded.meshes {
+        asset_mgr.release_typed::<MeshAsset>(*mesh_id);
     }
 
     for node_idx in mesh_node_indices.iter() {

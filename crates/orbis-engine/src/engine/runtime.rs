@@ -253,7 +253,7 @@ impl Runtime {
         self.editor_service.process(app, bus);
         let textures = self.imgui_render.registry.ui_textures(
             self.shadow_manager.get_rgba_id(),
-            self.material_preview_renderer.resource_id(),
+            self.material_preview_renderer.texture_key(),
         );
         let output = self.uilayer.build(&self.window, &textures);
         self.material_preview_renderer
@@ -292,7 +292,7 @@ impl Runtime {
                 self.imgui_render.registry.add(
                     &mut self.imgui_render.renderer,
                     &self.gpu_context.device,
-                    self.material_preview_renderer.resource_id(),
+                    self.material_preview_renderer.texture_key(),
                     &preview_texture,
                 );
             }
