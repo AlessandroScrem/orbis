@@ -32,7 +32,7 @@ impl GpuMeshCache {
         self.map.get(id)
     }
 
-    pub fn remove(&mut self, id: ResourceId) {
+    pub fn remove(&mut self, id: MeshId) {
         if let Some(gpu_mesh) = self.map.remove(&id) {
             self.stats.remove(gpu_mesh.estimated_size);
         }
