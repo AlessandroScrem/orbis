@@ -135,9 +135,8 @@ pub(crate) fn sync_gpu_assets(
             let jobs: Vec<(TextureId, TextureDesc)> = events
                 .iter()
                 .filter_map(|ev| {
-                    asset_mgr
-                        .get_typed::<TextureAsset>(match ev.id { AssetId::Texture(id) => id, _ => return None })
-                        .map(|a| (match ev.id { AssetId::Texture(id) => id, _ => unreachable!() }, a.desc.clone()))
+                    let AssetId::Texture(id) = ev.id else { return None; };
+                    asset_mgr.get_typed::<TextureAsset>(id).map(|asset| (id, asset.desc.clone()))
                 })
                 .collect();
             // Do not expose an old GPU version while a replacement is loading.
@@ -254,7 +253,10 @@ pub(crate) fn sync_gpu_assets(
     grouped.process_typed_type::<MaterialAsset, _>(|kind, events| match kind {
         AssetEventKind::Created | AssetEventKind::Updated => events
             .iter()
-            .filter_map(|ev| asset_mgr.get_typed::<MaterialAsset>(match ev.id { AssetId::Material(id) => id, _ => return None }).map(|a| (ev.id, a)))
+            .filter_map(|ev| {
+                let AssetId::Material(id) = ev.id else { return None; };
+                asset_mgr.get_typed::<MaterialAsset>(id).map(|asset| (id, asset))
+            })
             .for_each(|(id, asset)| {
                 let layout = gpu_manager.get_bindgroup_layout(BindgroupLayoutKind::Material);
                 material_cache.insert(
@@ -268,7 +270,10 @@ pub(crate) fn sync_gpu_assets(
     grouped.process_typed_type::<MeshAsset, _>(|kind, events| match kind {
         AssetEventKind::Created | AssetEventKind::Updated => events
             .iter()
-            .filter_map(|ev| asset_mgr.get_typed::<MeshAsset>(match ev.id { AssetId::Mesh(id) => id, _ => return None }).map(|a| (ev.id, a)))
+            .filter_map(|ev| {
+                let AssetId::Mesh(id) = ev.id else { return None; };
+                asset_mgr.get_typed::<MeshAsset>(id).map(|asset| (id, asset))
+            })
             .for_each(|(id, asset)| {
                 mesh_cache.insert(
                     id,
