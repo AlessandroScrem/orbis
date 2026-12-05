@@ -75,7 +75,7 @@ impl GpuMaterialCache {
         self.map.get(id)
     }
 
-    pub fn remove(&mut self, id: ResourceId) {
+    pub fn remove(&mut self, id: MaterialId) {
         if self.map.remove(&id).is_some() {
             self.stats.remove(GpuMaterial::estimated_size());
         }
@@ -222,8 +222,8 @@ mod tests {
     #[test]
     fn inserting_another_material_starts_its_revision_at_zero() {
         let mut cache = GpuMaterialCache::default();
-        let first = ResourceId::new();
-        let second = ResourceId::new();
+        let first = MaterialId::new(1);
+        let second = MaterialId::new(2);
 
         cache.insert(first, GpuMaterial::default());
         cache.insert(first, GpuMaterial::default());
