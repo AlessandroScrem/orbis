@@ -116,7 +116,7 @@ impl ImGuiTextureRegistry {
     }
 
     #[allow(unused)]
-    pub fn get(&self, resource_id: UiTextureKey) -> Option<imgui::TextureId> {
+    pub fn get(&self, key: UiTextureKey) -> Option<imgui::TextureId> {
         self.textures.get(&key).copied()
     }
 
@@ -279,7 +279,7 @@ mod tests {
         let texture = GpuTextureBuilder::from_empty(1, 1)
             .usage(GpuTextureUsage::RenderTarget)
             .build(&gpu);
-        let resource_id = UiTextureKey::new();
+        let resource_id = UiTextureKey::ShadowMap;
 
         let texture_id = registry.add(&mut renderer, gpu.device, resource_id, &texture);
 
