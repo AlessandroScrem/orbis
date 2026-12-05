@@ -165,6 +165,7 @@ pub fn handle_asset_event(app: &mut App, event: AssetEvent, bus: &mut EventBus) 
             let texture_asset = create_texture(path.clone(), TextureUsage::HDR16);
             let hdr_id = app.asset_mgr.add_typed::<TextureAsset>(texture_asset).expect("texture asset ID space exhausted");
             app.asset_mgr.add_typed::<IblAsset>(IblAsset::new(hdr_id, path)).expect("IBL asset ID space exhausted");
+            app.asset_mgr.release_typed::<TextureAsset>(hdr_id);
             app.editor_ibl_revision = app.editor_ibl_revision.wrapping_add(1);
         }
     }
