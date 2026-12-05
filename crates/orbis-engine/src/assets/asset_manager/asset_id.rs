@@ -1,7 +1,5 @@
 use std::marker::PhantomData;
 
-use crate::ResourceId;
-
 pub trait AssetIdValue: Copy {
     fn from_raw(value: u32) -> Self;
     fn into_asset_id(self) -> AssetId;
@@ -96,15 +94,9 @@ pub enum AssetId {
     Material(MaterialAssetId),
     Texture(TextureAssetId),
     Ibl(IblAssetId),
-    /// Transitional wrapper for assets still managed through ResourceId.
-    Resource(ResourceId),
 }
 
-impl From<ResourceId> for AssetId {
-    fn from(id: ResourceId) -> Self {
-        Self::Resource(id)
-    }
-}
+
 
 #[derive(Debug)]
 pub struct AssetIdAllocator<I> {
