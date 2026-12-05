@@ -10,8 +10,8 @@ use crate::math::*;
 use crate::prelude::*;
 use crate::{BoundingBox, ecs::components::TransformComponent};
 
-use crate::ResourceId;
 use crate::assets::asset_manager::AssetManager;
+use crate::assets::{MaterialId, MeshId, TextureId};
 use crate::assets::material_asset::*;
 use crate::assets::material_desc;
 use crate::assets::mesh_asset::*;
@@ -19,7 +19,7 @@ use crate::assets::texture_asset::*;
 use crate::assets::vertexdata::MeshVertexData;
 
 pub struct GltfGroup {
-    pub meshes: Vec<ResourceId>,
+    pub meshes: Vec<MeshId>,
     pub nodes: Vec<NodeData>,
     pub name: String,
 }
@@ -131,7 +131,7 @@ fn load_gltf_internal<P: AsRef<Path>>(
 
         let asset = MeshAsset { desc, mesh_source };
 
-        let mesh_id = asset_mgr.add(asset);
+        let mesh_id = asset_mgr.add_typed(asset).expect("mesh asset ID space exhausted");
 
         meshes.push(mesh_id);
     }
@@ -495,7 +495,7 @@ fn create_texture(
     path: Option<std::path::PathBuf>,
     usage: TextureUsage,
     asset_mgr: &mut AssetManager,
-) -> Option<ResourceId> {
+) -> Option<TextureId> {
     let path = path?;
 
     let desc = TextureDesc::File {
@@ -506,14 +506,14 @@ fn create_texture(
     };
 
     let texture = TextureAsset { desc };
-    Some(asset_mgr.add(texture))
+    Some(asset_mgr.add_typed(texture).expect("texture asset ID space exhausted"))
 }
 
 fn create_material<P: AsRef<Path>>(
     gltf_material: &gltf::Material,
     asset_mgr: &mut AssetManager,
     path: P,
-) -> ResourceId {
+) -> MaterialId {
     use material_desc::MaterialTextureSlot::*;
     use material_desc::*;
 
@@ -661,14 +661,14 @@ fn create_material<P: AsRef<Path>>(
         key,
     };
 
-    asset_mgr.add(asset)
+    asset_mgr.add_typed(asset).expect("material asset ID space exhausted")
 }
 
 fn create_materials<P: AsRef<Path>>(
     gltf: &Document,
     path: P,
     asset_mgr: &mut AssetManager,
-) -> HashMap<usize, ResourceId> {
+) -> HashMap<usize, MaterialId> {
     let mut materials = HashMap::new();
     for material in gltf.materials() {
         let mat_id = material.index().unwrap_or_default();
