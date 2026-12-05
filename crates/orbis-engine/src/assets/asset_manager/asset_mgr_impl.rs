@@ -426,7 +426,7 @@ mod tests {
         let a = Texture { name: "tex".into() };
 
         let id1 = mgr.add(a.clone());
-        assert_eq!(mgr.ref_count.get(&id1), Some(&0));
+        assert_eq!(mgr.ref_count.get(&AssetId::from(id1)), Some(&0));
 
         // evento created
         let ev = mgr.events.back().unwrap();
@@ -438,7 +438,7 @@ mod tests {
         assert_eq!(id1, id2);
 
         // refcount incrementato
-        assert_eq!(mgr.ref_count.get(&id1), Some(&1));
+        assert_eq!(mgr.ref_count.get(&AssetId::from(id1)), Some(&1));
 
         // 1 solo evento create
         assert_eq!(mgr.events.len(), 1);
@@ -455,7 +455,7 @@ mod tests {
         mgr.remove(id);
 
         // deve essere rimosso
-        assert!(!mgr.ref_count.contains_key(&id));
+        assert!(!mgr.ref_count.contains_key(&AssetId::from(id)));
 
         // evento remove
         let ev = mgr.events.back().unwrap();
@@ -472,11 +472,11 @@ mod tests {
         let id = mgr.add(tex);
 
         mgr.retain(id);
-        assert_eq!(mgr.ref_count.get(&id), Some(&1));
+        assert_eq!(mgr.ref_count.get(&AssetId::from(id)), Some(&1));
 
         mgr.release(id);
         // ora rimosso
-        assert!(!mgr.ref_count.contains_key(&id));
+        assert!(!mgr.ref_count.contains_key(&AssetId::from(id)));
     }
 
     #[test]
@@ -492,7 +492,7 @@ mod tests {
         mgr.remove(id);
 
         // nessun crash
-        assert!(!mgr.ref_count.contains_key(&id));
+        assert!(!mgr.ref_count.contains_key(&AssetId::from(id)));
     }
 
     #[test]
@@ -525,7 +525,7 @@ mod tests {
         });
 
         assert!(manager.get::<Texture>(dependency).is_some());
-        assert_eq!(manager.ref_count.get(&dependency), Some(&1));
+        assert_eq!(manager.ref_count.get(&AssetId::from(dependency)), Some(&1));
 
         manager.remove(owner);
 
@@ -569,7 +569,7 @@ mod tests {
 
         assert!(manager.get::<Texture>(first).is_none());
         assert!(manager.get::<Texture>(second).is_some());
-        assert_eq!(manager.ref_count.get(&second), Some(&1));
+        assert_eq!(manager.ref_count.get(&AssetId::from(second)), Some(&1));
         assert_eq!(
             manager.graph.dependencies_of(AssetId::from(owner)),
             vec![AssetId::from(second)]
@@ -829,15 +829,15 @@ mod test_api {
             material: Some(mat),
         });
 
-        assert_eq!(mgr.ref_count.get(&mat), Some(&2));
+        assert_eq!(mgr.ref_count.get(&AssetId::from(mat)), Some(&2));
 
         mgr.remove(mesh1);
         // ✔ mesh1 tolto → materiale ancora vivo
-        assert_eq!(mgr.ref_count.get(&mat), Some(&1));
+        assert_eq!(mgr.ref_count.get(&AssetId::from(mat)), Some(&1));
 
         mgr.remove(mesh2);
         // ✔ mesh2 tolto → materiale ancora vivo
-        assert!(!mgr.ref_count.contains_key(&mat));
+        assert!(!mgr.ref_count.contains_key(&AssetId::from(mat)));
     }
 
     #[test]
@@ -860,15 +860,15 @@ mod test_api {
             normal: None,
         });
 
-        assert_eq!(mgr.ref_count.get(&tex), Some(&2));
+        assert_eq!(mgr.ref_count.get(&AssetId::from(tex)), Some(&2));
 
         mgr.remove(mat1);
         // texture ancora viva
-        assert_eq!(mgr.ref_count.get(&tex), Some(&1));
+        assert_eq!(mgr.ref_count.get(&AssetId::from(tex)), Some(&1));
 
         mgr.remove(mat2);
         // texture distrutta
-        assert!(!mgr.ref_count.contains_key(&tex));
+        assert!(!mgr.ref_count.contains_key(&AssetId::from(tex)));
     }
 
     #[test]
@@ -880,15 +880,15 @@ mod test_api {
         });
 
         // add crea già l'asset vivo (ref = 1 o 0 dipende da design, ma NON 0 stabile)
-        assert!(mgr.ref_count.contains_key(&tex));
+        assert!(mgr.ref_count.contains_key(&AssetId::from(tex)));
 
         // primo retain
         mgr.retain(tex);
-        assert_eq!(mgr.ref_count.get(&tex), Some(&1));
+        assert_eq!(mgr.ref_count.get(&AssetId::from(tex)), Some(&1));
 
         // release finale → DEVE essere rimosso
         mgr.release(tex);
-        assert!(!mgr.ref_count.contains_key(&tex));
+        assert!(!mgr.ref_count.contains_key(&AssetId::from(tex)));
     }
 
     #[test]
