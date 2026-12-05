@@ -31,6 +31,7 @@ impl From<MeshAssetId> for AssetId {
 pub struct MaterialAssetId(u32);
 
 impl MaterialAssetId {
+    #[cfg(test)]
     pub const fn new(value: u32) -> Self {
         Self(value)
     }
@@ -53,6 +54,7 @@ impl From<MaterialAssetId> for AssetId {
 pub struct TextureAssetId(u32);
 
 impl TextureAssetId {
+    #[cfg(test)]
     pub const fn new(value: u32) -> Self {
         Self(value)
     }
@@ -75,7 +77,9 @@ impl From<TextureAssetId> for AssetId {
 pub struct IblAssetId(u32);
 
 impl IblAssetId {
+    #[cfg(test)]
     pub const fn new(value: u32) -> Self { Self(value) }
+    #[cfg(test)]
     pub const fn raw(self) -> u32 { self.0 }
 }
 
@@ -121,11 +125,6 @@ impl<I: AssetIdValue> AssetIdAllocator<I> {
     }
 }
 
-pub type MeshAssetIdAllocator = AssetIdAllocator<MeshAssetId>;
-pub type MaterialAssetIdAllocator = AssetIdAllocator<MaterialAssetId>;
-pub type TextureAssetIdAllocator = AssetIdAllocator<TextureAssetId>;
-pub type IblAssetIdAllocator = AssetIdAllocator<IblAssetId>;
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -153,10 +152,10 @@ mod tests {
 
     #[test]
     fn allocators_are_independent_and_start_at_zero() {
-        let mut meshes = MeshAssetIdAllocator::default();
-        let mut materials = MaterialAssetIdAllocator::default();
-        let mut textures = TextureAssetIdAllocator::default();
-        let mut ibls = IblAssetIdAllocator::default();
+        let mut meshes = AssetIdAllocator::<MeshAssetId>::default();
+        let mut materials = AssetIdAllocator::<MaterialAssetId>::default();
+        let mut textures = AssetIdAllocator::<TextureAssetId>::default();
+        let mut ibls = AssetIdAllocator::<IblAssetId>::default();
 
         assert_eq!(meshes.allocate().unwrap().raw(), 0);
         assert_eq!(meshes.allocate().unwrap().raw(), 1);
