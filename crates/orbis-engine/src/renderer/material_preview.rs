@@ -428,8 +428,8 @@ mod tests {
 
     #[test]
     fn cached_preview_is_published_when_selection_changes() {
-        let first = MaterialId::new();
-        let second = MaterialId::new();
+        let first = MaterialId::new(1);
+        let second = MaterialId::new(2);
         let mut displayed = None;
 
         assert!(publish_cached_preview(&mut displayed, first));
