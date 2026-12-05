@@ -249,6 +249,72 @@ impl AssetManager {
             .inner.get(id)
     }
 
+    pub fn update_typed<T: TypedAsset>(&mut self, id: T::Id, f: impl FnOnce(&mut T)) {
+        let Some((previous_size, previous_dependencies, previous_key)) =
+            self.get_typed::<T>(id).map(|asset| {
+                (
+                    asset.estimated_size(),
+                    asset.asset_dependencies(),
+                    asset.key().clone(),
+                )
+            })
+        else {
+            return;
+        };
+
+        let (updated_size, updated_dependencies, updated_key) = {
+            let Some(existing) = self.typed_storage_mut::<T>().inner.get_mut(id) else {
+                return;
+            };
+            f(existing);
+            (
+                existing.estimated_size(),
+                existing.asset_dependencies(),
+                existing.key().clone(),
+            )
+        };
+
+        if previous_key != updated_key {
+            let storage = self.typed_storage_mut::<T>();
+            storage.keys.remove(&previous_key);
+            match storage.keys.get(&updated_key) {
+                Some(existing_id) if *existing_id != id => {
+                    log::warn!(
+                        "Typed asset update produced a duplicate key; key remains indexed to the existing asset"
+                    );
+                }
+                _ => {
+                    storage.keys.insert(updated_key, id);
+                }
+            }
+        }
+
+        if previous_size != updated_size {
+            let stats = self.stats.entry(TypeId::of::<T>()).or_default();
+            stats.estimated_bytes = stats
+                .estimated_bytes
+                .saturating_sub(previous_size)
+                .saturating_add(updated_size);
+        }
+
+        if previous_dependencies != updated_dependencies {
+            let asset_id = id.into_asset_id();
+            self.graph.replace_dependencies(asset_id, &updated_dependencies);
+            for dependency in &updated_dependencies {
+                self.retain_asset(*dependency);
+            }
+            for dependency in previous_dependencies {
+                self.release_asset(dependency);
+            }
+        }
+
+        self.typed_events.push_back(TypedAssetEvent {
+            id: id.into_asset_id(),
+            type_id: TypeId::of::<T>(),
+            kind: AssetEventKind::Updated,
+        });
+    }
+
     pub fn iter_typed<T: TypedAsset>(&self) -> impl Iterator<Item = (T::Id, &T)> + '_ {
         self.typed_storages.get(&TypeId::of::<T>())
             .and_then(|storage| storage.as_any().downcast_ref::<ManagedTypedStorage<T>>())
