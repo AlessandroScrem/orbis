@@ -2,13 +2,10 @@ use crate::assets::TextureId;
 use crate::asset_path;
 use crate::gpu::*;
 use crate::prelude::*;
-use crate::ui::UiTextures;
+use crate::ui::{UiTextureKey, UiTextures};
 use imgui_wgpu::*;
 use std::collections::HashMap;
 use wgpu::*;
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub enum UiTextureKey { ShadowMap, MaterialPreview }
 
 pub struct ImGuiTextureRegistry {
     textures: HashMap<UiTextureKey, imgui::TextureId>,
