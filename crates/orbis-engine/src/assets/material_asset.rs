@@ -1,5 +1,5 @@
 use crate::ResourceId;
-use crate::assets::asset_manager::Asset;
+use crate::assets::asset_manager::{Asset, TypedAsset, MaterialAssetId};
 use crate::assets::material_desc::MaterialDesc;
 
 #[derive(Clone)]
@@ -20,4 +20,8 @@ impl Asset for MaterialAsset {
     fn estimated_size(&self) -> usize {
         MaterialDesc::estimated_size()
     }
+}
+
+impl TypedAsset for MaterialAsset {
+    type Id = MaterialAssetId;
 }
