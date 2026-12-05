@@ -10,7 +10,7 @@ use std::collections::HashMap;
 
 #[allow(clippy::upper_case_acronyms)]
 #[derive(Copy, Clone, Hash, Eq, PartialEq)]
-pub enum ResourceId {
+pub enum RenderResource {
     ENTITY,
     DEPTH,
     HDR,
@@ -21,7 +21,7 @@ pub enum ResourceId {
 }
 
 use std::fmt;
-impl fmt::Display for ResourceId {
+impl fmt::Display for RenderResource {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         let name = match *self {
             Self::HDR => "HDR",
@@ -36,13 +36,13 @@ impl fmt::Display for ResourceId {
     }
 }
 
-impl fmt::Debug for ResourceId {
+impl fmt::Debug for RenderResource {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         fmt::Display::fmt(self, f)
     }
 }
 
-impl ResourceId {
+impl RenderResource {
     /// Whether the graph owns this resource's per-frame allocation.
     ///
     /// Shadow maps are managed by ShadowManager, while pick buffers belong to
@@ -62,7 +62,7 @@ pub(super) enum ResourceAccess {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct ResourceUse {
-    pub(super) resource: ResourceId,
+    pub(super) resource: RenderResource,
     pub(super) access: ResourceAccess,
 }
 
@@ -79,7 +79,7 @@ enum VisitState {
 
 #[derive(Debug)]
 struct ResourceNode {
-    id: ResourceId,
+    id: RenderResource,
     writers: Vec<usize>,
     readers: Vec<usize>,
     accesses: Vec<(usize, ResourceAccess)>,
@@ -101,7 +101,7 @@ enum EdgeKind {
 struct Edge {
     from: usize,
     to: usize,
-    resource: ResourceId,
+    resource: RenderResource,
     kind: EdgeKind,
 }
 
@@ -128,7 +128,7 @@ impl CompiledRenderGraph {
 /// Inclusive pass-order lifetime of a logical render-graph resource.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) struct ResourceLifetime {
-    pub(crate) resource: ResourceId,
+    pub(crate) resource: RenderResource,
     pub(crate) first_use: usize,
     pub(crate) last_use: usize,
 }
@@ -179,8 +179,8 @@ impl RenderGraph {
     // Write	   Depends from writer and previous readers
     // ReadWrite   Depends from last writer and previous readers; becomes the new writer
 
-    fn build_graph(&self) -> (Vec<PassNode<'_>>, HashMap<ResourceId, ResourceNode>) {
-        let mut resources: HashMap<ResourceId, ResourceNode> = HashMap::new();
+    fn build_graph(&self) -> (Vec<PassNode<'_>>, HashMap<RenderResource, ResourceNode>) {
+        let mut resources: HashMap<RenderResource, ResourceNode> = HashMap::new();
 
         let pass_nodes: Vec<_> = self
             .passes
@@ -225,7 +225,7 @@ impl RenderGraph {
     // -------------------------
     // Build dependencies (with resource info)
     // -------------------------
-    fn build_dependencies(&self, resources: &HashMap<ResourceId, ResourceNode>) -> Vec<Vec<Edge>> {
+    fn build_dependencies(&self, resources: &HashMap<RenderResource, ResourceNode>) -> Vec<Vec<Edge>> {
         let mut deps = vec![Vec::new(); self.passes.len()];
 
         for res in resources.values() {
@@ -420,7 +420,7 @@ impl RenderGraph {
             execution_index[pass_index] = position;
         }
 
-        let mut lifetimes: HashMap<ResourceId, (usize, usize)> = HashMap::new();
+        let mut lifetimes: HashMap<RenderResource, (usize, usize)> = HashMap::new();
         for (pass_index, pass) in self.passes.iter().enumerate() {
             let position = execution_index[pass_index];
             for resource_use in pass.resources() {
@@ -455,9 +455,9 @@ impl RenderGraph {
     fn allocate_transient_resources<D, R>(
         &self,
         pool: &mut TransientResourcePool<D, R>,
-        mut descriptor_for: impl FnMut(ResourceId) -> D,
+        mut descriptor_for: impl FnMut(RenderResource) -> D,
         create: impl FnMut(&D) -> R,
-    ) -> Result<TransientResourceResolver<ResourceId>, String>
+    ) -> Result<TransientResourceResolver<RenderResource>, String>
     where
         D: Eq + Clone,
     {
@@ -528,7 +528,7 @@ mod tests {
     fn has_dependency(
         graph: &RenderGraph,
         dependencies: &[Vec<Edge>],
-        resource: ResourceId,
+        resource: RenderResource,
         dependent: &str,
         prerequisite: &str,
         kind: EdgeKind,
@@ -569,7 +569,7 @@ mod tests {
         let shadow_map = compiled
             .lifetimes
             .iter()
-            .find(|lifetime| lifetime.resource == ResourceId::SHADOWMAP)
+            .find(|lifetime| lifetime.resource == RenderResource::SHADOWMAP)
             .unwrap();
         assert_eq!((shadow_map.first_use, shadow_map.last_use), (0, 1));
     }
@@ -618,21 +618,21 @@ mod tests {
         graph.add_pass(test_pass(
             "First writer",
             &[ResourceUse {
-                resource: ResourceId::HDR,
+                resource: RenderResource::HDR,
                 access: ResourceAccess::Write,
             }],
         ));
         graph.add_pass(test_pass(
             "Second writer",
             &[ResourceUse {
-                resource: ResourceId::HDR,
+                resource: RenderResource::HDR,
                 access: ResourceAccess::Write,
             }],
         ));
         graph.add_pass(test_pass(
             "Reader",
             &[ResourceUse {
-                resource: ResourceId::HDR,
+                resource: RenderResource::HDR,
                 access: ResourceAccess::Read,
             }],
         ));
@@ -649,14 +649,14 @@ mod tests {
         graph.add_pass(test_pass(
             "First writer",
             &[ResourceUse {
-                resource: ResourceId::HDR,
+                resource: RenderResource::HDR,
                 access: ResourceAccess::Write,
             }],
         ));
         graph.add_pass(test_pass(
             "Reader",
             &[ResourceUse {
-                resource: ResourceId::HDR,
+                resource: RenderResource::HDR,
                 access: ResourceAccess::Read,
             }],
         ));
@@ -664,7 +664,7 @@ mod tests {
         graph.add_pass(test_pass(
             "Second writer",
             &[ResourceUse {
-                resource: ResourceId::HDR,
+                resource: RenderResource::HDR,
                 access: ResourceAccess::Write,
             }],
         ));
@@ -674,12 +674,12 @@ mod tests {
 
         assert!(dependencies[1].iter().any(|edge| {
             edge.to == 0
-                && edge.resource == ResourceId::HDR
+                && edge.resource == RenderResource::HDR
                 && matches!(edge.kind, EdgeKind::ReadAfterWrite)
         }));
         assert!(dependencies[2].iter().any(|edge| {
             edge.to == 1
-                && edge.resource == ResourceId::HDR
+                && edge.resource == RenderResource::HDR
                 && matches!(edge.kind, EdgeKind::WriteAfterRead)
         }));
 
@@ -695,7 +695,7 @@ mod tests {
         graph.add_pass(test_pass(
             "Reader",
             &[ResourceUse {
-                resource: ResourceId::PICKBUFFER,
+                resource: RenderResource::PICKBUFFER,
                 access: ResourceAccess::Read,
             }],
         ));
@@ -715,11 +715,11 @@ mod tests {
             "Pass A",
             &[
                 ResourceUse {
-                    resource: ResourceId::LDR,
+                    resource: RenderResource::LDR,
                     access: ResourceAccess::Read,
                 },
                 ResourceUse {
-                    resource: ResourceId::DEPTH,
+                    resource: RenderResource::DEPTH,
                     access: ResourceAccess::Write,
                 },
             ],
@@ -728,11 +728,11 @@ mod tests {
             "Pass B",
             &[
                 ResourceUse {
-                    resource: ResourceId::DEPTH,
+                    resource: RenderResource::DEPTH,
                     access: ResourceAccess::Read,
                 },
                 ResourceUse {
-                    resource: ResourceId::LDR,
+                    resource: RenderResource::LDR,
                     access: ResourceAccess::Write,
                 },
             ],
@@ -766,7 +766,7 @@ mod tests {
         graph.add_pass(test_pass(
             "TestéPass",
             &[ResourceUse {
-                resource: ResourceId::HDR,
+                resource: RenderResource::HDR,
                 access: ResourceAccess::Write,
             }],
         ));
@@ -774,11 +774,11 @@ mod tests {
             "TestPass",
             &[
                 ResourceUse {
-                    resource: ResourceId::HDR,
+                    resource: RenderResource::HDR,
                     access: ResourceAccess::Read,
                 },
                 ResourceUse {
-                    resource: ResourceId::OPAQUE,
+                    resource: RenderResource::OPAQUE,
                     access: ResourceAccess::Write,
                 },
             ],
@@ -791,8 +791,8 @@ mod tests {
 
         // HDR remains live through pass 1, where OPAQUE is first written.
         assert_ne!(
-            slots.slot_for(&ResourceId::HDR),
-            slots.slot_for(&ResourceId::OPAQUE)
+            slots.slot_for(&RenderResource::HDR),
+            slots.slot_for(&RenderResource::OPAQUE)
         );
         assert_eq!(pool.len(), 2);
     }
@@ -803,21 +803,21 @@ mod tests {
         graph.add_pass(test_pass(
             "TestPass",
             &[ResourceUse {
-                resource: ResourceId::HDR,
+                resource: RenderResource::HDR,
                 access: ResourceAccess::Write,
             }],
         ));
         graph.add_pass(test_pass(
             "TestPass",
             &[ResourceUse {
-                resource: ResourceId::HDR,
+                resource: RenderResource::HDR,
                 access: ResourceAccess::Read,
             }],
         ));
         graph.add_pass(test_pass(
             "TestPass",
             &[ResourceUse {
-                resource: ResourceId::OPAQUE,
+                resource: RenderResource::OPAQUE,
                 access: ResourceAccess::Write,
             }],
         ));
@@ -828,8 +828,8 @@ mod tests {
             .allocate_transient_resources(
                 &mut pool,
                 |res| match res {
-                    ResourceId::HDR => "format_A",
-                    ResourceId::OPAQUE => "format_B",
+                    RenderResource::HDR => "format_A",
+                    RenderResource::OPAQUE => "format_B",
                     _ => "other",
                 },
                 |_| (),
@@ -837,8 +837,8 @@ mod tests {
             .unwrap();
 
         assert_ne!(
-            slots.slot_for(&ResourceId::HDR),
-            slots.slot_for(&ResourceId::OPAQUE)
+            slots.slot_for(&RenderResource::HDR),
+            slots.slot_for(&RenderResource::OPAQUE)
         );
         assert_eq!(pool.len(), 2);
     }
@@ -849,14 +849,14 @@ mod tests {
         graph.add_pass(test_pass(
             "Resource writer",
             &[ResourceUse {
-                resource: ResourceId::SHADOWMAP,
+                resource: RenderResource::SHADOWMAP,
                 access: ResourceAccess::Write,
             }],
         ));
         graph.add_pass(test_pass(
             "Resource writer",
             &[ResourceUse {
-                resource: ResourceId::HDR,
+                resource: RenderResource::HDR,
                 access: ResourceAccess::Write,
             }],
         ));
@@ -866,8 +866,8 @@ mod tests {
             .allocate_transient_resources(&mut pool, |_| "texture", |_| ())
             .unwrap();
 
-        assert_eq!(slots.slot_for(&ResourceId::SHADOWMAP), None);
-        assert!(slots.slot_for(&ResourceId::HDR).is_some());
+        assert_eq!(slots.slot_for(&RenderResource::SHADOWMAP), None);
+        assert!(slots.slot_for(&RenderResource::HDR).is_some());
         assert_eq!(pool.len(), 1);
     }
 
@@ -880,11 +880,11 @@ mod tests {
             "Reader",
             &[
                 ResourceUse {
-                    resource: ResourceId::HDR,
+                    resource: RenderResource::HDR,
                     access: ResourceAccess::Read,
                 },
                 ResourceUse {
-                    resource: ResourceId::LDR,
+                    resource: RenderResource::LDR,
                     access: ResourceAccess::Write,
                 },
             ],
@@ -892,7 +892,7 @@ mod tests {
         graph.add_pass(test_pass(
             "Writer",
             &[ResourceUse {
-                resource: ResourceId::HDR,
+                resource: RenderResource::HDR,
                 access: ResourceAccess::Write,
             }],
         ));
@@ -902,13 +902,13 @@ mod tests {
 
         let hdr = lifetimes
             .iter()
-            .find(|item| item.resource == ResourceId::HDR)
+            .find(|item| item.resource == RenderResource::HDR)
             .unwrap();
         assert_eq!((hdr.first_use, hdr.last_use), (0, 1));
 
         let ldr = lifetimes
             .iter()
-            .find(|item| item.resource == ResourceId::LDR)
+            .find(|item| item.resource == RenderResource::LDR)
             .unwrap();
         assert_eq!((ldr.first_use, ldr.last_use), (1, 1));
     }
@@ -921,7 +921,7 @@ mod tests {
         graph.add_pass(test_pass(
             "ReadWrite",
             &[ResourceUse {
-                resource: ResourceId::HDR,
+                resource: RenderResource::HDR,
                 access: ResourceAccess::ReadWrite,
             }],
         ));
@@ -938,14 +938,14 @@ mod tests {
         graph.add_pass(test_pass(
             "ReadWrite",
             &[ResourceUse {
-                resource: ResourceId::HDR,
+                resource: RenderResource::HDR,
                 access: ResourceAccess::ReadWrite,
             }],
         ));
         graph.add_pass(test_pass(
             "Writer",
             &[ResourceUse {
-                resource: ResourceId::HDR,
+                resource: RenderResource::HDR,
                 access: ResourceAccess::Write,
             }],
         ));
@@ -956,7 +956,7 @@ mod tests {
         assert!(has_dependency(
             &graph,
             &dependencies,
-            ResourceId::HDR,
+            RenderResource::HDR,
             "ReadWrite",
             "Writer",
             EdgeKind::ReadAfterWrite
@@ -972,28 +972,28 @@ mod tests {
         graph.add_pass(test_pass(
             "FirstWriter",
             &[ResourceUse {
-                resource: ResourceId::HDR,
+                resource: RenderResource::HDR,
                 access: ResourceAccess::Write,
             }],
         ));
         graph.add_pass(test_pass(
             "ReadWrite",
             &[ResourceUse {
-                resource: ResourceId::HDR,
+                resource: RenderResource::HDR,
                 access: ResourceAccess::ReadWrite,
             }],
         ));
         graph.add_pass(test_pass(
             "Reader",
             &[ResourceUse {
-                resource: ResourceId::HDR,
+                resource: RenderResource::HDR,
                 access: ResourceAccess::Read,
             }],
         ));
         graph.add_pass(test_pass(
             "SecondWriter",
             &[ResourceUse {
-                resource: ResourceId::HDR,
+                resource: RenderResource::HDR,
                 access: ResourceAccess::Write,
             }],
         ));
@@ -1005,7 +1005,7 @@ mod tests {
         assert!(has_dependency(
             &graph,
             &dependencies,
-            ResourceId::HDR,
+            RenderResource::HDR,
             "ReadWrite",
             "FirstWriter",
             EdgeKind::ReadAfterWrite,
@@ -1015,7 +1015,7 @@ mod tests {
         assert!(has_dependency(
             &graph,
             &dependencies,
-            ResourceId::HDR,
+            RenderResource::HDR,
             "SecondWriter",
             "ReadWrite",
             EdgeKind::WriterOrder,
@@ -1026,7 +1026,7 @@ mod tests {
         assert!(has_dependency(
             &graph,
             &dependencies,
-            ResourceId::HDR,
+            RenderResource::HDR,
             "SecondWriter",
             "Reader",
             EdgeKind::WriteAfterRead,
