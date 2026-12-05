@@ -138,7 +138,7 @@ impl PartialEq for MaterialDesc {
 
 #[allow(dead_code)]
 impl MaterialDesc {
-    pub fn texture(&self, slot: MaterialTextureSlot) -> Option<ResourceId> {
+    pub fn texture(&self, slot: MaterialTextureSlot) -> Option<TextureAssetId> {
         self.texture_set[slot].texture
     }
 
