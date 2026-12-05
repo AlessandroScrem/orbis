@@ -356,9 +356,7 @@ impl AssetManager {
 
         // 6. rilascia dipendenze (IMPORTANTISSIMO ordine corretto)
         for dependency in dependencies {
-            if let AssetId::Resource(id) = dependency {
-                self.release_asset(id);
-            }
+            self.release_asset(dependency);
         }
     }
 }
