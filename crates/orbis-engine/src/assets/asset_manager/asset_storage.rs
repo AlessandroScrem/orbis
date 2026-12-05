@@ -3,7 +3,7 @@ use std::hash::Hash;
 
 use crate::ResourceId;
 
-use super::asset_id::{AssetIdAllocator, AssetIdValue};
+use super::asset_id::{AssetId, AssetIdAllocator, AssetIdValue};
 
 pub trait Asset: Sized + 'static {
     type Key: Eq + Hash + Clone;
@@ -12,6 +12,12 @@ pub trait Asset: Sized + 'static {
 
     fn dependencies(&self) -> Vec<ResourceId> {
         Vec::new()
+    }
+
+    /// Returns dependencies in the shared typed ID space.
+    /// The default implementation preserves the legacy ResourceId API.
+    fn asset_dependencies(&self) -> Vec<AssetId> {
+        self.dependencies().into_iter().map(AssetId::from).collect()
     }
 
     fn estimated_size(&self) -> usize {
