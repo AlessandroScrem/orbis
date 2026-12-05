@@ -11,7 +11,7 @@ pub struct UiTextures {
 
 impl UiTextures {
     pub(crate) fn new(
-        textures: HashMap<ResourceId, imgui::TextureId>,
+        textures: HashMap<TextureId, imgui::TextureId>,
         shadow_map: Option<imgui::TextureId>,
         material_preview: Option<imgui::TextureId>,
     ) -> Self {
