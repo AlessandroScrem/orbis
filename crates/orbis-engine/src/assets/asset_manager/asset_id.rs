@@ -148,6 +148,7 @@ mod tests {
         assert_eq!(MeshAssetId::new(42).raw(), 42);
         assert_eq!(MaterialAssetId::new(7).raw(), 7);
         assert_eq!(TextureAssetId::new(11).raw(), 11);
+        assert_eq!(IblAssetId::new(13).raw(), 13);
     }
 
     #[test]
