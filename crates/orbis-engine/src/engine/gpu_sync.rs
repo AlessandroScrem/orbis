@@ -397,7 +397,7 @@ mod tests {
     #[test]
     fn stale_texture_load_results_are_discarded() {
         let mut loader = TextureLoadService::new();
-        let id = TextureId::new();
+        let id = TextureId::new(0);
         loader.generations.insert(id, 2);
         let data = crate::assets::texture_upload::TextureData {
             width: 1,
