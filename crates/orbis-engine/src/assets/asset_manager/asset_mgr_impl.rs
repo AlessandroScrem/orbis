@@ -93,7 +93,6 @@ trait ErasedStorage {
 trait ErasedTypedStorage {
     fn as_any(&self) -> &dyn Any;
     fn as_any_mut(&mut self) -> &mut dyn Any;
-    fn id_for_key(&self, key: &dyn Any) -> Option<AssetId>;
     fn contains_id(&self, id: AssetId) -> bool;
     fn remove_by_asset_id(&mut self, id: AssetId) -> Option<(usize, Vec<AssetId>)>;
 }
@@ -116,11 +115,6 @@ impl<T: TypedAsset> ErasedTypedStorage for ManagedTypedStorage<T> {
     fn as_any(&self) -> &dyn Any { self }
 
     fn as_any_mut(&mut self) -> &mut dyn Any { self }
-
-    fn id_for_key(&self, key: &dyn Any) -> Option<AssetId> {
-        let key = key.downcast_ref::<T::Key>()?;
-        self.keys.get(key).copied().map(|id| id.into_asset_id())
-    }
 
     fn contains_id(&self, id: AssetId) -> bool {
         self.inner.iter().any(|(typed_id, _)| typed_id.into_asset_id() == id)
@@ -1177,5 +1171,78 @@ mod lifecycle_tests {
             manager.get::<LifecycleAsset>(replacement_id).unwrap().value,
             4
         );
+    }
+}
+
+
+#[cfg(test)]
+mod typed_manager_tests {
+    use super::*;
+    use crate::assets::asset_manager::{MaterialAssetId, TextureAssetId};
+
+    struct TypedTexture {
+        key: String,
+    }
+
+    impl Asset for TypedTexture {
+        type Key = String;
+
+        fn key(&self) -> &Self::Key { &self.key }
+    }
+
+    impl TypedAsset for TypedTexture {
+        type Id = TextureAssetId;
+    }
+
+    struct TypedMaterial {
+        key: String,
+        texture: TextureAssetId,
+    }
+
+    impl Asset for TypedMaterial {
+        type Key = String;
+
+        fn key(&self) -> &Self::Key { &self.key }
+
+        fn asset_dependencies(&self) -> Vec<AssetId> {
+            vec![self.texture.into_asset_id()]
+        }
+    }
+
+    impl TypedAsset for TypedMaterial {
+        type Id = MaterialAssetId;
+    }
+
+    #[test]
+    fn typed_assets_are_stored_deduplicated_and_removed_recursively() {
+        let mut manager = AssetManager::new();
+
+        let texture = manager.add_typed(TypedTexture { key: "albedo".into() }).unwrap();
+        let duplicate = manager.add_typed(TypedTexture { key: "albedo".into() }).unwrap();
+        assert_eq!(texture, duplicate);
+        assert!(manager.get_typed::<TypedTexture>(texture).is_some());
+        assert_eq!(manager.ref_count.get(&texture.into_asset_id()), Some(&1));
+
+        let material = manager.add_typed(TypedMaterial {
+            key: "material".into(),
+            texture,
+        }).unwrap();
+
+        assert!(manager.get_typed::<TypedMaterial>(material).is_some());
+        assert_eq!(
+            manager.graph.dependencies_of(material.into_asset_id()),
+            vec![texture.into_asset_id()]
+        );
+        assert_eq!(manager.ref_count.get(&texture.into_asset_id()), Some(&2));
+
+        manager.remove_typed(material);
+
+        assert!(manager.get_typed::<TypedMaterial>(material).is_none());
+        assert!(manager.get_typed::<TypedTexture>(texture).is_some());
+        assert_eq!(manager.ref_count.get(&texture.into_asset_id()), Some(&1));
+
+        manager.remove_typed(texture);
+        assert!(manager.get_typed::<TypedTexture>(texture).is_none());
+        assert!(!manager.ref_count.contains_key(&texture.into_asset_id()));
     }
 }
