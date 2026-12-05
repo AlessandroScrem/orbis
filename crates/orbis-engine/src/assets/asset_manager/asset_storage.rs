@@ -111,3 +111,43 @@ impl<T: TypedAsset> TypedAssetStorage<T> {
         self.storage.iter()
     }
 }
+
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::assets::asset_manager::TextureAssetId;
+
+    struct TestTexture {
+        key: String,
+    }
+
+    impl Asset for TestTexture {
+        type Key = String;
+
+        fn key(&self) -> &Self::Key {
+            &self.key
+        }
+    }
+
+    impl TypedAsset for TestTexture {
+        type Id = TextureAssetId;
+    }
+
+    #[test]
+    fn typed_storage_allocates_and_uses_typed_ids() {
+        let mut storage = TypedAssetStorage::<TestTexture>::default();
+
+        let first = storage.insert(TestTexture { key: "first".into() }).unwrap();
+        let second = storage.insert(TestTexture { key: "second".into() }).unwrap();
+
+        assert_eq!(first.raw(), 0);
+        assert_eq!(second.raw(), 1);
+        assert_eq!(storage.get(first).unwrap().key, "first");
+        assert_eq!(storage.get(second).unwrap().key, "second");
+
+        assert_eq!(storage.remove(first), 0);
+        assert!(storage.get(first).is_none());
+        assert!(storage.get(second).is_some());
+    }
+}
