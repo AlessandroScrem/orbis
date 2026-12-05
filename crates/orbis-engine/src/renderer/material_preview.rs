@@ -1,4 +1,4 @@
-use crate::ResourceId;
+use crate::renderer::imgui_renderer::UiTextureKey;
 use crate::assets::texture_asset::ColorSpace;
 use crate::assets::{MaterialId, VertexInstance};
 use crate::gpu::pipeline_manager::{PipelineKind, PipelineManager};
@@ -114,7 +114,7 @@ struct CachedMaterialPreview {
 }
 
 pub struct MaterialPreviewRenderer {
-    resource_id: ResourceId,
+    texture_key: UiTextureKey,
     cache: std::collections::HashMap<MaterialId, CachedMaterialPreview>,
     sphere: GpuMesh,
     index_count: u32,
@@ -202,7 +202,7 @@ impl MaterialPreviewRenderer {
         });
 
         Self {
-            resource_id: ResourceId::new(),
+            texture_key: UiTextureKey::MaterialPreview,
             cache: std::collections::HashMap::new(),
             sphere,
             index_count,
@@ -217,8 +217,8 @@ impl MaterialPreviewRenderer {
         }
     }
 
-    pub fn resource_id(&self) -> ResourceId {
-        self.resource_id
+    pub fn texture_key(&self) -> UiTextureKey {
+        self.texture_key
     }
 
     pub fn invalidate_environment(&mut self) {
