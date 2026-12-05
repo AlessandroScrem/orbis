@@ -538,4 +538,43 @@ mod tests {
         manager.remove_typed::<Ibl>(ibl);
         assert!(manager.get_typed::<Texture>(texture).is_none());
     }
+    #[test]
+    fn concrete_texture_store_uses_asset_store_lifetime_tracking() {
+        use crate::assets::asset_manager::AssetId;
+        use crate::assets::texture_asset::{SamplerDesc, TextureAsset, TextureDesc, TextureUsage};
+        use std::path::PathBuf;
+
+        let mut store = AssetManager::default();
+        let asset = TextureAsset {
+            desc: TextureDesc::File {
+                path: PathBuf::from("albedo.png"),
+                usage: TextureUsage::Albedo,
+                sampler: SamplerDesc::default(),
+                mipmaps: true,
+            },
+        };
+
+        let (id, created) = store.textures.insert(asset).unwrap();
+        assert!(created);
+        store.register_texture(id, created);
+        assert_eq!(store.ref_count.get(&AssetId::from(id)), Some(&1));
+        assert!(store.textures.get(id).is_some());
+
+        store.release_typed::<TextureAsset>(id);
+
+        assert!(store.textures.get(id).is_none());
+        assert!(!store.ref_count.contains_key(&AssetId::from(id)));
+
+        let events = store.drain_grouped_events();
+        let mut created = 0;
+        let mut removed = 0;
+        events.process_typed_type::<TextureAsset, _>(|kind, _| match kind {
+            AssetEventKind::Created => created += 1,
+            AssetEventKind::Removed => removed += 1,
+            AssetEventKind::Updated => {}
+        });
+        assert_eq!(created, 1);
+        assert_eq!(removed, 1);
+    }
+
 }
