@@ -24,7 +24,7 @@ pub struct GltfGroup {
     pub name: String,
 }
 
-#[derive(Clone)]
+#[derive(Debug, Clone)]
 pub struct NodeData {
     pub name: String,
     pub local_transform: TransformComponent,
@@ -77,6 +77,10 @@ fn load_gltf_internal<P: AsRef<Path>>(
         for primitive in g_mesh.primitives() {
             assert_eq!(primitive.mode(), Mode::Triangles);
 
+            if primitive.index() > 0 {
+                println!("Primitive {} has index > 0", primitive.index());
+            }
+
             let reader = primitive.reader(|b| Some(&buffers[b.index()]));
             let base_vertex = vertices.len() as u32;
             let index_start = indices.len();
@@ -95,12 +99,12 @@ fn load_gltf_internal<P: AsRef<Path>>(
             );
 
             let vertex_count = extract_vertices(&reader, &mut vertices)?;
-            extract_indices(&reader, &mut indices, base_vertex, vertex_count);
+            extract_indices(&reader, &mut indices, base_vertex, vertices.len());
 
             let index_end = indices.len();
 
             if reader.read_tangents().is_none() {
-                trace!("generate tangent for {:?}", primitive.material().name());
+                warn!("generate tangent for {:?}", primitive.material().name());
                 generate_mikktspace_tangents(&mut vertices, &indices[index_start..index_end]);
             }
 
@@ -139,6 +143,7 @@ fn load_gltf_internal<P: AsRef<Path>>(
         .unwrap_or("__gltf_root__")
         .to_string();
     let file_path = path.as_ref().to_string_lossy();
+
 
     let nodes = load_nodes(root_name.as_str(), gltf);
 
@@ -287,7 +292,7 @@ fn extract_indices<'a, F>(
 fn extract_vertices<'a, F>(
     reader: &Reader<'a, 'a, F>,
     vertices: &mut Vec<MeshVertexData>,
-) -> Result<usize, ImportError>
+) -> Result<(), ImportError>
 where
     F: Clone + Fn(gltf::Buffer<'a>) -> Option<&'a [u8]>,
 {
@@ -306,8 +311,6 @@ where
             uv: [0.0; 4],
         });
     }
-
-    let count = vertices.len() - base;
 
     if let Some(normals) = reader.read_normals() {
         for (i, normal) in normals.enumerate() {
@@ -335,7 +338,7 @@ where
         }
     }
 
-    Ok(count)
+    Ok(())
 }
 
 fn extract_bbox(mesh: &gltf::Mesh) -> BoundingBox {
@@ -502,9 +505,7 @@ fn create_texture(
         mipmaps: true,
     };
 
-    let texture = TextureAsset {
-        desc,
-    };
+    let texture = TextureAsset { desc };
     Some(asset_mgr.add(texture))
 }
 

@@ -32,7 +32,7 @@ pub struct MeshComponent {
     pub handle: MeshId,
 }
 
-#[derive(Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct TransformComponent {
     pub position: [f32; 3],
     pub rotation: [f32; 3],
