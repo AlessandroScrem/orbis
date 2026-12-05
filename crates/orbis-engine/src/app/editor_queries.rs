@@ -113,7 +113,7 @@ impl App {
         let materials = entry
             .get_component::<MeshComponent>()
             .ok()
-            .and_then(|mesh| self.asset_mgr.get::<crate::assets::MeshAsset>(mesh.handle))
+            .and_then(|mesh| self.asset_mgr.get_typed::<crate::assets::MeshAsset>(mesh.handle))
             .map(|mesh| {
                 let mut ids = std::collections::HashSet::new();
                 mesh.desc
