@@ -5,7 +5,7 @@ pub trait AssetIdValue: Copy {
     fn into_asset_id(self) -> AssetId;
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct MeshAssetId(u32);
 
 impl MeshAssetId {
@@ -27,7 +27,7 @@ impl From<MeshAssetId> for AssetId {
     fn from(id: MeshAssetId) -> Self { Self::Mesh(id) }
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct MaterialAssetId(u32);
 
 impl MaterialAssetId {
@@ -49,7 +49,7 @@ impl From<MaterialAssetId> for AssetId {
     fn from(id: MaterialAssetId) -> Self { Self::Material(id) }
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct TextureAssetId(u32);
 
 impl TextureAssetId {
@@ -71,7 +71,7 @@ impl From<TextureAssetId> for AssetId {
     fn from(id: TextureAssetId) -> Self { Self::Texture(id) }
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct IblAssetId(u32);
 
 impl IblAssetId {
