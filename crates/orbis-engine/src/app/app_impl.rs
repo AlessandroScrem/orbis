@@ -27,6 +27,7 @@ impl Application for App {
         let ibl_id = self
             .asset_mgr
             .add_typed::<IblAsset>(IblAsset::new(hdr_id, HDRPATH)).expect("IBL asset ID space exhausted");
+        self.asset_mgr.release_typed::<TextureAsset>(hdr_id);
         bus.send_domain(DomainEvent::Selection(SelectIbl(ibl_id)));
         debug!("App initialized in {} ms", timer.elapsed().as_millis());
     }
