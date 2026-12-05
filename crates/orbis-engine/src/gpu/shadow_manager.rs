@@ -1,7 +1,7 @@
 use wgpu::{BindGroup, BindGroupLayout, Buffer, Device, RenderPipeline, util::DeviceExt};
 
 use crate::{
-    renderer::imgui_renderer::UiTextureKey,
+    ui::UiTextureKey,
     assets::{
         self,
         texture_asset::{ColorSpace, SamplerDesc},
