@@ -4,6 +4,7 @@ use crate::ResourceId;
 
 pub trait AssetIdValue: Copy {
     fn from_raw(value: u32) -> Self;
+    fn into_asset_id(self) -> AssetId;
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -20,9 +21,8 @@ impl MeshAssetId {
 }
 
 impl AssetIdValue for MeshAssetId {
-    fn from_raw(value: u32) -> Self {
-        Self(value)
-    }
+    fn from_raw(value: u32) -> Self { Self(value) }
+    fn into_asset_id(self) -> AssetId { AssetId::Mesh(self) }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -39,9 +39,8 @@ impl MaterialAssetId {
 }
 
 impl AssetIdValue for MaterialAssetId {
-    fn from_raw(value: u32) -> Self {
-        Self(value)
-    }
+    fn from_raw(value: u32) -> Self { Self(value) }
+    fn into_asset_id(self) -> AssetId { AssetId::Material(self) }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -58,9 +57,8 @@ impl TextureAssetId {
 }
 
 impl AssetIdValue for TextureAssetId {
-    fn from_raw(value: u32) -> Self {
-        Self(value)
-    }
+    fn from_raw(value: u32) -> Self { Self(value) }
+    fn into_asset_id(self) -> AssetId { AssetId::Texture(self) }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
