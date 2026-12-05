@@ -4,7 +4,7 @@ use legion::Entity;
 
 use super::*;
 
-use crate::assets::asset_manager::AssetManager;
+use crate::assets::AssetStore;
 use crate::assets::{
     LinesVertexData, MaterialAsset, MaterialId, MeshAsset, MeshId, VertexInstance,
 };
@@ -100,7 +100,7 @@ pub struct FrameBuilder {
 impl FrameBuilder {
     pub fn prepare(
         objects: &RenderObjects,
-        assets: &AssetManager,
+        assets: &AssetStore,
         globals: &Globals,
         gpu_cache: &GpuCache,
         texture_loader: &TextureLoadService,
@@ -169,7 +169,7 @@ impl FrameBuilder {
 
     fn prepare_meshes(
         meshes: &[MeshRenderObject],
-        assets: &AssetManager,
+        assets: &AssetStore,
         gpu_cache: &GpuCache,
         texture_loader: &TextureLoadService,
         frame: &mut FrameBuilder,
