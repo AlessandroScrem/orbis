@@ -120,7 +120,7 @@ impl ImGuiTextureRegistry {
 
     pub fn ui_textures(&self, shadow_map: ResourceId, material_preview: ResourceId) -> UiTextures {
         UiTextures::new(
-            self.textures.clone(),
+            self.asset_textures.clone(),
             self.textures.get(&shadow_map).copied(),
             self.textures.get(&material_preview).copied(),
         )
