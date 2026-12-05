@@ -1,7 +1,6 @@
 use std::collections::HashMap;
 use std::hash::Hash;
 
-use super::asset_id::*;
 use crate::ResourceId;
 
 pub trait Asset: Sized + 'static {
@@ -37,7 +36,7 @@ impl<T: Asset> Default for AssetStorage<T> {
 }
 
 impl<T: Asset> AssetStorage<T> {
-    pub fn insert(&mut self, id: ResourceId, asset: T) -> AssetHandle<T> {
+    pub fn insert(&mut self, id: ResourceId, asset: T) {
         debug_assert!(!self.slots.contains_key(&id));
 
         self.slots.insert(
@@ -47,12 +46,10 @@ impl<T: Asset> AssetStorage<T> {
                 value: asset,
             },
         );
-
-        AssetHandle::new(id)
     }
 
-    pub fn get_mut(&mut self, handle: AssetHandle<T>) -> Option<&mut T> {
-        let slot = self.slots.get_mut(&handle.id())?;
+    pub fn get_mut(&mut self, id: ResourceId) -> Option<&mut T> {
+        let slot = self.slots.get_mut(&id)?;
         slot.version = slot.version.wrapping_add(1);
         Some(&mut slot.value)
     }
