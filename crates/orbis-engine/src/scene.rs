@@ -221,7 +221,7 @@ pub fn spawn_scene(
             let mesh_id = &loaded.meshes[mesh_idx];
             if let Some(mut entry) = world.entry(entity) {
                 entry.add_component(MeshComponent { handle: *mesh_id });
-                if let Some(mesh_asset) = asset_mgr.get::<MeshAsset>(*mesh_id) {
+                if let Some(mesh_asset) = asset_mgr.get_typed::<MeshAsset>(*mesh_id) {
                     let bbox = &mesh_asset.desc.bounds;
                     entry.add_component(BoundingBoxComponent {
                         bounding_box: bbox.clone(),
