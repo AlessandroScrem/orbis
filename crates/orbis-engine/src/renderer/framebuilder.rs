@@ -296,7 +296,7 @@ mod tests {
     #[test]
     fn batches_are_sorted_deterministically() {
         let mesh_a = MeshId::new(1);
-        let mesh_b = MeshId::new();
+        let mesh_b = MeshId::new(2);
         let material = MaterialId::new(1);
         let mut map = HashMap::new();
 
