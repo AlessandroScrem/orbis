@@ -24,10 +24,6 @@ pub(crate) type MaterialId = ResourceId;
 pub(crate) type TextureId = ResourceId;
 pub(crate) type IblId = ResourceId;
 
-pub(crate) use self::asset_manager::{
-    AssetId, MaterialAssetId, MeshAssetId, TextureAssetId,
-};
-
 impl std::fmt::Display for MaterialId {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         write!(f, "{:?}", self)
