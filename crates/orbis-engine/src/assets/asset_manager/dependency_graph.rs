@@ -70,13 +70,13 @@ impl DependencyGraph {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::assets::asset_manager::{MaterialAssetId, MeshAssetId, TextureAssetId};
+    use crate::assets::asset_manager::{MaterialId, MeshId, TextureId};
 
     #[test]
     fn graph_keeps_asset_id_kinds_distinct() {
-        let mesh = AssetId::Mesh(MeshAssetId::new(0));
-        let material = AssetId::Material(MaterialAssetId::new(0));
-        let texture = AssetId::Texture(TextureAssetId::new(0));
+        let mesh = AssetId::Mesh(MeshId::new(0));
+        let material = AssetId::Material(MaterialId::new(0));
+        let texture = AssetId::Texture(TextureId::new(0));
 
         let mut graph = DependencyGraph::default();
         graph.add(mesh, material);
@@ -89,10 +89,10 @@ mod tests {
 
     #[test]
     fn graph_replaces_and_removes_typed_dependencies() {
-        let mesh = AssetId::Mesh(MeshAssetId::new(1));
-        let first = AssetId::Material(MaterialAssetId::new(1));
-        let second = AssetId::Material(MaterialAssetId::new(2));
-        let texture = AssetId::Texture(TextureAssetId::new(1));
+        let mesh = AssetId::Mesh(MeshId::new(1));
+        let first = AssetId::Material(MaterialId::new(1));
+        let second = AssetId::Material(MaterialId::new(2));
+        let texture = AssetId::Texture(TextureId::new(1));
 
         let mut graph = DependencyGraph::default();
         graph.add(mesh, first);
