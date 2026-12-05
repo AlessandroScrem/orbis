@@ -18,11 +18,7 @@ pub(crate) use self::texture_asset::TextureAsset;
 pub(crate) use vertexdata::*;
 
 pub(crate) use crate::ResourceId;
-
-pub(crate) type MeshId = ResourceId;
-pub(crate) type MaterialId = ResourceId;
-pub(crate) type TextureId = ResourceId;
-pub(crate) type IblId = ResourceId;
+pub(crate) use self::asset_manager::{IblAssetId as IblId, MaterialAssetId as MaterialId, MeshAssetId as MeshId, TextureAssetId as TextureId};
 
 impl std::fmt::Display for MaterialId {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
