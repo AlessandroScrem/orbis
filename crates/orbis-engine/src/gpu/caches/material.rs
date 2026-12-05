@@ -1,4 +1,4 @@
-use crate::ResourceId;
+use crate::assets::MaterialId;
 use std::collections::HashMap;
 
 use super::*;
@@ -51,7 +51,7 @@ impl GpuMaterial {
 
 #[derive(Default)]
 pub struct GpuMaterialCache {
-    map: HashMap<ResourceId, GpuMaterial>,
+    map: HashMap<MaterialId, GpuMaterial>,
     stats: GpuResourceStats,
 }
 
@@ -62,7 +62,7 @@ impl HasGpuStats for GpuMaterialCache {
 }
 
 impl GpuMaterialCache {
-    pub fn insert(&mut self, id: ResourceId, mut gpu_material: GpuMaterial) {
+    pub fn insert(&mut self, id: MaterialId, mut gpu_material: GpuMaterial) {
         if let Some(previous) = self.map.get(&id) {
             gpu_material.revision = previous.revision.wrapping_add(1);
         } else {
@@ -71,7 +71,7 @@ impl GpuMaterialCache {
         self.map.insert(id, gpu_material);
     }
 
-    pub fn get(&self, id: &ResourceId) -> Option<&GpuMaterial> {
+    pub fn get(&self, id: &MaterialId) -> Option<&GpuMaterial> {
         self.map.get(id)
     }
 
@@ -202,12 +202,12 @@ pub fn create_material_uniform_from_desc(
 #[cfg(test)]
 mod tests {
     use super::{GpuMaterial, GpuMaterialCache};
-    use crate::ResourceId;
+    use crate::assets::MaterialId;
 
     #[test]
     fn replacing_material_increments_revision() {
         let mut cache = GpuMaterialCache::default();
-        let id = ResourceId::new();
+        let id = MaterialId::new(0);
 
         cache.insert(id, GpuMaterial::default());
         assert_eq!(cache.get(&id).unwrap().revision(), 0);
