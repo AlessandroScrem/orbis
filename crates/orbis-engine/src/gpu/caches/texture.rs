@@ -86,7 +86,7 @@ impl GpuTextureCache {
             .unwrap_or_else(|| self.builtin.get(slot))
     }
 
-    pub fn remove(&mut self, id: ResourceId) {
+    pub fn remove(&mut self, id: TextureId) {
         if let Some(gpu_texture) = self.map.remove(&id) {
             self.stats.remove(gpu_texture.estimated_size);
         }
