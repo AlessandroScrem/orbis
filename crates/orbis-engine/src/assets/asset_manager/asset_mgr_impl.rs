@@ -419,7 +419,7 @@ mod tests {
 
     #[test]
     fn updating_typed_asset_reconciles_dependencies_size_and_events() {
-        let mut manager = AssetManager::new();
+        let mut manager = AssetManager::default();
         let first = manager.add_typed(Texture { key: "first".into(), size: 1 }).unwrap();
         let second = manager.add_typed(Texture { key: "second".into(), size: 1 }).unwrap();
         let material = manager.add_typed(Material {
@@ -446,7 +446,7 @@ mod tests {
 
     #[test]
     fn ibl_ids_are_typed_and_keep_hdr_textures_alive() {
-        let mut manager = AssetManager::new();
+        let mut manager = AssetManager::default();
         let texture = manager.add_typed(Texture { key: "hdr".into(), size: 16 }).unwrap();
         let ibl = manager.add_typed(Ibl { key: "environment".into(), texture }).unwrap();
         manager.release_typed::<Texture>(texture);
