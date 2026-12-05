@@ -507,7 +507,7 @@ fn render_cubemap_with_resources<R: CubemapBuilderResources>(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::{assets::asset_manager::AssetManager, test_utils};
+    use crate::{assets::AssetStore, test_utils};
 
     const HDR_PATH: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/assets/core/newport_loft.hdr");
     const CUBEMAP_SIZE: u32 = 512;
@@ -537,7 +537,7 @@ mod tests {
     fn should_crate_cubetexture_rgba16f_from_equirectangular() {
         let (device, queue) = test_utils::get_device_and_queue();
         let mut texture_cache = GpuTextureCache::new(device, queue);
-        let mut asset_mgr = AssetManager::default();
+        let mut asset_mgr = AssetStore::default();
         let hdr_id = asset_mgr
             .textures
             .from_file(HDR_PATH, TextureUsage::HDR16);
@@ -568,7 +568,7 @@ mod tests {
     fn should_create_prefilter_rgba16f_cubemap() {
         let (device, queue) = test_utils::get_device_and_queue();
         let mut texture_cache = GpuTextureCache::new(device, queue);
-        let mut asset_mgr = AssetManager::default();
+        let mut asset_mgr = AssetStore::default();
         let hdr_id = asset_mgr
             .textures
             .from_file(HDR_PATH, crate::assets::TextureUsage::HDR16);
@@ -600,7 +600,7 @@ mod tests {
     fn should_crate_irradiance_cubetexture_rgba16f() {
         let (device, queue) = test_utils::get_device_and_queue();
         let mut texture_cache = GpuTextureCache::new(device, queue);
-        let mut asset_mgr = AssetManager::default();
+        let mut asset_mgr = AssetStore::default();
         let hdr_id = asset_mgr
             .textures
             .from_file(HDR_PATH, TextureUsage::HDR16);
