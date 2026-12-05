@@ -122,7 +122,7 @@ impl App {
                     .filter_map(|submesh| {
                         if ids.insert(submesh.material) {
                             self.asset_mgr
-                                .get::<crate::assets::MaterialAsset>(submesh.material)
+                                .get_typed::<crate::assets::MaterialAsset>(submesh.material)
                                 .map(|material| MaterialDto {
                                     id: submesh.material,
                                     name: material.desc.name.clone(),
@@ -187,7 +187,7 @@ impl App {
 
     pub(crate) fn ibl_data(&self) -> Vec<IblData> {
         self.asset_mgr
-            .iter::<crate::assets::IblAsset>()
+            .iter_typed::<crate::assets::IblAsset>()
             .map(|(id, asset)| {
                 let name = asset
                     .path
