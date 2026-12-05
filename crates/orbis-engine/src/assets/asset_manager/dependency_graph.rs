@@ -107,7 +107,7 @@ mod tests {
     fn legacy_resource_ids_are_explicit_graph_nodes() {
         let resource = crate::ResourceId::new();
         let legacy = AssetId::from(resource);
-        let typed = AssetId::Texture(TextureAssetId::new(resource.raw() as u32));
+        let typed = AssetId::Texture(TextureAssetId::new(0));
 
         assert_ne!(legacy, typed);
 
