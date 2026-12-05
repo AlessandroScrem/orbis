@@ -5,7 +5,7 @@ pub trait AssetIdValue: Copy {
     fn into_asset_id(self) -> AssetId;
 }
 
-#[derive(Debug, Default, Clone, Copy, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct MeshAssetId(u32);
 
 impl MeshAssetId {
