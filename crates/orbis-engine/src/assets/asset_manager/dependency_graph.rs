@@ -17,6 +17,7 @@ impl DependencyGraph {
         self.reverse.entry(dependency).or_default().push(owner);
     }
 
+    #[cfg(test)]
     pub fn dependencies_of(&self, owner: AssetId) -> Vec<AssetId> {
         self.forward.get(&owner).cloned().unwrap_or_default()
     }
