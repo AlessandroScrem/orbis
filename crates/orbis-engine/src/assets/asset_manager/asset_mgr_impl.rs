@@ -374,14 +374,18 @@ mod tests {
     fn typed_assets_are_deduplicated_and_removed_recursively() {
         let mut manager = AssetManager::new();
         let texture = manager.add_typed(Texture { key: "texture".into(), size: 8 }).unwrap();
+        let duplicate = manager.add_typed(Texture { key: "texture".into(), size: 8 }).unwrap();
+        assert_eq!(duplicate, texture);
         let material = manager.add_typed(Material {
             key: "material".into(), texture, size: 4,
         }).unwrap();
         let mesh = manager.add_typed(Mesh { key: "mesh".into(), material }).unwrap();
 
         assert_eq!(manager.ref_count.get(&AssetId::from(material)), Some(&1));
-        assert_eq!(manager.ref_count.get(&AssetId::from(texture)), Some(&1));
+        assert_eq!(manager.ref_count.get(&AssetId::from(texture)), Some(&2));
 
+        manager.remove_typed::<Texture>(duplicate);
+        assert_eq!(manager.ref_count.get(&AssetId::from(texture)), Some(&1));
         manager.remove_typed::<Mesh>(mesh);
 
         assert!(manager.get_typed::<Mesh>(mesh).is_none());
