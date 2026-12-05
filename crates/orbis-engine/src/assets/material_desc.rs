@@ -1,5 +1,5 @@
 // use super::*;
-use crate::ResourceId;
+use crate::assets::asset_manager::TextureAssetId;
 use crate::math::*;
 use crate::renderer::uniform::{Mat3Std140, MaterialUniform};
 use std::ops::{Index, IndexMut};
@@ -19,7 +19,7 @@ pub enum MaterialTextureSlot {
 
 #[derive(Default, Eq, PartialEq, Debug, Clone)]
 pub struct TextureSlot {
-    texture: Option<ResourceId>,
+    texture: Option<TextureAssetId>,
     coord: u32,
     transform: Option<TextureTransform>,
     enabled: bool,
@@ -201,7 +201,7 @@ impl MaterialDesc {
         }
     }
 
-    pub fn get_textures(&self) -> Vec<ResourceId> {
+    pub fn get_textures(&self) -> Vec<TextureAssetId> {
         self.texture_set
             .slot
             .iter()
