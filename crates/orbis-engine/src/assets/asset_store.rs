@@ -4,10 +4,7 @@ mod resource_stats;
 
 use std::collections::{HashMap, HashSet, VecDeque};
 
-use crate::assets::material_asset::MaterialAsset;
 use crate::assets::material_desc::MaterialDesc;
-use crate::assets::mesh_asset::MeshAsset;
-use crate::assets::texture_asset::TextureAsset;
 use crate::assets::{ibl_store::IblStore, material_store::MaterialStore, mesh_store::MeshStore, texture_store::TextureStore};
 
 use self::dependency_graph::DependencyGraph;

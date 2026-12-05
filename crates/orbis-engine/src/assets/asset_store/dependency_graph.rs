@@ -70,7 +70,7 @@ impl DependencyGraph {
 #[cfg(test)]
 mod tests {
     use super::DependencyGraph;
-    use crate::assets::asset_store::{MaterialId, MeshId, TextureId};
+    use crate::assets::asset_store::{AssetId, MaterialId, MeshId, TextureId};
 
     #[test]
     fn graph_keeps_asset_id_kinds_distinct() {

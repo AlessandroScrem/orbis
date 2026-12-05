@@ -127,7 +127,8 @@ impl<I: AssetIdValue> AssetIdAllocator<I> {
 
 #[cfg(test)]
 mod tests {
-    use super::{AssetId, AssetIdAllocator, AssetIdValue, IblId, MaterialId, MeshId, TextureId};
+    use super::{AssetId, AssetIdAllocator, IblId, MaterialId, MeshId, TextureId};
+    use std::marker::PhantomData;
 
     #[test]
     fn asset_ids_are_type_distinct() {
