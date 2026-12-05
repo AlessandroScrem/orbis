@@ -577,4 +577,45 @@ mod tests {
         assert_eq!(removed, 1);
     }
 
+    #[test]
+    fn concrete_mesh_store_keeps_material_dependencies_alive() {
+        use crate::assets::asset_manager::AssetId;
+        use crate::assets::material_asset::MaterialAsset;
+        use crate::assets::material_desc::MaterialDesc;
+        use crate::assets::mesh_asset::{MeshAsset, MeshDesc, MeshSource, SubMesh};
+        use std::path::PathBuf;
+
+        let mut store = AssetManager::default();
+        let material = store.add_typed(MaterialAsset {
+            desc: MaterialDesc::default(),
+            key: "material".into(),
+        }).unwrap();
+        let mesh = MeshAsset {
+            desc: MeshDesc {
+                submeshes: vec![SubMesh {
+                    index_range: 0..0,
+                    material,
+                }],
+                ..MeshDesc::default()
+            },
+            mesh_source: MeshSource::File {
+                path: PathBuf::from("scene.gltf"),
+                submesh_index: 0,
+            },
+        };
+
+        let (mesh_id, created) = store.meshes.insert(mesh).unwrap();
+        assert!(created);
+        store.register_mesh(mesh_id, created);
+        assert_eq!(store.ref_count.get(&AssetId::from(material)), Some(&2));
+
+        store.release_typed::<MaterialAsset>(material);
+        assert!(store.get_typed::<MaterialAsset>(material).is_some());
+
+        store.release_typed::<MeshAsset>(mesh_id);
+
+        assert!(store.meshes.get(mesh_id).is_none());
+        assert!(store.get_typed::<MaterialAsset>(material).is_none());
+    }
+
 }
