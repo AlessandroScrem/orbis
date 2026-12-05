@@ -47,7 +47,8 @@ impl MeshStore {
 
 #[cfg(test)]
 mod tests {
-    use super::{MeshStore, super::mesh_asset::{MeshAsset, MeshDesc, MeshSource}};
+    use super::MeshStore;
+    use crate::assets::mesh_asset::{MeshAsset, MeshDesc, MeshSource};
     use std::path::PathBuf;
 
     fn mesh(path: &str, submesh_index: usize) -> MeshAsset {
