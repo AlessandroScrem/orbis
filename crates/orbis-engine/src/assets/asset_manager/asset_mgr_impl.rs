@@ -1312,6 +1312,7 @@ mod typed_manager_tests {
     struct TypedMaterial {
         key: String,
         texture: TextureAssetId,
+        size: usize,
     }
 
     impl Asset for TypedMaterial {
@@ -1322,10 +1323,67 @@ mod typed_manager_tests {
         fn asset_dependencies(&self) -> Vec<AssetId> {
             vec![self.texture.into_asset_id()]
         }
+
+        fn estimated_size(&self) -> usize {
+            self.size
+        }
     }
 
     impl TypedAsset for TypedMaterial {
         type Id = MaterialAssetId;
+    }
+
+    #[test]
+    fn updating_typed_asset_reconciles_dependencies_size_and_events() {
+        let mut manager = AssetManager::new();
+        let first_texture = manager
+            .add_typed(TypedTexture { key: "first".into() })
+            .unwrap();
+        let second_texture = manager
+            .add_typed(TypedTexture { key: "second".into() })
+            .unwrap();
+        let material = manager
+            .add_typed(TypedMaterial {
+                key: "material".into(),
+                texture: first_texture,
+                size: 4,
+            })
+            .unwrap();
+
+        assert_eq!(
+            manager.ref_count.get(&first_texture.into_asset_id()),
+            Some(&1)
+        );
+        assert_eq!(manager.get_stats::<TypedMaterial>().estimated_bytes, 4);
+
+        manager.update_typed::<TypedMaterial>(material, |asset| {
+            asset.texture = second_texture;
+            asset.size = 12;
+        });
+
+        assert_eq!(
+            manager.graph.dependencies_of(material.into_asset_id()),
+            vec![second_texture.into_asset_id()]
+        );
+        assert!(!manager.ref_count.contains_key(&first_texture.into_asset_id()));
+        assert_eq!(
+            manager.ref_count.get(&second_texture.into_asset_id()),
+            Some(&1)
+        );
+        assert_eq!(manager.get_stats::<TypedMaterial>().estimated_bytes, 12);
+        assert_eq!(manager.get_stats::<TypedMaterial>().count, 1);
+        assert_eq!(
+            manager.get_typed::<TypedMaterial>(material).unwrap().size,
+            12
+        );
+
+        let events = manager.drain_grouped_events();
+        let mut kinds = Vec::new();
+        events.process_typed_type::<TypedMaterial, _>(|kind, _| kinds.push(kind));
+        assert_eq!(
+            kinds,
+            vec![AssetEventKind::Created, AssetEventKind::Updated]
+        );
     }
 
     #[test]
@@ -1341,6 +1399,7 @@ mod typed_manager_tests {
         let material = manager.add_typed(TypedMaterial {
             key: "material".into(),
             texture,
+            size: 4,
         }).unwrap();
 
         assert!(manager.get_typed::<TypedMaterial>(material).is_some());
