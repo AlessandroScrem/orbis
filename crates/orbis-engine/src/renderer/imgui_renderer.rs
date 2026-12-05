@@ -102,16 +102,6 @@ impl ImGuiTextureRegistry {
         Some(id)
     }
 
-    pub fn remove(
-        &mut self,
-        renderer: &mut imgui_wgpu::Renderer,
-        key: UiTextureKey,
-    ) -> Option<imgui::TextureId> {
-        let id = self.textures.remove(&key)?;
-        renderer.textures.remove(id);
-        Some(id)
-    }
-
     #[allow(unused)]
     pub fn get(&self, key: UiTextureKey) -> Option<imgui::TextureId> {
         self.textures.get(&key).copied()
@@ -261,11 +251,10 @@ mod tests {
 
         assert_eq!(second_id, first_id);
         assert_eq!(registry.get(resource_id), Some(first_id));
-        assert_eq!(registry.remove(&mut renderer, resource_id), Some(first_id));
     }
 
     #[test]
-    fn remove_returns_registered_texture_id() {
+    fn internal_texture_lookup_returns_registered_id() {
         let _guard = IMGUI_TEST_LOCK
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner);
@@ -280,11 +269,6 @@ mod tests {
 
         let texture_id = registry.add(&mut renderer, gpu.device, resource_id, &texture);
 
-        assert_eq!(
-            registry.remove(&mut renderer, resource_id),
-            Some(texture_id)
-        );
-        assert_eq!(registry.get(resource_id), None);
-        assert_eq!(registry.remove(&mut renderer, resource_id), None);
+        assert_eq!(registry.get(resource_id), Some(texture_id));
     }
 }
