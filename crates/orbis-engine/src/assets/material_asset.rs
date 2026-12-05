@@ -1,5 +1,4 @@
-use crate::ResourceId;
-use crate::assets::asset_manager::{Asset, TypedAsset, MaterialAssetId};
+use crate::assets::asset_manager::{Asset, AssetId, TypedAsset, MaterialAssetId};
 use crate::assets::material_desc::MaterialDesc;
 
 #[derive(Clone)]
@@ -14,8 +13,8 @@ impl Asset for MaterialAsset {
     fn key(&self) -> &Self::Key {
         &self.key
     }
-    fn dependencies(&self) -> Vec<ResourceId> {
-        self.desc.get_textures()
+    fn asset_dependencies(&self) -> Vec<AssetId> {
+        self.desc.get_textures().into_iter().map(Into::into).collect()
     }
     fn estimated_size(&self) -> usize {
         MaterialDesc::estimated_size()
