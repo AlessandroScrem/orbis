@@ -22,12 +22,11 @@ impl Asset for IblAsset {
         &self.path
     }
 
+    fn asset_dependencies(&self) -> Vec<AssetId> {
+        vec![AssetId::from(self.hrd_id)]
+    }
 }
 
 impl TypedAsset for IblAsset {
     type Id = IblAssetId;
-
-    fn asset_dependencies(&self) -> Vec<AssetId> {
-        vec![AssetId::from(self.hrd_id)]
-    }
 }
