@@ -1,6 +1,6 @@
 use crate::ResourceId;
 use crate::assets::MeshVertexData;
-use crate::assets::asset_manager::Asset;
+use crate::assets::asset_manager::{Asset, TypedAsset, MeshAssetId};
 
 use std::path::PathBuf;
 
@@ -57,4 +57,8 @@ impl Asset for MeshAsset {
     fn estimated_size(&self) -> usize {
         self.desc.estimated_size()
     }
+}
+
+impl TypedAsset for MeshAsset {
+    type Id = MeshAssetId;
 }
