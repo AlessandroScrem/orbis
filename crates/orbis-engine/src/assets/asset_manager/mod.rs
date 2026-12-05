@@ -8,4 +8,4 @@ pub(crate) use asset_mgr_impl::{AssetEventKind, AssetManager};
 pub(crate) use asset_storage::{Asset, TypedAsset};
 pub(crate) use resource_stats::ResourceStats;
 
-pub(crate) use asset_id::{AssetId, IblAssetId, MaterialAssetId, MeshAssetId, TextureAssetId};
+pub(crate) use asset_id::{AssetId, IblId, MaterialId, MeshId, TextureId};
