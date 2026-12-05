@@ -5,7 +5,7 @@ mod dependency_graph;
 mod resource_stats;
 
 pub(crate) use asset_mgr_impl::{AssetEventKind, AssetManager};
-pub(crate) use asset_storage::Asset;
+pub(crate) use asset_storage::{Asset, TypedAsset, TypedAssetStorage};
 pub(crate) use resource_stats::ResourceStats;
 
 pub(crate) use asset_id::{
