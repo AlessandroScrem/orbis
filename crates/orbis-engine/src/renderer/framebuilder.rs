@@ -184,12 +184,12 @@ impl FrameBuilder {
             if gpu_cache.mesh.get(&object.mesh).is_none() {
                 continue;
             }
-            let Some(mesh) = assets.get::<MeshAsset>(object.mesh) else {
+            let Some(mesh) = assets.get_typed::<MeshAsset>(object.mesh) else {
                 continue;
             };
             let materials_ready = mesh.desc.submeshes.iter().all(|submesh| {
                 assets
-                    .get::<MaterialAsset>(submesh.material)
+                    .get_typed::<MaterialAsset>(submesh.material)
                     .is_some_and(|material| {
                         gpu_cache.material.get(&submesh.material).is_some()
                             && texture_loader.is_material_ready(&material.desc)
