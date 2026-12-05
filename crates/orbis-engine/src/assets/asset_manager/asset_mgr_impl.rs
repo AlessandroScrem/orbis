@@ -157,7 +157,7 @@ impl AssetManager {
     pub fn add<T: Asset>(&mut self, asset: T) -> ResourceId {
         let key = asset.key().clone();
 
-        let deps = asset.dependencies();
+        let deps = asset.asset_dependencies();
 
         if let Some(existing) = self.key_index.get::<T>(&key) {
             self.retain(existing);
@@ -176,10 +176,9 @@ impl AssetManager {
 
         self.key_index.insert::<T>(key, id);
 
-        for dep in deps {
-            self.graph.add(AssetId::from(id), AssetId::from(dep));
-
-            self.retain_asset(AssetId::from(dep));
+        for dependency in deps {
+            self.graph.add(AssetId::from(id), dependency);
+            self.retain_asset(dependency);
         }
 
         self.events.push_back(AssetEvent {
@@ -211,7 +210,7 @@ impl AssetManager {
             self.get::<T>(id).map(|asset| {
                 (
                     asset.estimated_size(),
-                    asset.dependencies(),
+                    asset.asset_dependencies(),
                     asset.key().clone(),
                 )
             })
@@ -226,7 +225,7 @@ impl AssetManager {
             f(existing);
             (
                 existing.estimated_size(),
-                existing.dependencies(),
+                existing.asset_dependencies(),
                 existing.key().clone(),
             )
         };
@@ -254,19 +253,14 @@ impl AssetManager {
         }
 
         if previous_dependencies != updated_dependencies {
-            let graph_dependencies: Vec<_> = updated_dependencies
-                .iter()
-                .copied()
-                .map(AssetId::from)
-                .collect();
             self.graph
-                .replace_dependencies(AssetId::from(id), &graph_dependencies);
+                .replace_dependencies(AssetId::from(id), &updated_dependencies);
 
             for dependency in &updated_dependencies {
-                self.retain_asset(AssetId::from(*dependency));
+                self.retain_asset(*dependency);
             }
             for dependency in previous_dependencies {
-                self.release_asset(AssetId::from(dependency));
+                self.release_asset(dependency);
             }
         }
 
@@ -308,8 +302,13 @@ impl AssetManager {
         };
 
         if should_destroy {
-            if let AssetId::Resource(resource_id) = id {
-                self.remove_recursive(resource_id);
+            match id {
+                AssetId::Resource(resource_id) => self.remove_recursive(resource_id),
+                _ => {
+                    // Typed assets are not stored by AssetManager yet. Remove
+                    // their reference-count entry without pretending to destroy them.
+                    self.ref_count.remove(&id);
+                }
             }
         }
     }
@@ -888,6 +887,43 @@ mod test_api {
         // release finale → DEVE essere rimosso
         mgr.release(tex);
         assert!(!mgr.ref_count.contains_key(&AssetId::from(tex)));
+    }
+
+
+    #[test]
+    fn typed_dependencies_are_tracked_and_released() {
+        use crate::assets::asset_manager::TextureAssetId;
+
+        struct TypedOwner {
+            key: String,
+            dependency: AssetId,
+        }
+
+        impl Asset for TypedOwner {
+            type Key = String;
+
+            fn key(&self) -> &Self::Key {
+                &self.key
+            }
+
+            fn asset_dependencies(&self) -> Vec<AssetId> {
+                vec![self.dependency]
+            }
+        }
+
+        let mut manager = AssetManager::new();
+        let dependency = AssetId::Texture(TextureAssetId::new(17));
+        let owner = manager.add(TypedOwner {
+            key: "typed-owner".into(),
+            dependency,
+        });
+
+        assert_eq!(manager.graph.dependencies_of(AssetId::from(owner)), vec![dependency]);
+        assert_eq!(manager.ref_count.get(&dependency), Some(&1));
+
+        manager.remove(owner);
+
+        assert!(!manager.ref_count.contains_key(&dependency));
     }
 
     #[test]
