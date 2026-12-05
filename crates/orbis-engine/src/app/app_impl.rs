@@ -4,14 +4,14 @@ use crate::app::application::AppRenderData;
 use crate::app::domain::events::SelectionEvent::SelectIbl;
 use crate::app::domain::events::{AssetEvent, DomainEvent, SceneEvent};
 use crate::assets::TextureAsset;
-use crate::assets::asset_manager::AssetManager;
+use crate::assets::AssetStore;
 use crate::assets::ibl_asset::IblAsset;
 
 use crate::engine::core::EventBus;
 use crate::prelude::*;
 
 impl HasAssetMgr for App {
-    fn asset_mgr_mut(&mut self) -> &mut AssetManager {
+    fn asset_mgr_mut(&mut self) -> &mut AssetStore {
         &mut self.asset_mgr
     }
 }
