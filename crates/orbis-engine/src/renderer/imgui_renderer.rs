@@ -108,7 +108,7 @@ impl ImGuiTextureRegistry {
     pub fn remove(
         &mut self,
         renderer: &mut imgui_wgpu::Renderer,
-        resource_id: ResourceId,
+        key: UiTextureKey,
     ) -> Option<imgui::TextureId> {
         let id = self.textures.remove(&key)?;
         renderer.textures.remove(id);
@@ -116,8 +116,8 @@ impl ImGuiTextureRegistry {
     }
 
     #[allow(unused)]
-    pub fn get(&self, resource_id: ResourceId) -> Option<imgui::TextureId> {
-        self.textures.get(&resource_id).copied()
+    pub fn get(&self, resource_id: UiTextureKey) -> Option<imgui::TextureId> {
+        self.textures.get(&key).copied()
     }
 
     pub fn ui_textures(&self, shadow_map: UiTextureKey, material_preview: UiTextureKey) -> UiTextures {
@@ -279,7 +279,7 @@ mod tests {
         let texture = GpuTextureBuilder::from_empty(1, 1)
             .usage(GpuTextureUsage::RenderTarget)
             .build(&gpu);
-        let resource_id = ResourceId::new();
+        let resource_id = UiTextureKey::new();
 
         let texture_id = registry.add(&mut renderer, gpu.device, resource_id, &texture);
 
