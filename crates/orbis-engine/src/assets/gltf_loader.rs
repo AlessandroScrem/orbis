@@ -10,7 +10,7 @@ use crate::math::*;
 use crate::prelude::*;
 use crate::{BoundingBox, ecs::components::TransformComponent};
 
-use crate::assets::asset_manager::AssetManager;
+use crate::assets::AssetStore;
 use crate::assets::{MaterialId, MeshId, TextureId};
 use crate::assets::material_asset::*;
 use crate::assets::material_desc;
@@ -33,7 +33,7 @@ pub struct NodeData {
 }
 
 // public wrapper manage error messages
-pub fn load_gltf<P: AsRef<Path>>(path: P, asset_mgr: &mut AssetManager) -> Option<GltfGroup> {
+pub fn load_gltf<P: AsRef<Path>>(path: P, asset_mgr: &mut AssetStore) -> Option<GltfGroup> {
     match load_gltf_internal(&path, asset_mgr) {
         Ok(scene) => Some(scene),
         Err(e) => {
@@ -56,7 +56,7 @@ pub fn load_gltf<P: AsRef<Path>>(path: P, asset_mgr: &mut AssetManager) -> Optio
 //   spawn_scene ECS
 fn load_gltf_internal<P: AsRef<Path>>(
     path: P,
-    asset_mgr: &mut AssetManager,
+    asset_mgr: &mut AssetStore,
 ) -> Result<GltfGroup, ImportError> {
     let timer = Instant::now();
     let (gltf, buffers, _) = gltf::import(path.as_ref())?;
@@ -499,7 +499,7 @@ fn parse_gltf_material_sheen(mat: &gltf::Material) -> Option<material_desc::Shee
 fn create_texture(
     path: Option<std::path::PathBuf>,
     usage: TextureUsage,
-    asset_mgr: &mut AssetManager,
+    asset_mgr: &mut AssetStore,
 ) -> Option<TextureId> {
     let path = path?;
 
@@ -516,7 +516,7 @@ fn create_texture(
 
 fn create_material<P: AsRef<Path>>(
     gltf_material: &gltf::Material,
-    asset_mgr: &mut AssetManager,
+    asset_mgr: &mut AssetStore,
     path: P,
 ) -> MaterialId {
     use material_desc::MaterialTextureSlot::*;
@@ -678,7 +678,7 @@ fn create_material<P: AsRef<Path>>(
 fn create_materials<P: AsRef<Path>>(
     gltf: &Document,
     path: P,
-    asset_mgr: &mut AssetManager,
+    asset_mgr: &mut AssetStore,
 ) -> HashMap<usize, MaterialId> {
     let mut materials = HashMap::new();
     for material in gltf.materials() {
@@ -697,7 +697,7 @@ mod tests {
     #[test]
     fn should_load_scene() {
         let path = "./assets/cube/cube.gltf";
-        let mut asset_mgr = AssetManager::default();
+        let mut asset_mgr = AssetStore::default();
 
         let e = load_gltf_internal(path, &mut asset_mgr);
 
