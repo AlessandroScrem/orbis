@@ -1,4 +1,4 @@
-use crate::assets::asset_manager::{Asset, AssetId, TypedAsset, MaterialAssetId};
+use crate::assets::asset_manager::{Asset, AssetId, TypedAsset, MaterialId};
 use crate::assets::material_desc::MaterialDesc;
 
 #[derive(Clone)]
@@ -22,5 +22,5 @@ impl Asset for MaterialAsset {
 }
 
 impl TypedAsset for MaterialAsset {
-    type Id = MaterialAssetId;
+    type Id = MaterialId;
 }
