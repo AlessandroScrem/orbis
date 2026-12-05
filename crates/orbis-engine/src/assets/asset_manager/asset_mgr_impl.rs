@@ -26,6 +26,13 @@ pub struct AssetEvent {
     pub kind: AssetEventKind,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct TypedAssetEvent {
+    pub id: AssetId,
+    pub type_id: TypeId,
+    pub kind: AssetEventKind,
+}
+
 trait KeyMap {
     fn insert(&mut self, key: &dyn Any, id: ResourceId);
     fn get(&self, key: &dyn Any) -> Option<ResourceId>;
@@ -165,6 +172,7 @@ pub struct AssetManager {
     graph: DependencyGraph,
 
     events: VecDeque<AssetEvent>,
+    typed_events: VecDeque<TypedAssetEvent>,
 }
 
 impl AssetManager {
@@ -225,6 +233,12 @@ impl AssetManager {
             self.graph.add(asset_id, dependency);
             self.retain_asset(dependency);
         }
+
+        self.typed_events.push_back(TypedAssetEvent {
+            id: asset_id,
+            type_id: TypeId::of::<T>(),
+            kind: AssetEventKind::Created,
+        });
 
         Some(id)
     }
@@ -439,6 +453,11 @@ impl AssetManager {
         if let Some(stats) = self.stats.get_mut(&type_id) {
             stats.remove(size);
         }
+        self.typed_events.push_back(TypedAssetEvent {
+            id,
+            type_id,
+            kind: AssetEventKind::Removed,
+        });
 
         for dependency in dependencies {
             self.release_asset(dependency);
@@ -489,9 +508,28 @@ impl AssetManager {
 #[derive(Default)]
 pub struct GroupedEvents {
     inner: HashMap<(TypeId, AssetEventKind), Vec<AssetEvent>>,
+    typed_inner: HashMap<(TypeId, AssetEventKind), Vec<TypedAssetEvent>>,
 }
 
 impl GroupedEvents {
+    pub fn process_typed_type<T: TypedAsset, F>(&self, mut f: F)
+    where
+        F: FnMut(AssetEventKind, &Vec<TypedAssetEvent>),
+    {
+        const ORDER: [AssetEventKind; 3] = [
+            AssetEventKind::Created,
+            AssetEventKind::Updated,
+            AssetEventKind::Removed,
+        ];
+        let type_id = TypeId::of::<T>();
+
+        for kind in ORDER {
+            if let Some(events) = self.typed_inner.get(&(type_id, kind)) {
+                f(kind, events);
+            }
+        }
+    }
+
     pub fn process_type<T: 'static, F>(&self, mut f: F)
     where
         F: FnMut(AssetEventKind, &Vec<AssetEvent>),
@@ -514,6 +552,8 @@ impl GroupedEvents {
 impl AssetManager {
     pub fn drain_grouped_events(&mut self) -> GroupedEvents {
         let mut grouped: HashMap<(TypeId, AssetEventKind), Vec<AssetEvent>> = HashMap::new();
+        let mut typed_grouped: HashMap<(TypeId, AssetEventKind), Vec<TypedAssetEvent>> =
+            HashMap::new();
 
         for event in self.events.drain(..) {
             grouped
@@ -521,8 +561,17 @@ impl AssetManager {
                 .or_default()
                 .push(event);
         }
+        for event in self.typed_events.drain(..) {
+            typed_grouped
+                .entry((event.type_id, event.kind))
+                .or_default()
+                .push(event);
+        }
 
-        GroupedEvents { inner: grouped }
+        GroupedEvents {
+            inner: grouped,
+            typed_inner: typed_grouped,
+        }
     }
 }
 
@@ -1244,5 +1293,29 @@ mod typed_manager_tests {
         manager.remove_typed::<TypedTexture>(texture);
         assert!(manager.get_typed::<TypedTexture>(texture).is_none());
         assert!(!manager.ref_count.contains_key(&texture.into_asset_id()));
+
+        let events = manager.drain_grouped_events();
+        let mut texture_events = Vec::new();
+        events.process_typed_type::<TypedTexture, _>(|kind, events| {
+            texture_events.extend(events.iter().map(|event| (kind, event.id)));
+        });
+        assert_eq!(
+            texture_events,
+            vec![
+                (AssetEventKind::Created, texture.into_asset_id()),
+                (AssetEventKind::Removed, texture.into_asset_id()),
+            ]
+        );
+        let mut material_events = Vec::new();
+        events.process_typed_type::<TypedMaterial, _>(|kind, events| {
+            material_events.extend(events.iter().map(|event| (kind, event.id)));
+        });
+        assert_eq!(
+            material_events,
+            vec![
+                (AssetEventKind::Created, material.into_asset_id()),
+                (AssetEventKind::Removed, material.into_asset_id()),
+            ]
+        );
     }
 }
