@@ -44,3 +44,49 @@ impl MeshStore {
         self.meshes.iter().map(|(id, asset)| (*id, asset))
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::{MeshStore, super::mesh_asset::{MeshAsset, MeshDesc, MeshSource}};
+    use std::path::PathBuf;
+
+    fn mesh(path: &str, submesh_index: usize) -> MeshAsset {
+        MeshAsset {
+            desc: MeshDesc::default(),
+            mesh_source: MeshSource::File {
+                path: PathBuf::from(path),
+                submesh_index,
+            },
+        }
+    }
+
+    #[test]
+    fn mesh_store_deduplicates_by_source_and_removes_key() {
+        let mut store = MeshStore::default();
+        let (first, inserted) = store.insert(mesh("scene.gltf", 0)).unwrap();
+        assert!(inserted);
+
+        let (duplicate, inserted) = store.insert(mesh("scene.gltf", 0)).unwrap();
+        assert!(!inserted);
+        assert_eq!(duplicate, first);
+        assert_eq!(store.iter().count(), 1);
+
+        assert!(store.remove(first).is_some());
+        assert!(store.get(first).is_none());
+
+        let (reinserted, inserted) = store.insert(mesh("scene.gltf", 0)).unwrap();
+        assert!(inserted);
+        assert_ne!(reinserted, first);
+    }
+
+    #[test]
+    fn mesh_store_keeps_distinct_submeshes_separate() {
+        let mut store = MeshStore::default();
+        let (first, _) = store.insert(mesh("scene.gltf", 0)).unwrap();
+        let (second, inserted) = store.insert(mesh("scene.gltf", 1)).unwrap();
+
+        assert!(inserted);
+        assert_ne!(first, second);
+        assert_eq!(store.iter().count(), 2);
+    }
+}
