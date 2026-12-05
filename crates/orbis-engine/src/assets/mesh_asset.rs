@@ -1,5 +1,5 @@
 use crate::assets::MeshVertexData;
-use crate::assets::asset_store::{AssetId, MaterialId, MeshId};
+use crate::assets::asset_store::{AssetId, MaterialId};
 
 use std::path::PathBuf;
 

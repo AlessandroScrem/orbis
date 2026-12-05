@@ -7,7 +7,6 @@ use crate::{
     Globals,
     app::domain::events::{DomainEvent, SceneEvent},
     assets::{
-        MeshAsset,
         AssetStore,
         gltf_loader::{GltfGroup, NodeData, load_gltf},
     },

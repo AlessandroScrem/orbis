@@ -26,10 +26,6 @@ impl IblStore {
         self.ibls.get(&id)
     }
 
-    pub(crate) fn get_mut(&mut self, id: IblId) -> Option<&mut IblAsset> {
-        self.ibls.get_mut(&id)
-    }
-
     pub(super) fn remove(&mut self, id: IblId) -> Option<IblAsset> {
         let asset = self.ibls.remove(&id)?;
         self.keys.remove(&asset.path);

@@ -6,7 +6,7 @@ use super::*;
 
 use crate::assets::AssetStore;
 use crate::assets::{
-    LinesVertexData, MaterialAsset, MaterialId, MeshAsset, MeshId, VertexInstance,
+    LinesVertexData, MaterialId, MeshId, VertexInstance,
 };
 
 use crate::engine::gpu_sync::TextureLoadService;

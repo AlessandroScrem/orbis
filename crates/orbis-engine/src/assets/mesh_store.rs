@@ -30,11 +30,7 @@ impl MeshStore {
         self.meshes.get(&id)
     }
 
-    pub(crate) fn get_mut(&mut self, id: MeshId) -> Option<&mut MeshAsset> {
-        self.meshes.get_mut(&id)
-    }
-
-    pub(crate) fn remove(&mut self, id: MeshId) -> Option<MeshAsset> {
+    pub(super) fn remove(&mut self, id: MeshId) -> Option<MeshAsset> {
         let asset = self.meshes.remove(&id)?;
         self.keys.remove(&asset.mesh_source);
         Some(asset)

@@ -25,7 +25,7 @@ impl MaterialStore {
         self.materials.get(&id)
     }
 
-    pub(crate) fn get_mut(&mut self, id: MaterialId) -> Option<&mut MaterialAsset> {
+    pub(super) fn get_mut(&mut self, id: MaterialId) -> Option<&mut MaterialAsset> {
         self.materials.get_mut(&id)
     }
 

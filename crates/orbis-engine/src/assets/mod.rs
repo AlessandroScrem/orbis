@@ -16,7 +16,7 @@ pub(crate) mod texture_asset;
 pub(crate) mod texture_upload;
 
 pub(crate) use self::asset_store::AssetStore;
-pub(crate) use self::asset_store::{AssetId, IblId, MaterialId, MeshId, ResourceStats, TextureId};
+pub(crate) use self::asset_store::{IblId, MaterialId, MeshId, ResourceStats, TextureId};
 pub(crate) use self::ibl_asset::IblAsset;
 pub(crate) use self::material_asset::MaterialAsset;
 pub(crate) use self::mesh_asset::MeshAsset;

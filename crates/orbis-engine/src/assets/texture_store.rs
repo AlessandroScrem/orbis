@@ -30,11 +30,7 @@ impl TextureStore {
         self.textures.get(&id)
     }
 
-    pub(crate) fn get_mut(&mut self, id: TextureId) -> Option<&mut TextureAsset> {
-        self.textures.get_mut(&id)
-    }
-
-    pub(crate) fn remove(&mut self, id: TextureId) -> Option<TextureAsset> {
+    pub(super) fn remove(&mut self, id: TextureId) -> Option<TextureAsset> {
         let asset = self.textures.remove(&id)?;
         self.keys.remove(&asset.desc);
         Some(asset)

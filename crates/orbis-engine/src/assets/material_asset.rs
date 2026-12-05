@@ -1,4 +1,4 @@
-use crate::assets::asset_store::{AssetId, MaterialId};
+use crate::assets::asset_store::{AssetId};
 use crate::assets::material_desc::MaterialDesc;
 
 #[derive(Clone)]

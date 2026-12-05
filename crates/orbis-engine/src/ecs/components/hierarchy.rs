@@ -1,6 +1,5 @@
 use super::types::*;
 use crate::assets::AssetStore;
-use crate::assets::MeshAsset;
 use crate::prelude::warn;
 
 use legion::*;

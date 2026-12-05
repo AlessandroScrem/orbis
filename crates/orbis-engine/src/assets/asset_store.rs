@@ -8,7 +8,7 @@ use crate::assets::material_desc::MaterialDesc;
 use crate::assets::{ibl_store::IblStore, material_store::MaterialStore, mesh_store::MeshStore, texture_store::TextureStore};
 
 use self::dependency_graph::DependencyGraph;
-pub(crate) use self::asset_id::{AssetId, AssetIdAllocator, AssetIdValue, IblId, MaterialId, MeshId, TextureId};
+pub(crate) use self::asset_id::{AssetId, AssetIdAllocator, IblId, MaterialId, MeshId, TextureId};
 pub(crate) use self::resource_stats::ResourceStats;
 
 #[derive(Debug, Hash, Clone, Copy, PartialEq, Eq)]
@@ -274,4 +274,37 @@ mod tests {
         store.release(ibl.into());
         assert!(store.textures.get(texture).is_none());
     }
+    #[test]
+    fn updating_material_reconciles_texture_references() {
+        let mut store = AssetStore::default();
+        let (first_texture, created) = store.textures
+            .insert(texture("first.png", TextureUsage::Albedo)).unwrap();
+        store.register_texture(first_texture, created);
+        let (second_texture, created) = store.textures
+            .insert(texture("second.png", TextureUsage::Albedo)).unwrap();
+        store.register_texture(second_texture, created);
+
+        let mut initial_desc = MaterialDesc::default();
+        initial_desc.set_texture(Some(first_texture), MaterialTextureSlot::BaseColor, 0, None);
+        let (material, created) = store.materials
+            .insert(MaterialAsset { desc: initial_desc, key: "editable".into() }).unwrap();
+        store.register_material(material, created);
+
+        let mut updated_desc = MaterialDesc::default();
+        updated_desc.set_texture(Some(second_texture), MaterialTextureSlot::BaseColor, 0, None);
+        store.update_material(material, updated_desc);
+
+        store.release(first_texture.into());
+        store.release(second_texture.into());
+        assert!(store.textures.get(first_texture).is_none());
+        assert!(store.textures.get(second_texture).is_some());
+
+        store.release(material.into());
+        assert!(store.textures.get(second_texture).is_none());
+
+        assert!(store.drain_events().iter().any(|event| {
+            event.id == material.into() && event.kind == super::AssetEventKind::Updated
+        }));
+    }
+
 }
