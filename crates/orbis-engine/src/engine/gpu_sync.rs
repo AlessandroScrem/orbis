@@ -307,14 +307,14 @@ fn rebuild_materials_using_texture(
     texture_id: TextureId,
 ) {
     let dependent_materials = asset_mgr
-        .iter::<MaterialAsset>()
+        .iter_typed::<MaterialAsset>()
         .filter(|(_, material)| material.desc.get_textures().contains(&texture_id))
         .map(|(material_id, _)| material_id)
         .collect::<Vec<_>>();
 
     let layout = gpu_manager.get_bindgroup_layout(BindgroupLayoutKind::Material);
     for material_id in dependent_materials {
-        if let Some(material) = asset_mgr.get::<MaterialAsset>(material_id) {
+        if let Some(material) = asset_mgr.get_typed::<MaterialAsset>(material_id) {
             material_cache.insert(
                 material_id,
                 GpuMaterial::new(texture_cache, &material.desc, &gpu_context.device, layout),
@@ -334,12 +334,12 @@ fn register_gpu_texture(
     let texture = cache
         .get(id)
         .expect("registered GPU texture must be available");
-    imgui.registry.add(&mut imgui.renderer, device, id, texture);
+    imgui.registry.add_asset(&mut imgui.renderer, device, id, texture);
 }
 
 fn remove_gpu_texture(cache: &mut GpuTextureCache, imgui: &mut ImguiRender, id: TextureId) {
     cache.remove(id);
-    imgui.registry.remove(&mut imgui.renderer, id);
+    imgui.registry.remove_asset(&mut imgui.renderer, id);
 }
 
 
@@ -372,7 +372,7 @@ mod tests {
     #[test]
     fn invalidated_texture_load_results_are_discarded() {
         let mut loader = TextureLoadService::new();
-        let id = TextureId::new();
+        let id = TextureId::new(0);
         loader.generations.insert(id, 7);
         loader.states.insert(id, super::TextureLoadState::Pending);
 
