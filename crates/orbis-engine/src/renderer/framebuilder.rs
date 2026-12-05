@@ -200,7 +200,7 @@ impl FrameBuilder {
             }
 
             for submesh in &mesh.desc.submeshes {
-                let Some(material) = assets.get::<MaterialAsset>(submesh.material) else {
+                let Some(material) = assets.get_typed::<MaterialAsset>(submesh.material) else {
                     continue;
                 };
 
@@ -295,9 +295,9 @@ mod tests {
 
     #[test]
     fn batches_are_sorted_deterministically() {
-        let mesh_a = MeshId::new();
+        let mesh_a = MeshId::new(1);
         let mesh_b = MeshId::new();
-        let material = MaterialId::new();
+        let material = MaterialId::new(1);
         let mut map = HashMap::new();
 
         map.insert(
