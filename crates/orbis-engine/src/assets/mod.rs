@@ -16,8 +16,6 @@ pub(crate) use self::material_asset::MaterialAsset;
 pub(crate) use self::mesh_asset::MeshAsset;
 pub(crate) use self::texture_asset::TextureAsset;
 pub(crate) use vertexdata::*;
-
-pub(crate) use crate::ResourceId;
 pub(crate) use self::asset_manager::{IblAssetId as IblId, MaterialAssetId as MaterialId, MeshAssetId as MeshId, TextureAssetId as TextureId};
 
 impl std::fmt::Display for MaterialId {
