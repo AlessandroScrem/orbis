@@ -62,10 +62,24 @@ impl AssetIdValue for TextureAssetId {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub struct IblAssetId(u32);
+
+impl IblAssetId {
+    pub const fn new(value: u32) -> Self { Self(value) }
+    pub const fn raw(self) -> u32 { self.0 }
+}
+
+impl AssetIdValue for IblAssetId {
+    fn from_raw(value: u32) -> Self { Self(value) }
+    fn into_asset_id(self) -> AssetId { AssetId::Ibl(self) }
+}
+
 pub enum AssetId {
     Mesh(MeshAssetId),
     Material(MaterialAssetId),
     Texture(TextureAssetId),
+    Ibl(IblAssetId),
     /// Transitional wrapper for assets still managed through ResourceId.
     Resource(ResourceId),
 }
@@ -102,6 +116,7 @@ impl<I: AssetIdValue> AssetIdAllocator<I> {
 pub type MeshAssetIdAllocator = AssetIdAllocator<MeshAssetId>;
 pub type MaterialAssetIdAllocator = AssetIdAllocator<MaterialAssetId>;
 pub type TextureAssetIdAllocator = AssetIdAllocator<TextureAssetId>;
+pub type IblAssetIdAllocator = AssetIdAllocator<IblAssetId>;
 
 #[cfg(test)]
 mod tests {
@@ -112,10 +127,12 @@ mod tests {
         let mesh = AssetId::Mesh(MeshAssetId::new(0));
         let material = AssetId::Material(MaterialAssetId::new(0));
         let texture = AssetId::Texture(TextureAssetId::new(0));
+        let ibl = AssetId::Ibl(IblAssetId::new(0));
 
         assert_ne!(mesh, material);
         assert_ne!(material, texture);
         assert_ne!(mesh, texture);
+        assert_ne!(ibl, texture);
     }
 
     #[test]
