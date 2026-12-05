@@ -1,6 +1,6 @@
 use std::collections::HashMap;
 
-use crate::ResourceId;
+use crate::assets::MeshId;
 use crate::{
     assets::MeshVertexData,
     gpu::{GpuResourceStats, HasGpuStats},
@@ -10,7 +10,7 @@ use wgpu::util::DeviceExt;
 
 #[derive(Default)]
 pub struct GpuMeshCache {
-    map: HashMap<ResourceId, GpuMesh>,
+    map: HashMap<MeshId, GpuMesh>,
     stats: GpuResourceStats,
 }
 
@@ -21,14 +21,14 @@ impl HasGpuStats for GpuMeshCache {
 }
 
 impl GpuMeshCache {
-    pub fn insert(&mut self, id: ResourceId, gpu_mesh: GpuMesh) {
+    pub fn insert(&mut self, id: MeshId, gpu_mesh: GpuMesh) {
         if let Some(previous) = self.map.insert(id, gpu_mesh) {
             self.stats.remove(previous.estimated_size);
         }
         self.stats.add(self.map[&id].estimated_size);
     }
 
-    pub fn get(&self, id: &ResourceId) -> Option<&GpuMesh> {
+    pub fn get(&self, id: &MeshId) -> Option<&GpuMesh> {
         self.map.get(id)
     }
 
