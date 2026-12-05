@@ -1,4 +1,5 @@
 use crate::ResourceId;
+use crate::assets::TextureId;
 use crate::asset_path;
 use crate::gpu::*;
 use crate::prelude::*;
@@ -9,12 +10,14 @@ use wgpu::*;
 
 pub struct ImGuiTextureRegistry {
     textures: HashMap<ResourceId, imgui::TextureId>,
+    asset_textures: HashMap<TextureId, imgui::TextureId>,
 }
 
 impl ImGuiTextureRegistry {
     pub fn new() -> Self {
         Self {
             textures: HashMap::new(),
+            asset_textures: HashMap::new(),
         }
     }
 
@@ -52,6 +55,52 @@ impl ImGuiTextureRegistry {
             self.textures.insert(resource_id, id);
             id
         }
+    }
+
+    pub fn add_asset(
+        &mut self,
+        renderer: &mut imgui_wgpu::Renderer,
+        device: &Device,
+        texture_id: TextureId,
+        texture: &GpuTexture,
+    ) -> imgui::TextureId {
+        let texture_config = RawTextureConfig {
+            label: None,
+            sampler_desc: wgpu::SamplerDescriptor {
+                mag_filter: wgpu::FilterMode::Linear,
+                min_filter: wgpu::FilterMode::Linear,
+                mipmap_filter: wgpu::MipmapFilterMode::Linear,
+                ..Default::default()
+            },
+        };
+        let imgui_texture = imgui_wgpu::Texture::from_raw_parts(
+            device,
+            renderer,
+            texture.inner.clone(),
+            texture.view.clone(),
+            None,
+            Some(&texture_config),
+            texture.extent,
+        );
+
+        if let Some(id) = self.asset_textures.get(&texture_id).copied() {
+            renderer.textures.replace(id, imgui_texture);
+            id
+        } else {
+            let id = renderer.textures.insert(imgui_texture);
+            self.asset_textures.insert(texture_id, id);
+            id
+        }
+    }
+
+    pub fn remove_asset(
+        &mut self,
+        renderer: &mut imgui_wgpu::Renderer,
+        texture_id: TextureId,
+    ) -> Option<imgui::TextureId> {
+        let id = self.asset_textures.remove(&texture_id)?;
+        renderer.textures.remove(id);
+        Some(id)
     }
 
     pub fn remove(
