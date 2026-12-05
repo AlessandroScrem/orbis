@@ -188,7 +188,7 @@ impl MaterialDesc {
 
     pub fn set_texture(
         &mut self,
-        id: Option<ResourceId>,
+        id: Option<TextureAssetId>,
         slot: MaterialTextureSlot,
         coord: u32,
         transform: Option<TextureTransform>,
