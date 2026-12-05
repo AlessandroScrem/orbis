@@ -74,7 +74,6 @@ impl From<TextureAssetId> for AssetId {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct IblAssetId(u32);
 
 impl IblAssetId {
@@ -91,6 +90,7 @@ impl From<IblAssetId> for AssetId {
     fn from(id: IblAssetId) -> Self { Self::Ibl(id) }
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum AssetId {
     Mesh(MeshAssetId),
     Material(MaterialAssetId),
@@ -163,11 +163,13 @@ mod tests {
         let mut meshes = MeshAssetIdAllocator::default();
         let mut materials = MaterialAssetIdAllocator::default();
         let mut textures = TextureAssetIdAllocator::default();
+        let mut ibls = IblAssetIdAllocator::default();
 
         assert_eq!(meshes.allocate().unwrap().raw(), 0);
         assert_eq!(meshes.allocate().unwrap().raw(), 1);
         assert_eq!(materials.allocate().unwrap().raw(), 0);
         assert_eq!(textures.allocate().unwrap().raw(), 0);
+        assert_eq!(ibls.allocate().unwrap().raw(), 0);
     }
 
     #[test]
