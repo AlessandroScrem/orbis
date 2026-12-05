@@ -2,7 +2,6 @@ use std::any::{Any, TypeId};
 use std::collections::{HashMap, VecDeque};
 use std::hash::Hash;
 
-use super::asset_id::AssetHandle;
 use super::asset_storage::{Asset, AssetStorage};
 use super::dependency_graph::*;
 use super::resource_stats::ResourceStats;
@@ -168,9 +167,7 @@ impl AssetManager {
         self.stats_mut::<T>().add(size);
 
         let id = ResourceId::new();
-        let handle = self.storage_mut::<T>().insert(id, asset);
-
-        let id = handle.id();
+        self.storage_mut::<T>().insert(id, asset);
 
         self.ref_count.insert(id, 0);
         self.resource_types.insert(id, TypeId::of::<T>());
@@ -220,9 +217,8 @@ impl AssetManager {
             return;
         };
 
-        let handle = AssetHandle::<T>::new(id);
         let (updated_size, updated_dependencies, updated_key) = {
-            let Some(existing) = self.storage_mut::<T>().get_mut(handle) else {
+            let Some(existing) = self.storage_mut::<T>().get_mut(id) else {
                 return;
             };
             f(existing);
