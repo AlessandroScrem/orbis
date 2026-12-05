@@ -1,4 +1,4 @@
-use crate::ResourceId;
+use crate::assets::TextureId;
 use std::collections::HashMap;
 
 use crate::gpu::{
@@ -49,7 +49,7 @@ impl GpuBuiltinTextures {
 }
 
 pub struct GpuTextureCache {
-    map: HashMap<ResourceId, GpuTexture>,
+    map: HashMap<TextureId, GpuTexture>,
     builtin: GpuBuiltinTextures,
     stats: GpuResourceStats,
 }
@@ -70,7 +70,7 @@ impl GpuTextureCache {
         }
     }
 
-    pub fn insert(&mut self, id: ResourceId, texture: GpuTexture) {
+    pub fn insert(&mut self, id: TextureId, texture: GpuTexture) {
         if let Some(previous) = self.map.insert(id, texture) {
             self.stats.remove(previous.estimated_size);
         }
@@ -81,7 +81,7 @@ impl GpuTextureCache {
         self.map.get(&id)
     }
 
-    pub fn get_or(&self, id: Option<ResourceId>, slot: CacheTextureSlot) -> &GpuTexture {
+    pub fn get_or(&self, id: Option<TextureId>, slot: CacheTextureSlot) -> &GpuTexture {
         id.and_then(|id| self.map.get(&id))
             .unwrap_or_else(|| self.builtin.get(slot))
     }
