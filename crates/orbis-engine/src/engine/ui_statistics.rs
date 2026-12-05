@@ -1,5 +1,5 @@
-use crate::assets::asset_manager::{AssetManager, ResourceStats};
-use crate::assets::{IblAsset, MaterialAsset, MeshAsset, TextureAsset};
+use crate::assets::asset_manager::ResourceStats;
+use crate::assets::{AssetStore, IblAsset, MaterialAsset, MeshAsset, TextureAsset};
 use crate::editor::{EditorResourceStatsData, EditorStatisticsData, ResourceStatsData};
 use crate::engine::editor::EditorService;
 use crate::gpu::{GpuCache, HasGpuStats, IblManager, ShadowManager};
@@ -24,7 +24,7 @@ impl UiStatistics {
         &mut self,
         editor_service: &mut EditorService,
         scene_renderer: &SceneRenderer,
-        asset_mgr: &AssetManager,
+        asset_mgr: &AssetStore,
         gpu_cache: &GpuCache,
         shadow_manager: &ShadowManager,
         ibl_manager: &IblManager,
