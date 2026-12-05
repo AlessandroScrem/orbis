@@ -292,7 +292,7 @@ impl GroupedEvents {
 mod tests {
     use super::*;
     use crate::assets::asset_manager::{
-        IblAssetId, MaterialAssetId, MeshAssetId, TextureAssetId,
+        IblId, MaterialId, MeshId, TextureId,
     };
 
     #[derive(Clone)]
@@ -308,12 +308,12 @@ mod tests {
     }
 
     impl TypedAsset for Texture {
-        type Id = TextureAssetId;
+        type Id = TextureId;
     }
 
     struct Material {
         key: String,
-        texture: TextureAssetId,
+        texture: TextureId,
         size: usize,
     }
 
@@ -327,12 +327,12 @@ mod tests {
     }
 
     impl TypedAsset for Material {
-        type Id = MaterialAssetId;
+        type Id = MaterialId;
     }
 
     struct Mesh {
         key: String,
-        material: MaterialAssetId,
+        material: MaterialId,
     }
 
     impl Asset for Mesh {
@@ -344,12 +344,12 @@ mod tests {
     }
 
     impl TypedAsset for Mesh {
-        type Id = MeshAssetId;
+        type Id = MeshId;
     }
 
     struct Ibl {
         key: String,
-        texture: TextureAssetId,
+        texture: TextureId,
     }
 
     impl Asset for Ibl {
@@ -361,7 +361,7 @@ mod tests {
     }
 
     impl TypedAsset for Ibl {
-        type Id = IblAssetId;
+        type Id = IblId;
     }
 
     #[test]
