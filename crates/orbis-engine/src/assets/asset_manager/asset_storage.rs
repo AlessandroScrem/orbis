@@ -3,6 +3,8 @@ use std::hash::Hash;
 
 use crate::ResourceId;
 
+use super::asset_id::{AssetIdAllocator, AssetIdValue};
+
 pub trait Asset: Sized + 'static {
     type Key: Eq + Hash + Clone;
 
@@ -15,6 +17,11 @@ pub trait Asset: Sized + 'static {
     fn estimated_size(&self) -> usize {
         0
     }
+}
+
+/// Asset type whose storage uses a dedicated, strongly typed ID.
+pub trait TypedAsset: Asset {
+    type Id: AssetIdValue + Eq + Hash;
 }
 
 #[derive(Debug)]
@@ -66,5 +73,41 @@ impl<T: Asset, I: Copy + Eq + Hash> AssetStorage<T, I> {
 
     pub fn get_by_id(&self, id: I) -> Option<&T> {
         self.slots.get(&id).map(|slot| &slot.value)
+    }
+}
+
+/// Standalone typed storage. The existing AssetManager remains ResourceId-based
+/// until its dependency graph and event API are migrated together.
+pub struct TypedAssetStorage<T: TypedAsset> {
+    ids: AssetIdAllocator<T::Id>,
+    storage: AssetStorage<T, T::Id>,
+}
+
+impl<T: TypedAsset> Default for TypedAssetStorage<T> {
+    fn default() -> Self {
+        Self {
+            ids: AssetIdAllocator::default(),
+            storage: AssetStorage::default(),
+        }
+    }
+}
+
+impl<T: TypedAsset> TypedAssetStorage<T> {
+    pub fn insert(&mut self, asset: T) -> Option<T::Id> {
+        let id = self.ids.allocate()?;
+        self.storage.insert(id, asset);
+        Some(id)
+    }
+
+    pub fn get(&self, id: T::Id) -> Option<&T> {
+        self.storage.get_by_id(id)
+    }
+
+    pub fn remove(&mut self, id: T::Id) -> usize {
+        self.storage.remove_by_id(id)
+    }
+
+    pub fn iter(&self) -> impl Iterator<Item = (T::Id, &T)> {
+        self.storage.iter()
     }
 }
