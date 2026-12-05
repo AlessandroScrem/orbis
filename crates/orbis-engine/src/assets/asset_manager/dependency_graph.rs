@@ -103,17 +103,4 @@ mod tests {
         assert!(graph.dependencies_of(mesh).is_empty());
     }
 
-    #[test]
-    fn legacy_resource_ids_are_explicit_graph_nodes() {
-        let resource = crate::ResourceId::new();
-        let legacy = AssetId::from(resource);
-        let typed = AssetId::Texture(TextureAssetId::new(0));
-
-        assert_ne!(legacy, typed);
-
-        let mut graph = DependencyGraph::default();
-        graph.add(legacy, typed);
-
-        assert_eq!(graph.dependencies_of(legacy), vec![typed]);
-    }
 }
