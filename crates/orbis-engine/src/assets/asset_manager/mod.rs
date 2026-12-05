@@ -9,5 +9,6 @@ pub(crate) use asset_storage::Asset;
 pub(crate) use resource_stats::ResourceStats;
 
 pub(crate) use asset_id::{
-    AssetId, MaterialAssetId, MeshAssetId, TextureAssetId,
+    AssetId, AssetIdAllocator, AssetIdValue, MaterialAssetId, MaterialAssetIdAllocator,
+    MeshAssetId, MeshAssetIdAllocator, TextureAssetId, TextureAssetIdAllocator,
 };
