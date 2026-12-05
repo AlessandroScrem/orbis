@@ -2,6 +2,7 @@ use std::any::{Any, TypeId};
 use std::collections::{HashMap, VecDeque};
 use std::hash::Hash;
 
+use super::asset_id::AssetId;
 use super::asset_storage::{Asset, AssetStorage};
 use super::dependency_graph::*;
 use super::resource_stats::ResourceStats;
@@ -175,7 +176,7 @@ impl AssetManager {
         self.key_index.insert::<T>(key, id);
 
         for dep in deps {
-            self.graph.add(id, dep);
+            self.graph.add(AssetId::from(id), AssetId::from(dep));
 
             self.retain(dep);
         }
@@ -252,7 +253,13 @@ impl AssetManager {
         }
 
         if previous_dependencies != updated_dependencies {
-            self.graph.replace_dependencies(id, &updated_dependencies);
+            let updated_dependencies: Vec<_> = updated_dependencies
+                .iter()
+                .copied()
+                .map(AssetId::from)
+                .collect();
+            self.graph
+                .replace_dependencies(AssetId::from(id), &updated_dependencies);
             for dependency in &updated_dependencies {
                 self.retain(*dependency);
             }
@@ -314,11 +321,11 @@ impl AssetManager {
 
     fn remove_recursive(&mut self, id: ResourceId) {
         // 1. prendi dipendenze PRIMA di rimuovere
-        let dependencies = self.graph.dependencies_of(id);
+        let dependencies = self.graph.dependencies_of(AssetId::from(id));
         let type_id = self.resource_types.get(&id).copied();
 
         // 2. rimuovi dal grafo
-        self.graph.remove_asset(id);
+        self.graph.remove_asset(AssetId::from(id));
 
         // 3. rimuovi da storage
         self.remove_from_storage(id);
@@ -336,8 +343,10 @@ impl AssetManager {
         });
 
         // 6. rilascia dipendenze (IMPORTANTISSIMO ordine corretto)
-        for dep in dependencies {
-            self.release(dep);
+        for dependency in dependencies {
+            if let AssetId::Resource(id) = dependency {
+                self.release(id);
+            }
         }
     }
 }
@@ -550,7 +559,10 @@ mod tests {
         assert!(manager.get::<Texture>(first).is_none());
         assert!(manager.get::<Texture>(second).is_some());
         assert_eq!(manager.ref_count.get(&second), Some(&1));
-        assert_eq!(manager.graph.dependencies_of(owner), vec![second]);
+        assert_eq!(
+            manager.graph.dependencies_of(AssetId::from(owner)),
+            vec![AssetId::from(second)]
+        );
 
         manager.remove(owner);
         assert!(manager.get::<Texture>(second).is_none());
