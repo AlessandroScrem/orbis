@@ -8,7 +8,7 @@ use crate::{
     app::domain::events::{DomainEvent, SceneEvent},
     assets::{
         MeshAsset,
-        asset_manager::AssetManager,
+        AssetStore,
         gltf_loader::{GltfGroup, NodeData, load_gltf},
     },
     ecs::components::*,
@@ -80,7 +80,7 @@ impl Scene {
 }
 
 impl Scene {
-    pub fn clear_scene(&mut self, asset_mgr: &mut AssetManager) {
+    pub fn clear_scene(&mut self, asset_mgr: &mut AssetStore) {
         for entity in hierarchy::collect_hierarchy_root_entities(&self.world).iter() {
             hierarchy::remove_entity(asset_mgr, *entity, &mut self.world);
         }
@@ -130,7 +130,7 @@ impl Scene {
     pub fn open_scene<P: AsRef<Path>>(
         &mut self,
         filename: P,
-        asset_mgr: &mut AssetManager,
+        asset_mgr: &mut AssetStore,
         bus: &mut EventBus,
     ) -> anyhow::Result<()> {
         let json = fs::read_to_string(&filename)?;
@@ -182,7 +182,7 @@ fn collect_mesh_nodes(nodes: &[NodeData], index: usize, output: &mut Vec<usize>)
 pub fn spawn_scene(
     world: &mut legion::World,
     loaded: &GltfGroup,
-    asset_mgr: &mut AssetManager,
+    asset_mgr: &mut AssetStore,
     root_transform: TransformComponent,
 ) {
     let mut mesh_node_indices = Vec::new();
