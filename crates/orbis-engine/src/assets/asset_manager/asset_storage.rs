@@ -103,7 +103,7 @@ impl<T: TypedAsset> TypedAssetStorage<T> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::assets::asset_manager::TextureAssetId;
+    use crate::assets::asset_manager::TextureId;
 
     struct TestTexture {
         key: String,
@@ -118,7 +118,7 @@ mod tests {
     }
 
     impl TypedAsset for TestTexture {
-        type Id = TextureAssetId;
+        type Id = TextureId;
     }
 
     #[test]
