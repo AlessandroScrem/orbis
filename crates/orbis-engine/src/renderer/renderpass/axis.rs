@@ -4,7 +4,7 @@ pub struct AxisPass {}
 
 const FIELDS: &[ResourceUse] = &[
     ResourceUse {
-        resource: ResourceId::HDR,
+        resource: RenderResource::HDR,
         access: ResourceAccess::ReadWrite,
     }
 ];
