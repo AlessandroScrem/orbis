@@ -1,14 +1,14 @@
 use std::path::PathBuf;
 
-use crate::assets::asset_manager::{Asset, AssetId, IblAssetId, TextureAssetId, TypedAsset};
+use crate::assets::asset_manager::{Asset, AssetId, IblId, TextureId, TypedAsset};
 
 pub struct IblAsset {
     pub path: PathBuf,
-    pub hrd_id: TextureAssetId,
+    pub hrd_id: TextureId,
 }
 
 impl IblAsset {
-    pub fn new(hdr_id: TextureAssetId, path: impl Into<PathBuf>) -> Self {
+    pub fn new(hdr_id: TextureId, path: impl Into<PathBuf>) -> Self {
         Self {
             path: path.into(),
             hrd_id: hdr_id,
@@ -28,5 +28,5 @@ impl Asset for IblAsset {
 }
 
 impl TypedAsset for IblAsset {
-    type Id = IblAssetId;
+    type Id = IblId;
 }
