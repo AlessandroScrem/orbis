@@ -28,6 +28,6 @@ impl TypedAsset for IblAsset {
     type Id = IblAssetId;
 
     fn asset_dependencies(&self) -> Vec<AssetId> {
-        vec![self.hrd_id.into_asset_id()]
+        vec![AssetId::from(self.hrd_id)]
     }
 }
