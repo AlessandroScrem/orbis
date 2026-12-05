@@ -1,4 +1,4 @@
-use crate::renderer::imgui_renderer::UiTextureKey;
+use crate::ui::UiTextureKey;
 use crate::assets::texture_asset::ColorSpace;
 use crate::assets::{MaterialId, VertexInstance};
 use crate::gpu::pipeline_manager::{PipelineKind, PipelineManager};
