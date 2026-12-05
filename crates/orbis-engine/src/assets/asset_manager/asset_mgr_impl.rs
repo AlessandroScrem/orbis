@@ -12,8 +12,6 @@ pub enum AssetEventKind {
     Created,
     Updated,
     Removed,
-    DependencyAdded,
-    DependencyRemoved,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -80,10 +78,6 @@ pub struct AssetManager {
 }
 
 impl AssetManager {
-    pub fn new() -> Self {
-        Self::default()
-    }
-
     fn typed_storage_mut<T: TypedAsset>(&mut self) -> &mut ManagedTypedStorage<T> {
         let type_id = TypeId::of::<T>();
         self.typed_storages.entry(type_id)
@@ -372,7 +366,7 @@ mod tests {
 
     #[test]
     fn typed_assets_are_deduplicated_and_removed_recursively() {
-        let mut manager = AssetManager::new();
+        let mut manager = AssetManager::default();
         let texture = manager.add_typed(Texture { key: "texture".into(), size: 8 }).unwrap();
         let duplicate = manager.add_typed(Texture { key: "texture".into(), size: 8 }).unwrap();
         assert_eq!(duplicate, texture);
