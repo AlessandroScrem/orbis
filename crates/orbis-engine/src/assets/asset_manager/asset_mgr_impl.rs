@@ -94,6 +94,7 @@ trait ErasedTypedStorage {
     fn as_any(&self) -> &dyn Any;
     fn as_any_mut(&mut self) -> &mut dyn Any;
     fn id_for_key(&self, key: &dyn Any) -> Option<AssetId>;
+    fn contains_id(&self, id: AssetId) -> bool;
     fn remove_by_asset_id(&mut self, id: AssetId) -> Option<(usize, Vec<AssetId>)>;
 }
 
@@ -118,7 +119,11 @@ impl<T: TypedAsset> ErasedTypedStorage for ManagedTypedStorage<T> {
 
     fn id_for_key(&self, key: &dyn Any) -> Option<AssetId> {
         let key = key.downcast_ref::<T::Key>()?;
-        self.keys.get(key).copied().map(AssetIdValue::into_asset_id)
+        self.keys.get(key).copied().map(|id| id.into_asset_id())
+    }
+
+    fn contains_id(&self, id: AssetId) -> bool {
+        self.inner.iter().any(|(typed_id, _)| typed_id.into_asset_id() == id)
     }
 
     fn remove_by_asset_id(&mut self, id: AssetId) -> Option<(usize, Vec<AssetId>)> {
@@ -207,17 +212,12 @@ impl AssetManager {
         let key = asset.key().clone();
         let dependencies = asset.asset_dependencies();
 
-        if let Some(id) = self.typed_storages.get(&TypeId::of::<T>())
-            .and_then(|storage| storage.id_for_key(&key))
-        {
-            if let AssetId::Mesh(id) = id {
-                let _ = id;
-            }
-            self.retain_asset(id);
-            let typed_id = self.typed_storages.get(&TypeId::of::<T>())?
-                .as_any().downcast_ref::<ManagedTypedStorage<T>>()?
-                .keys.get(&key).copied()?;
-            return Some(typed_id);
+        let existing = self.typed_storages.get(&TypeId::of::<T>())
+            .and_then(|storage| storage.as_any().downcast_ref::<ManagedTypedStorage<T>>())
+            .and_then(|storage| storage.keys.get(&key).copied());
+        if let Some(id) = existing {
+            self.retain_asset(id.into_asset_id());
+            return Some(id);
         }
 
         let size = asset.estimated_size();
@@ -423,7 +423,7 @@ impl AssetManager {
 
     fn remove_typed_recursive(&mut self, id: AssetId) {
         let Some(type_id) = self.typed_storages.iter()
-            .find_map(|(type_id, storage)| storage.id_for_key(&TypedAssetIdLookup(id)).map(|_| *type_id))
+            .find_map(|(type_id, storage)| storage.contains_id(id).then_some(*type_id))
         else {
             // The ID may refer to a typed dependency that is not managed here.
             self.ref_count.remove(&id);
