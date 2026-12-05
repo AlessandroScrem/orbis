@@ -1,6 +1,7 @@
 use crate::app::domain::events::DomainEvent::Selection;
 use crate::app::domain::events::SelectionEvent::SelectIbl;
-use crate::assets::asset_manager::{AssetEventKind, AssetId, AssetManager};
+use crate::assets::asset_manager::{AssetEventKind, AssetId};
+use crate::assets::AssetStore;
 use crate::assets::material_asset::MaterialAsset;
 use crate::assets::mesh_asset::MeshAsset;
 use crate::assets::texture_asset::{TextureAsset, TextureDesc};
@@ -114,7 +115,7 @@ impl TextureLoadService {
 
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn sync_gpu_assets(
-    asset_mgr: &mut AssetManager,
+    asset_mgr: &mut AssetStore,
     bus: &mut EventBus,
     gpu_context: &GpuContext,
     gpu_cache: &mut GpuCache,
@@ -296,7 +297,7 @@ fn select_fallback_ibl(hdr_vec: &[(TextureId, IblId)], bus: &mut EventBus) {
 }
 
 fn rebuild_materials_using_texture(
-    asset_mgr: &AssetManager,
+    asset_mgr: &AssetStore,
     texture_cache: &GpuTextureCache,
     material_cache: &mut GpuMaterialCache,
     gpu_context: &GpuContext,
