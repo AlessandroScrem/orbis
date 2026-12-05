@@ -1,8 +1,6 @@
 use std::collections::HashMap;
 use std::hash::Hash;
 
-use crate::ResourceId;
-
 use super::asset_id::{AssetId, AssetIdAllocator, AssetIdValue};
 
 pub trait Asset: Sized + 'static {
@@ -10,14 +8,8 @@ pub trait Asset: Sized + 'static {
 
     fn key(&self) -> &Self::Key;
 
-    fn dependencies(&self) -> Vec<ResourceId> {
-        Vec::new()
-    }
-
-    /// Returns dependencies in the shared typed ID space.
-    /// The default implementation preserves the legacy ResourceId API.
     fn asset_dependencies(&self) -> Vec<AssetId> {
-        self.dependencies().into_iter().map(AssetId::from).collect()
+        Vec::new()
     }
 
     fn estimated_size(&self) -> usize {
@@ -25,7 +17,6 @@ pub trait Asset: Sized + 'static {
     }
 }
 
-/// Asset type whose storage uses a dedicated, strongly typed ID.
 pub trait TypedAsset: Asset {
     type Id: AssetIdValue + Eq + Hash;
 }
@@ -36,29 +27,20 @@ struct Slot<T> {
     value: T,
 }
 
-pub struct AssetStorage<T: Asset, I = ResourceId> {
+pub struct AssetStorage<T: Asset, I> {
     slots: HashMap<I, Slot<T>>,
 }
 
 impl<T: Asset, I> Default for AssetStorage<T, I> {
     fn default() -> Self {
-        Self {
-            slots: HashMap::new(),
-        }
+        Self { slots: HashMap::new() }
     }
 }
 
 impl<T: Asset, I: Copy + Eq + Hash> AssetStorage<T, I> {
     pub fn insert(&mut self, id: I, asset: T) {
         debug_assert!(!self.slots.contains_key(&id));
-
-        self.slots.insert(
-            id,
-            Slot {
-                version: 0,
-                value: asset,
-            },
-        );
+        self.slots.insert(id, Slot { version: 0, value: asset });
     }
 
     pub fn get_mut(&mut self, id: I) -> Option<&mut T> {
@@ -68,9 +50,7 @@ impl<T: Asset, I: Copy + Eq + Hash> AssetStorage<T, I> {
     }
 
     pub fn remove_by_id(&mut self, id: I) -> usize {
-        self.slots
-            .remove(&id)
-            .map_or(0, |slot| slot.value.estimated_size())
+        self.slots.remove(&id).map_or(0, |slot| slot.value.estimated_size())
     }
 
     pub fn iter(&self) -> impl Iterator<Item = (I, &T)> {
@@ -82,8 +62,6 @@ impl<T: Asset, I: Copy + Eq + Hash> AssetStorage<T, I> {
     }
 }
 
-/// Standalone typed storage. The existing AssetManager remains ResourceId-based
-/// until its dependency graph and event API are migrated together.
 pub struct TypedAssetStorage<T: TypedAsset> {
     ids: AssetIdAllocator<T::Id>,
     storage: AssetStorage<T, T::Id>,
@@ -121,7 +99,6 @@ impl<T: TypedAsset> TypedAssetStorage<T> {
         self.storage.iter()
     }
 }
-
 
 #[cfg(test)]
 mod tests {
