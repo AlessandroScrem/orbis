@@ -77,7 +77,7 @@ impl GpuTextureCache {
         self.stats.add(self.map[&id].estimated_size);
     }
 
-    pub fn get(&self, id: ResourceId) -> Option<&GpuTexture> {
+    pub fn get(&self, id: TextureId) -> Option<&GpuTexture> {
         self.map.get(&id)
     }
 
