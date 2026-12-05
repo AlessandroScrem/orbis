@@ -25,6 +25,10 @@ impl AssetIdValue for MeshAssetId {
     fn into_asset_id(self) -> AssetId { AssetId::Mesh(self) }
 }
 
+impl From<MeshAssetId> for AssetId {
+    fn from(id: MeshAssetId) -> Self { Self::Mesh(id) }
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct MaterialAssetId(u32);
 
@@ -41,6 +45,10 @@ impl MaterialAssetId {
 impl AssetIdValue for MaterialAssetId {
     fn from_raw(value: u32) -> Self { Self(value) }
     fn into_asset_id(self) -> AssetId { AssetId::Material(self) }
+}
+
+impl From<MaterialAssetId> for AssetId {
+    fn from(id: MaterialAssetId) -> Self { Self::Material(id) }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -61,6 +69,10 @@ impl AssetIdValue for TextureAssetId {
     fn into_asset_id(self) -> AssetId { AssetId::Texture(self) }
 }
 
+impl From<TextureAssetId> for AssetId {
+    fn from(id: TextureAssetId) -> Self { Self::Texture(id) }
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct IblAssetId(u32);
@@ -73,6 +85,10 @@ impl IblAssetId {
 impl AssetIdValue for IblAssetId {
     fn from_raw(value: u32) -> Self { Self(value) }
     fn into_asset_id(self) -> AssetId { AssetId::Ibl(self) }
+}
+
+impl From<IblAssetId> for AssetId {
+    fn from(id: IblAssetId) -> Self { Self::Ibl(id) }
 }
 
 pub enum AssetId {
