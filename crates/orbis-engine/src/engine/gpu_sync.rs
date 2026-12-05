@@ -178,7 +178,6 @@ pub(crate) fn sync_gpu_assets(
                 texture_id,
             );
         }),
-        _ => {}
     });
     let mut changed_textures = HashSet::new();
     for (id, result) in texture_loader.poll() {
@@ -265,7 +264,6 @@ pub(crate) fn sync_gpu_assets(
                 );
             }),
         AssetEventKind::Removed => events.iter().for_each(|ev| if let AssetId::Material(id) = ev.id { material_cache.remove(id) }),
-        _ => {}
     });
     grouped.process_typed_type::<MeshAsset, _>(|kind, events| match kind {
         AssetEventKind::Created | AssetEventKind::Updated => events
@@ -285,7 +283,6 @@ pub(crate) fn sync_gpu_assets(
                 )
             }),
         AssetEventKind::Removed => events.iter().for_each(|ev| if let AssetId::Mesh(id) = ev.id { mesh_cache.remove(id) }),
-        _ => {}
     });
 }
 
