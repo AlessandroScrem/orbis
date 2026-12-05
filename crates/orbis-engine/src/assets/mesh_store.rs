@@ -1,7 +1,7 @@
 use std::collections::HashMap;
 
-use crate::assets::asset_store::{AssetIdAllocator, MeshId};
 use crate::assets::MeshAsset;
+use crate::assets::asset_store::{AssetIdAllocator, MeshId};
 
 /// Concrete CPU storage for mesh assets.
 ///
@@ -35,7 +35,7 @@ impl MeshStore {
         self.keys.remove(&asset.mesh_source);
         Some(asset)
     }
-
+    #[cfg(test)]
     pub(crate) fn iter(&self) -> impl Iterator<Item = (MeshId, &MeshAsset)> {
         self.meshes.iter().map(|(id, asset)| (*id, asset))
     }

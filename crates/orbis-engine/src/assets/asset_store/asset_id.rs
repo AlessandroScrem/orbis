@@ -2,7 +2,6 @@ use std::marker::PhantomData;
 
 pub trait AssetIdValue: Copy {
     fn from_raw(value: u32) -> Self;
-    fn into_asset_id(self) -> AssetId;
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -20,7 +19,6 @@ impl MeshId {
 
 impl AssetIdValue for MeshId {
     fn from_raw(value: u32) -> Self { Self(value) }
-    fn into_asset_id(self) -> AssetId { AssetId::Mesh(self) }
 }
 
 impl From<MeshId> for AssetId {
@@ -43,7 +41,6 @@ impl MaterialId {
 
 impl AssetIdValue for MaterialId {
     fn from_raw(value: u32) -> Self { Self(value) }
-    fn into_asset_id(self) -> AssetId { AssetId::Material(self) }
 }
 
 impl From<MaterialId> for AssetId {
@@ -66,7 +63,6 @@ impl TextureId {
 
 impl AssetIdValue for TextureId {
     fn from_raw(value: u32) -> Self { Self(value) }
-    fn into_asset_id(self) -> AssetId { AssetId::Texture(self) }
 }
 
 impl From<TextureId> for AssetId {
@@ -85,7 +81,6 @@ impl IblId {
 
 impl AssetIdValue for IblId {
     fn from_raw(value: u32) -> Self { Self(value) }
-    fn into_asset_id(self) -> AssetId { AssetId::Ibl(self) }
 }
 
 impl From<IblId> for AssetId {

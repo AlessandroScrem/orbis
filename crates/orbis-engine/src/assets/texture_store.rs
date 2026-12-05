@@ -1,7 +1,7 @@
 use std::collections::HashMap;
 
-use crate::assets::asset_store::{AssetIdAllocator, TextureId};
 use crate::assets::TextureAsset;
+use crate::assets::asset_store::{AssetIdAllocator, TextureId};
 
 /// Concrete CPU storage for texture assets.
 ///
@@ -35,7 +35,7 @@ impl TextureStore {
         self.keys.remove(&asset.desc);
         Some(asset)
     }
-
+    #[cfg(test)]
     pub(crate) fn iter(&self) -> impl Iterator<Item = (TextureId, &TextureAsset)> {
         self.textures.iter().map(|(id, asset)| (*id, asset))
     }
@@ -82,9 +82,9 @@ mod tests {
         let mut store = TextureStore::default();
         let (albedo, _) = store.insert(texture("shared.png")).unwrap();
         let mut normal = texture("shared.png");
-        if let TextureDesc::File { usage, .. } = &mut normal.desc {
-            *usage = TextureUsage::Normal;
-        }
+        let TextureDesc::File { usage, .. } = &mut normal.desc;
+        *usage = TextureUsage::Normal;
+
         let (normal, inserted) = store.insert(normal).unwrap();
 
         assert!(inserted);
