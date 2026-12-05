@@ -253,13 +253,14 @@ impl AssetManager {
         }
 
         if previous_dependencies != updated_dependencies {
-            let updated_dependencies: Vec<_> = updated_dependencies
+            let graph_dependencies: Vec<_> = updated_dependencies
                 .iter()
                 .copied()
                 .map(AssetId::from)
                 .collect();
             self.graph
-                .replace_dependencies(AssetId::from(id), &updated_dependencies);
+                .replace_dependencies(AssetId::from(id), &graph_dependencies);
+
             for dependency in &updated_dependencies {
                 self.retain(*dependency);
             }
