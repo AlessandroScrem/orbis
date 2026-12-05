@@ -109,6 +109,10 @@ impl<T: TypedAsset> TypedAssetStorage<T> {
         self.storage.get_by_id(id)
     }
 
+    pub fn get_mut(&mut self, id: T::Id) -> Option<&mut T> {
+        self.storage.get_mut(id)
+    }
+
     pub fn remove(&mut self, id: T::Id) -> usize {
         self.storage.remove_by_id(id)
     }
