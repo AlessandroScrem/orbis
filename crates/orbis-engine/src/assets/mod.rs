@@ -28,7 +28,6 @@ pub(crate) use self::asset_manager::{
     AssetId, MaterialAssetId, MeshAssetId, TextureAssetId,
 };
 
-// implementazione Display
 impl std::fmt::Display for MaterialId {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         write!(f, "{:?}", self)
