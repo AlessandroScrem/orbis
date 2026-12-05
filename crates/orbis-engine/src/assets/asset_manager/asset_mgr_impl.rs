@@ -113,7 +113,7 @@ pub struct AssetManager {
 
     key_index: KeyRegistry,
 
-    ref_count: HashMap<ResourceId, u32>,
+    ref_count: HashMap<AssetId, u32>,
     resource_types: HashMap<ResourceId, TypeId>,
 
     graph: DependencyGraph,
@@ -170,7 +170,7 @@ impl AssetManager {
         let id = ResourceId::new();
         self.storage_mut::<T>().insert(id, asset);
 
-        self.ref_count.insert(id, 0);
+        self.ref_count.insert(AssetId::from(id), 0);
         self.resource_types.insert(id, TypeId::of::<T>());
 
         self.key_index.insert::<T>(key, id);
@@ -286,10 +286,18 @@ impl AssetManager {
 
 impl AssetManager {
     pub fn retain(&mut self, id: ResourceId) {
+        self.retain_asset(AssetId::from(id));
+    }
+
+    fn retain_asset(&mut self, id: AssetId) {
         *self.ref_count.entry(id).or_insert(0) += 1;
     }
 
     pub fn release(&mut self, id: ResourceId) {
+        self.release_asset(AssetId::from(id));
+    }
+
+    fn release_asset(&mut self, id: AssetId) {
         let should_destroy = match self.ref_count.get_mut(&id) {
             Some(count) => {
                 *count = count.saturating_sub(1);
@@ -299,7 +307,9 @@ impl AssetManager {
         };
 
         if should_destroy {
-            self.remove_recursive(id);
+            if let AssetId::Resource(resource_id) = id {
+                self.remove_recursive(resource_id);
+            }
         }
     }
 }
@@ -333,7 +343,7 @@ impl AssetManager {
 
         // 4. rimuovi key + ref
         self.key_index.remove(id);
-        self.ref_count.remove(&id);
+        self.ref_count.remove(&AssetId::from(id));
         self.resource_types.remove(&id);
 
         // 5. evento
@@ -346,7 +356,7 @@ impl AssetManager {
         // 6. rilascia dipendenze (IMPORTANTISSIMO ordine corretto)
         for dependency in dependencies {
             if let AssetId::Resource(id) = dependency {
-                self.release(id);
+                self.release_asset(id);
             }
         }
     }
