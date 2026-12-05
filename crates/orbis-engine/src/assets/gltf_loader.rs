@@ -33,8 +33,8 @@ pub struct NodeData {
 }
 
 // public wrapper manage error messages
-pub fn load_gltf<P: AsRef<Path>>(path: P, asset_mgr: &mut AssetStore) -> Option<GltfGroup> {
-    match load_gltf_internal(&path, asset_mgr) {
+pub fn load_gltf<P: AsRef<Path>>(path: P, asset_store: &mut AssetStore) -> Option<GltfGroup> {
+    match load_gltf_internal(&path, asset_store) {
         Ok(scene) => Some(scene),
         Err(e) => {
             warn!("Failed to load glTF {}: {}", path.as_ref().display(), e);
@@ -56,7 +56,7 @@ pub fn load_gltf<P: AsRef<Path>>(path: P, asset_mgr: &mut AssetStore) -> Option<
 //   spawn_scene ECS
 fn load_gltf_internal<P: AsRef<Path>>(
     path: P,
-    asset_mgr: &mut AssetStore,
+    asset_store: &mut AssetStore,
 ) -> Result<GltfGroup, ImportError> {
     let timer = Instant::now();
     let (gltf, buffers, _) = gltf::import(path.as_ref())?;
@@ -68,7 +68,7 @@ fn load_gltf_internal<P: AsRef<Path>>(
     );
 
     let mut meshes = Vec::new();
-    let material_map = create_materials(&gltf, &path, asset_mgr);
+    let material_map = create_materials(&gltf, &path, asset_store);
 
     for g_mesh in gltf.meshes() {
         let mut vertices = Vec::new();
@@ -131,18 +131,18 @@ fn load_gltf_internal<P: AsRef<Path>>(
 
         let asset = MeshAsset { desc, mesh_source };
 
-        let (mesh_id, created) = asset_mgr
+        let (mesh_id, created) = asset_store
             .meshes
             .insert(asset)
             .expect("mesh asset ID space exhausted");
-        asset_mgr.register_mesh(mesh_id, created);
+        asset_store.register_mesh(mesh_id, created);
 
         meshes.push(mesh_id);
     }
 
     // The loaded meshes now own their material dependencies.
     for material_id in material_map.values() {
-        asset_mgr.release_typed::<MaterialAsset>(*material_id);
+        asset_store.release((*material_id).into());
     }
 
     let root_name = path
@@ -503,7 +503,7 @@ fn parse_gltf_material_sheen(mat: &gltf::Material) -> Option<material_desc::Shee
 fn create_texture(
     path: Option<std::path::PathBuf>,
     usage: TextureUsage,
-    asset_mgr: &mut AssetStore,
+    asset_store: &mut AssetStore,
 ) -> Option<TextureId> {
     let path = path?;
 
@@ -515,17 +515,17 @@ fn create_texture(
     };
 
     let texture = TextureAsset { desc };
-    let (id, created) = asset_mgr
+    let (id, created) = asset_store
         .textures
         .insert(texture)
         .expect("texture asset ID space exhausted");
-    asset_mgr.register_texture(id, created);
+    asset_store.register_texture(id, created);
     Some(id)
 }
 
 fn create_material<P: AsRef<Path>>(
     gltf_material: &gltf::Material,
-    asset_mgr: &mut AssetStore,
+    asset_store: &mut AssetStore,
     path: P,
 ) -> MaterialId {
     use material_desc::MaterialTextureSlot::*;
@@ -576,7 +576,7 @@ fn create_material<P: AsRef<Path>>(
 
     if let Some(info) = pbr.base_color_texture() {
         let path = path_from_ginfo(&info, parent_path);
-        let texture_id = create_texture(path, TextureUsage::Albedo, asset_mgr);
+        let texture_id = create_texture(path, TextureUsage::Albedo, asset_store);
 
         material_desc.set_texture(
             texture_id,
@@ -588,7 +588,7 @@ fn create_material<P: AsRef<Path>>(
 
     if let Some(normal_texture) = gltf_material.normal_texture() {
         let path = path_from_gtexture(normal_texture.texture(), parent_path);
-        let texture_id = create_texture(path, TextureUsage::Normal, asset_mgr);
+        let texture_id = create_texture(path, TextureUsage::Normal, asset_store);
 
         material_desc.normal_scale = normal_texture.scale();
         material_desc.set_texture(
@@ -602,7 +602,7 @@ fn create_material<P: AsRef<Path>>(
     }
     if let Some(info) = pbr.metallic_roughness_texture() {
         let path = path_from_ginfo(&info, parent_path);
-        let texture_id = create_texture(path, TextureUsage::MetallicRoughness, asset_mgr);
+        let texture_id = create_texture(path, TextureUsage::MetallicRoughness, asset_store);
         material_desc.set_texture(
             texture_id,
             MetallicRoughness,
@@ -612,7 +612,7 @@ fn create_material<P: AsRef<Path>>(
     }
     if let Some(occlusion_texture) = gltf_material.occlusion_texture() {
         let path = path_from_gtexture(occlusion_texture.texture(), parent_path);
-        let texture_id = create_texture(path, TextureUsage::Occlusion, asset_mgr);
+        let texture_id = create_texture(path, TextureUsage::Occlusion, asset_store);
 
         material_desc.occlusion_strength = occlusion_texture.strength().clamp(0.0, 1.0);
         material_desc.set_texture(
@@ -626,7 +626,7 @@ fn create_material<P: AsRef<Path>>(
     }
     if let Some(info) = gltf_material.emissive_texture() {
         let path = path_from_ginfo(&info, parent_path);
-        let texture_id = create_texture(path, TextureUsage::Emissive, asset_mgr);
+        let texture_id = create_texture(path, TextureUsage::Emissive, asset_store);
         material_desc.set_texture(
             texture_id,
             Emissive,
@@ -640,7 +640,7 @@ fn create_material<P: AsRef<Path>>(
 
         if let Some(transmission_texture_info) = transmission.transmission_texture() {
             let path = path_from_ginfo(&transmission_texture_info, parent_path);
-            let texture_id = create_texture(path, TextureUsage::Transmission, asset_mgr);
+            let texture_id = create_texture(path, TextureUsage::Transmission, asset_store);
             material_desc.set_texture(
                 texture_id,
                 Transmission,
@@ -659,7 +659,7 @@ fn create_material<P: AsRef<Path>>(
 
         if let Some(volume_texture_info) = volume.thickness_texture() {
             let path = path_from_ginfo(&volume_texture_info, parent_path);
-            let texture_id = create_texture(path, TextureUsage::Volume, asset_mgr);
+            let texture_id = create_texture(path, TextureUsage::Volume, asset_store);
             material_desc.set_texture(
                 texture_id,
                 Volume,
@@ -676,10 +676,11 @@ fn create_material<P: AsRef<Path>>(
         key,
     };
 
-    let material_id = asset_mgr.add_typed(asset).expect("material asset ID space exhausted");
+    let (material_id, created) = asset_store.materials.insert(asset).expect("material asset ID space exhausted");
+    asset_store.register_material(material_id, created);
     // MaterialAsset now owns these texture dependencies.
     for texture_id in temporary_textures {
-        asset_mgr.release_typed::<TextureAsset>(texture_id);
+        asset_store.release(texture_id.into());
     }
     material_id
 }
@@ -687,12 +688,12 @@ fn create_material<P: AsRef<Path>>(
 fn create_materials<P: AsRef<Path>>(
     gltf: &Document,
     path: P,
-    asset_mgr: &mut AssetStore,
+    asset_store: &mut AssetStore,
 ) -> HashMap<usize, MaterialId> {
     let mut materials = HashMap::new();
     for material in gltf.materials() {
         let mat_id = material.index().unwrap_or_default();
-        let asset_id = create_material(&material, asset_mgr, &path);
+        let asset_id = create_material(&material, asset_store, &path);
         materials.insert(mat_id, asset_id);
     }
 
@@ -706,9 +707,9 @@ mod tests {
     #[test]
     fn should_load_scene() {
         let path = "./assets/cube/cube.gltf";
-        let mut asset_mgr = AssetStore::default();
+        let mut asset_store = AssetStore::default();
 
-        let e = load_gltf_internal(path, &mut asset_mgr);
+        let e = load_gltf_internal(path, &mut asset_store);
 
         assert!(e.is_ok());
         assert_eq!(e.ok().iter().len(), 1);

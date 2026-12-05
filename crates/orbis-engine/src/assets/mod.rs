@@ -1,11 +1,12 @@
 mod file;
 mod image_decoder;
 mod vertexdata;
-mod asset_store;
+pub(crate) mod asset_store;
 mod mesh_store;
 mod texture_store;
+mod material_store;
+mod ibl_store;
 
-pub(crate) mod asset_manager;
 pub(crate) mod gltf_loader;
 pub(crate) mod ibl_asset;
 pub(crate) mod material_asset;
@@ -15,12 +16,13 @@ pub(crate) mod texture_asset;
 pub(crate) mod texture_upload;
 
 pub(crate) use self::asset_store::AssetStore;
+pub(crate) use self::asset_store::{AssetId, IblId, MaterialId, MeshId, ResourceStats, TextureId};
 pub(crate) use self::ibl_asset::IblAsset;
 pub(crate) use self::material_asset::MaterialAsset;
 pub(crate) use self::mesh_asset::MeshAsset;
 pub(crate) use self::texture_asset::TextureAsset;
 pub(crate) use self::vertexdata::*;
-pub(crate) use self::asset_manager::{IblId, MaterialId, MeshId, TextureId};
+
 
 impl std::fmt::Display for MaterialId {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {

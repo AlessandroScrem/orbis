@@ -10,6 +10,6 @@ pub(crate) mod settings;
 
 pub(crate) use state::App;
 pub(crate) use application::Application;
-pub(crate) use application::HasAssetMgr;
+pub(crate) use application::HasAssetStore;
 pub(crate) use application::RuntimeApp;
 pub(crate) use settings::Settings;

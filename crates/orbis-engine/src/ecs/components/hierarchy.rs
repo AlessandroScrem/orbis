@@ -90,19 +90,19 @@ pub(crate) fn has_hierarchy(entity: Entity, world: &legion::World) -> bool {
 }
 
 pub(crate) fn remove_entity(
-    asset_mgr: &mut AssetStore,
+    asset_store: &mut AssetStore,
     entity: Entity,
     world: &mut legion::World,
 ) {
     if has_hierarchy(entity, world) {
-        remove_meshes_from_all(asset_mgr, entity, world);
+        remove_meshes_from_all(asset_store, entity, world);
     } else {
         // is light
         world.remove(entity);
     }
 }
 
-fn remove_meshes_from_all(asset_mgr: &mut AssetStore, entity: Entity, world: &mut legion::World) {
+fn remove_meshes_from_all(asset_store: &mut AssetStore, entity: Entity, world: &mut legion::World) {
     let entities = collect_mesh_entities_from_root(entity, world);
     let mesh_ids = collect_mesh_asset_ids_from_entity(world, &entities);
 
@@ -115,7 +115,7 @@ fn remove_meshes_from_all(asset_mgr: &mut AssetStore, entity: Entity, world: &mu
     // asset will remove dependency : (material, textures)
     // TODO: check if mesh is shared by others before removing
     for mesh_id in mesh_ids {
-        asset_mgr.remove_typed::<MeshAsset>(mesh_id);
+        asset_store.release(mesh_id.into());
     }
 }
 

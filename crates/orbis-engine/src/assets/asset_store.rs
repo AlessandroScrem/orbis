@@ -1,6 +1,281 @@
-/// Canonical CPU asset-store name during the staged migration away from AssetManager.
-///
-/// The compatibility implementation remains in `asset_manager` for this first step;
-/// concrete MeshStore/TextureStore/MaterialStore/IblStore implementations will replace
-/// it in subsequent commits.
-pub(crate) type AssetStore = crate::assets::asset_manager::AssetManager;
+mod asset_id;
+mod dependency_graph;
+mod resource_stats;
+
+use std::collections::{HashMap, HashSet, VecDeque};
+
+use crate::assets::ibl_asset::IblAsset;
+use crate::assets::material_asset::MaterialAsset;
+use crate::assets::material_desc::MaterialDesc;
+use crate::assets::mesh_asset::MeshAsset;
+use crate::assets::texture_asset::TextureAsset;
+use crate::assets::{ibl_store::IblStore, material_store::MaterialStore, mesh_store::MeshStore, texture_store::TextureStore};
+
+use self::dependency_graph::DependencyGraph;
+pub(crate) use self::asset_id::{AssetId, AssetIdAllocator, AssetIdValue, IblId, MaterialId, MeshId, TextureId};
+pub(crate) use self::resource_stats::ResourceStats;
+
+#[derive(Debug, Hash, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum AssetEventKind {
+    Created,
+    Updated,
+    Removed,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) struct AssetEvent {
+    pub id: AssetId,
+    pub kind: AssetEventKind,
+}
+
+#[derive(Default, Debug, Clone)]
+pub(crate) struct AssetStats {
+    pub meshes: ResourceStats,
+    pub textures: ResourceStats,
+    pub materials: ResourceStats,
+    pub ibls: ResourceStats,
+}
+
+#[derive(Default)]
+pub(crate) struct AssetStore {
+    pub(crate) meshes: MeshStore,
+    pub(crate) textures: TextureStore,
+    pub(crate) materials: MaterialStore,
+    pub(crate) ibls: IblStore,
+    pub(crate) stats: AssetStats,
+    ref_counts: HashMap<AssetId, u32>,
+    graph: DependencyGraph,
+    events: VecDeque<AssetEvent>,
+}
+
+impl AssetStore {
+    pub(crate) fn register_mesh(&mut self, id: MeshId, created: bool) {
+        if !created {
+            self.retain(id.into());
+            return;
+        }
+        let Some(asset) = self.meshes.get(id) else { return; };
+        let size = asset.estimated_size();
+        let dependencies = unique_dependencies(asset.dependencies());
+        self.register_asset(id.into(), dependencies);
+        self.stats.meshes.add(size);
+    }
+
+    pub(crate) fn register_texture(&mut self, id: TextureId, created: bool) {
+        if !created {
+            self.retain(id.into());
+            return;
+        }
+        let Some(asset) = self.textures.get(id) else { return; };
+        let size = asset.estimated_size();
+        self.register_asset(id.into(), Vec::new());
+        self.stats.textures.add(size);
+    }
+
+    pub(crate) fn register_material(&mut self, id: MaterialId, created: bool) {
+        if !created {
+            self.retain(id.into());
+            return;
+        }
+        let Some(asset) = self.materials.get(id) else { return; };
+        let size = asset.estimated_size();
+        let dependencies = unique_dependencies(asset.dependencies());
+        self.register_asset(id.into(), dependencies);
+        self.stats.materials.add(size);
+    }
+
+    pub(crate) fn register_ibl(&mut self, id: IblId, created: bool) {
+        if !created {
+            self.retain(id.into());
+            return;
+        }
+        let Some(asset) = self.ibls.get(id) else { return; };
+        let size = asset.estimated_size();
+        let dependencies = unique_dependencies(asset.dependencies());
+        self.register_asset(id.into(), dependencies);
+        self.stats.ibls.add(size);
+    }
+
+    fn register_asset(&mut self, id: AssetId, dependencies: Vec<AssetId>) {
+        self.ref_counts.insert(id, 1);
+        for dependency in dependencies {
+            self.graph.add(id, dependency);
+            self.retain(dependency);
+        }
+        self.events.push_back(AssetEvent { id, kind: AssetEventKind::Created });
+    }
+
+    pub(crate) fn retain(&mut self, id: AssetId) {
+        if self.contains(id) {
+            *self.ref_counts.entry(id).or_insert(0) += 1;
+        }
+    }
+
+    pub(crate) fn release(&mut self, id: AssetId) {
+        let should_destroy = match self.ref_counts.get_mut(&id) {
+            Some(count) => {
+                *count = count.saturating_sub(1);
+                *count == 0
+            }
+            None => false,
+        };
+        if should_destroy {
+            self.remove_recursive(id);
+        }
+    }
+
+    pub(crate) fn update_material(&mut self, id: MaterialId, desc: MaterialDesc) {
+        let Some((previous_size, previous_dependencies)) = self.materials.get(id).map(|asset| {
+            (asset.estimated_size(), unique_dependencies(asset.dependencies()))
+        }) else {
+            return;
+        };
+
+        let Some(asset) = self.materials.get_mut(id) else { return; };
+        asset.desc = desc;
+        let updated_size = asset.estimated_size();
+        let updated_dependencies = unique_dependencies(asset.dependencies());
+
+        self.stats.materials.estimated_bytes = self.stats.materials.estimated_bytes
+            .saturating_sub(previous_size)
+            .saturating_add(updated_size);
+
+        if previous_dependencies != updated_dependencies {
+            self.graph.replace_dependencies(id.into(), &updated_dependencies);
+            for dependency in &updated_dependencies {
+                self.retain(*dependency);
+            }
+            for dependency in previous_dependencies {
+                self.release(dependency);
+            }
+        }
+
+        self.events.push_back(AssetEvent { id: id.into(), kind: AssetEventKind::Updated });
+    }
+
+    pub(crate) fn drain_events(&mut self) -> Vec<AssetEvent> {
+        self.events.drain(..).collect()
+    }
+
+    fn contains(&self, id: AssetId) -> bool {
+        match id {
+            AssetId::Mesh(id) => self.meshes.get(id).is_some(),
+            AssetId::Texture(id) => self.textures.get(id).is_some(),
+            AssetId::Material(id) => self.materials.get(id).is_some(),
+            AssetId::Ibl(id) => self.ibls.get(id).is_some(),
+        }
+    }
+
+    fn remove_recursive(&mut self, id: AssetId) {
+        let removed = match id {
+            AssetId::Mesh(id) => self.meshes.remove(id).map(|asset| {
+                (asset.estimated_size(), unique_dependencies(asset.dependencies()), 0u8)
+            }),
+            AssetId::Texture(id) => self.textures.remove(id).map(|asset| {
+                (asset.estimated_size(), Vec::new(), 1u8)
+            }),
+            AssetId::Material(id) => self.materials.remove(id).map(|asset| {
+                (asset.estimated_size(), unique_dependencies(asset.dependencies()), 2u8)
+            }),
+            AssetId::Ibl(id) => self.ibls.remove(id).map(|asset| {
+                (asset.estimated_size(), unique_dependencies(asset.dependencies()), 3u8)
+            }),
+        };
+
+        let Some((size, dependencies, kind)) = removed else {
+            self.ref_counts.remove(&id);
+            self.graph.remove_asset(id);
+            return;
+        };
+
+        match kind {
+            0 => { self.stats.meshes.remove(size); }
+            1 => { self.stats.textures.remove(size); }
+            2 => { self.stats.materials.remove(size); }
+            _ => { self.stats.ibls.remove(size); }
+        }
+        self.ref_counts.remove(&id);
+        self.graph.remove_asset(id);
+        self.events.push_back(AssetEvent { id, kind: AssetEventKind::Removed });
+
+        for dependency in dependencies {
+            self.release(dependency);
+        }
+    }
+}
+
+fn unique_dependencies(dependencies: Vec<AssetId>) -> Vec<AssetId> {
+    let mut seen = HashSet::new();
+    dependencies.into_iter().filter(|id| seen.insert(*id)).collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::AssetStore;
+    use crate::assets::ibl_asset::IblAsset;
+    use crate::assets::material_asset::MaterialAsset;
+    use crate::assets::material_desc::{MaterialDesc, MaterialTextureSlot};
+    use crate::assets::mesh_asset::{MeshAsset, MeshDesc, MeshSource, SubMesh};
+    use crate::assets::texture_asset::{SamplerDesc, TextureAsset, TextureDesc, TextureUsage};
+    use std::path::PathBuf;
+
+    fn texture(path: &str, usage: TextureUsage) -> TextureAsset {
+        TextureAsset {
+            desc: TextureDesc::File {
+                path: PathBuf::from(path),
+                usage,
+                sampler: SamplerDesc::default(),
+                mipmaps: true,
+            },
+        }
+    }
+
+    #[test]
+    fn concrete_stores_register_and_release_dependency_chains() {
+        let mut store = AssetStore::default();
+        let (texture, created) = store.textures.insert(texture("albedo.png", TextureUsage::Albedo)).unwrap();
+        store.register_texture(texture, created);
+        let mut desc = MaterialDesc::default();
+        desc.set_texture(Some(texture), MaterialTextureSlot::BaseColor, 0, None);
+        let material = MaterialAsset { desc, key: "mat".into() };
+        let (material, created) = store.materials.insert(material).unwrap();
+        store.register_material(material, created);
+        let mesh = MeshAsset {
+            desc: MeshDesc {
+                submeshes: vec![SubMesh { index_range: 0..3, material }],
+                ..MeshDesc::default()
+            },
+            mesh_source: MeshSource::File { path: PathBuf::from("scene.gltf"), submesh_index: 0 },
+        };
+        let (mesh, created) = store.meshes.insert(mesh).unwrap();
+        store.register_mesh(mesh, created);
+
+        store.release(texture.into());
+        store.release(material.into());
+        assert!(store.textures.get(texture).is_some());
+        assert!(store.materials.get(material).is_some());
+
+        store.release(mesh.into());
+        assert!(store.meshes.get(mesh).is_none());
+        assert!(store.materials.get(material).is_none());
+        assert!(store.textures.get(texture).is_none());
+        assert_eq!(store.stats.meshes.count, 0);
+        assert_eq!(store.stats.materials.count, 0);
+        assert_eq!(store.stats.textures.count, 0);
+    }
+
+    #[test]
+    fn ibl_retains_its_hdr_texture() {
+        let mut store = AssetStore::default();
+        let (texture, created) = store.textures.insert(texture("env.hdr", TextureUsage::HDR16)).unwrap();
+        store.register_texture(texture, created);
+        let ibl = IblAsset::new(texture, "env.hdr");
+        let (ibl, created) = store.ibls.insert(ibl).unwrap();
+        store.register_ibl(ibl, created);
+
+        store.release(texture.into());
+        assert!(store.textures.get(texture).is_some());
+        store.release(ibl.into());
+        assert!(store.textures.get(texture).is_none());
+    }
+}

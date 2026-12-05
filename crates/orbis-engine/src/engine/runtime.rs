@@ -225,9 +225,9 @@ impl Runtime {
         }
     }
 
-    pub fn sync_gpu_assets(&mut self, asset_mgr: &mut AssetStore, bus: &mut EventBus) {
+    pub fn sync_gpu_assets(&mut self, asset_store: &mut AssetStore, bus: &mut EventBus) {
         super::gpu_sync::sync_gpu_assets(
-            asset_mgr,
+            asset_store,
             bus,
             &self.gpu_context,
             &mut self.gpu_cache,
@@ -241,11 +241,11 @@ impl Runtime {
     }
 
     pub fn update_ui<A: Application + EditorBackend>(&mut self, app: &mut A, bus: &mut EventBus) {
-        let asset_mgr = app.render_data().asset_mgr;
+        let asset_store = app.render_data().asset_store;
         self.ui_statistics.update(
             &mut self.editor_service,
             &self.scene_renderer,
-            asset_mgr,
+            asset_store,
             &self.gpu_cache,
             &self.shadow_manager,
             &self.ibl_manager,

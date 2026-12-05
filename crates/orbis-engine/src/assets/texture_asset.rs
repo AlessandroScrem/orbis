@@ -1,6 +1,5 @@
 use std::path::PathBuf;
 
-use crate::assets::asset_manager::{Asset, TypedAsset, TextureId};
 
 #[derive(Hash, Eq, PartialEq, Clone, Copy, Debug)]
 pub enum TextureUsage {
@@ -75,16 +74,10 @@ pub struct TextureAsset {
     pub desc: TextureDesc,
 }
 
-impl Asset for TextureAsset {
-    type Key = TextureDesc;
-
-    fn key(&self) -> &Self::Key {
-        &self.desc
+impl TextureAsset {
+    pub(crate) fn estimated_size(&self) -> usize {
+        0
     }
-}
-
-impl TypedAsset for TextureAsset {
-    type Id = TextureId;
 }
 
 pub fn create_texture(path: std::path::PathBuf, usage: TextureUsage) -> TextureAsset {

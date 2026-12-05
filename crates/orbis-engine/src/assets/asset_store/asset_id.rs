@@ -127,7 +127,7 @@ impl<I: AssetIdValue> AssetIdAllocator<I> {
 
 #[cfg(test)]
 mod tests {
-    use super::*;
+    use super::{AssetId, AssetIdAllocator, AssetIdValue, IblId, MaterialId, MeshId, TextureId};
 
     #[test]
     fn asset_ids_are_type_distinct() {

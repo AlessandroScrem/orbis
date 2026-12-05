@@ -1,6 +1,6 @@
 use std::collections::HashMap;
 
-use crate::assets::asset_manager::{AssetIdAllocator, MeshId};
+use crate::assets::asset_store::{AssetIdAllocator, MeshId};
 use crate::assets::MeshAsset;
 
 /// Concrete CPU storage for mesh assets.

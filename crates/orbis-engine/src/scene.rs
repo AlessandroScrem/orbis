@@ -80,9 +80,9 @@ impl Scene {
 }
 
 impl Scene {
-    pub fn clear_scene(&mut self, asset_mgr: &mut AssetStore) {
+    pub fn clear_scene(&mut self, asset_store: &mut AssetStore) {
         for entity in hierarchy::collect_hierarchy_root_entities(&self.world).iter() {
-            hierarchy::remove_entity(asset_mgr, *entity, &mut self.world);
+            hierarchy::remove_entity(asset_store, *entity, &mut self.world);
         }
         self.filename = None;
         self.dirty = true;
@@ -130,7 +130,7 @@ impl Scene {
     pub fn open_scene<P: AsRef<Path>>(
         &mut self,
         filename: P,
-        asset_mgr: &mut AssetStore,
+        asset_store: &mut AssetStore,
         bus: &mut EventBus,
     ) -> anyhow::Result<()> {
         let json = fs::read_to_string(&filename)?;
@@ -138,7 +138,7 @@ impl Scene {
 
         for scene in scene_file.scenes {
             let pathname = std::path::PathBuf::from(&scene.path);
-            let loaded = load_gltf(pathname, asset_mgr);
+            let loaded = load_gltf(pathname, asset_store);
             let root_transform = scene.transform.clone();
             if let Some(loaded) = loaded {
                 bus.send_domain(DomainEvent::Scene(SceneEvent::AddComponent(
@@ -182,7 +182,7 @@ fn collect_mesh_nodes(nodes: &[NodeData], index: usize, output: &mut Vec<usize>)
 pub fn spawn_scene(
     world: &mut legion::World,
     loaded: &GltfGroup,
-    asset_mgr: &mut AssetStore,
+    asset_store: &mut AssetStore,
     root_transform: TransformComponent,
 ) {
     let mut mesh_node_indices = Vec::new();
@@ -219,10 +219,10 @@ pub fn spawn_scene(
         if let Some(mesh_idx) = node.mesh {
             let entity = node_to_entity[*node_idx].unwrap();
             let mesh_id = &loaded.meshes[mesh_idx];
-            asset_mgr.retain_typed::<MeshAsset>(*mesh_id);
+            asset_store.retain((*mesh_id).into());
             if let Some(mut entry) = world.entry(entity) {
                 entry.add_component(MeshComponent { handle: *mesh_id });
-                if let Some(mesh_asset) = asset_mgr.get_typed::<MeshAsset>(*mesh_id) {
+                if let Some(mesh_asset) = asset_store.meshes.get(*mesh_id) {
                     let bbox = &mesh_asset.desc.bounds;
                     entry.add_component(BoundingBoxComponent {
                         bounding_box: bbox.clone(),
@@ -235,7 +235,7 @@ pub fn spawn_scene(
 
     // Transfer the loader's temporary references to the scene entities.
     for mesh_id in &loaded.meshes {
-        asset_mgr.release_typed::<MeshAsset>(*mesh_id);
+        asset_store.release((*mesh_id).into());
     }
 
     for node_idx in mesh_node_indices.iter() {

@@ -1,6 +1,6 @@
 use std::collections::HashMap;
 
-use crate::assets::asset_manager::{AssetIdAllocator, TextureId};
+use crate::assets::asset_store::{AssetIdAllocator, TextureId};
 use crate::assets::TextureAsset;
 
 /// Concrete CPU storage for texture assets.

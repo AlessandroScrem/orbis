@@ -10,7 +10,7 @@ use legion::Entity;
 #[derive(Default)]
 pub struct App {
     pub current_scene: Scene,
-    pub asset_mgr: AssetStore,
+    pub asset_store: AssetStore,
     pub globals: Globals,
     pub camera: Camera,
     pub selected: HashSet<Entity>,
