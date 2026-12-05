@@ -74,7 +74,7 @@ pub fn handle_scene_event(app: &mut App, event: SceneEvent, bus: &mut EventBus) 
             scene::spawn_scene(
                 &mut app.current_scene.world,
                 &loaded_scene,
-                &app.asset_mgr,
+                &mut app.asset_mgr,
                 transform,
             );
             app.editor_scene_revision = app.editor_scene_revision.wrapping_add(1);
