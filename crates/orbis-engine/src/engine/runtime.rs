@@ -3,7 +3,7 @@ use super::gpu_sync::TextureLoadService;
 use crate::app::Application;
 use crate::app::domain::events::CameraEvent::{CameraOrbit, CameraPan, CameraZoom};
 use crate::app::domain::events::DomainEvent::Camera;
-use crate::assets::asset_manager::AssetManager;
+use crate::assets::AssetStore;
 use crate::assets::{IblId, TextureId};
 use crate::editor::EditorConnection;
 use crate::engine::editor::{EditorBackend, EditorService};
@@ -225,7 +225,7 @@ impl Runtime {
         }
     }
 
-    pub fn sync_gpu_assets(&mut self, asset_mgr: &mut AssetManager, bus: &mut EventBus) {
+    pub fn sync_gpu_assets(&mut self, asset_mgr: &mut AssetStore, bus: &mut EventBus) {
         super::gpu_sync::sync_gpu_assets(
             asset_mgr,
             bus,
