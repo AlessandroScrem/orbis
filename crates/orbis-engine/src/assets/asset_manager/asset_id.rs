@@ -1,3 +1,9 @@
+use std::marker::PhantomData;
+
+pub trait AssetIdValue: Copy {
+    fn from_raw(value: u32) -> Self;
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct MeshAssetId(u32);
 
@@ -8,6 +14,12 @@ impl MeshAssetId {
 
     pub const fn raw(self) -> u32 {
         self.0
+    }
+}
+
+impl AssetIdValue for MeshAssetId {
+    fn from_raw(value: u32) -> Self {
+        Self(value)
     }
 }
 
@@ -24,6 +36,12 @@ impl MaterialAssetId {
     }
 }
 
+impl AssetIdValue for MaterialAssetId {
+    fn from_raw(value: u32) -> Self {
+        Self(value)
+    }
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct TextureAssetId(u32);
 
@@ -37,12 +55,45 @@ impl TextureAssetId {
     }
 }
 
+impl AssetIdValue for TextureAssetId {
+    fn from_raw(value: u32) -> Self {
+        Self(value)
+    }
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum AssetId {
     Mesh(MeshAssetId),
     Material(MaterialAssetId),
     Texture(TextureAssetId),
 }
+
+#[derive(Debug)]
+pub struct AssetIdAllocator<I> {
+    next: Option<u32>,
+    marker: PhantomData<fn() -> I>,
+}
+
+impl<I> Default for AssetIdAllocator<I> {
+    fn default() -> Self {
+        Self {
+            next: Some(0),
+            marker: PhantomData,
+        }
+    }
+}
+
+impl<I: AssetIdValue> AssetIdAllocator<I> {
+    pub fn allocate(&mut self) -> Option<I> {
+        let value = self.next?;
+        self.next = value.checked_add(1);
+        Some(I::from_raw(value))
+    }
+}
+
+pub type MeshAssetIdAllocator = AssetIdAllocator<MeshAssetId>;
+pub type MaterialAssetIdAllocator = AssetIdAllocator<MaterialAssetId>;
+pub type TextureAssetIdAllocator = AssetIdAllocator<TextureAssetId>;
 
 #[cfg(test)]
 mod tests {
@@ -64,5 +115,29 @@ mod tests {
         assert_eq!(MeshAssetId::new(42).raw(), 42);
         assert_eq!(MaterialAssetId::new(7).raw(), 7);
         assert_eq!(TextureAssetId::new(11).raw(), 11);
+    }
+
+    #[test]
+    fn allocators_are_independent_and_start_at_zero() {
+        let mut meshes = MeshAssetIdAllocator::default();
+        let mut materials = MaterialAssetIdAllocator::default();
+        let mut textures = TextureAssetIdAllocator::default();
+
+        assert_eq!(meshes.allocate().unwrap().raw(), 0);
+        assert_eq!(meshes.allocate().unwrap().raw(), 1);
+        assert_eq!(materials.allocate().unwrap().raw(), 0);
+        assert_eq!(textures.allocate().unwrap().raw(), 0);
+    }
+
+    #[test]
+    fn allocator_reports_exhaustion_without_reusing_ids() {
+        let mut allocator = AssetIdAllocator::<TextureAssetId> {
+            next: Some(u32::MAX),
+            marker: PhantomData,
+        };
+
+        assert_eq!(allocator.allocate().unwrap().raw(), u32::MAX);
+        assert!(allocator.allocate().is_none());
+        assert!(allocator.allocate().is_none());
     }
 }
