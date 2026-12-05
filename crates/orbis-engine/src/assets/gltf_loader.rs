@@ -131,7 +131,11 @@ fn load_gltf_internal<P: AsRef<Path>>(
 
         let asset = MeshAsset { desc, mesh_source };
 
-        let mesh_id = asset_mgr.add_typed(asset).expect("mesh asset ID space exhausted");
+        let (mesh_id, created) = asset_mgr
+            .meshes
+            .insert(asset)
+            .expect("mesh asset ID space exhausted");
+        asset_mgr.register_mesh(mesh_id, created);
 
         meshes.push(mesh_id);
     }
@@ -511,7 +515,12 @@ fn create_texture(
     };
 
     let texture = TextureAsset { desc };
-    Some(asset_mgr.add_typed(texture).expect("texture asset ID space exhausted"))
+    let (id, created) = asset_mgr
+        .textures
+        .insert(texture)
+        .expect("texture asset ID space exhausted");
+    asset_mgr.register_texture(id, created);
+    Some(id)
 }
 
 fn create_material<P: AsRef<Path>>(

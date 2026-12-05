@@ -6,6 +6,10 @@ use super::asset_id::{AssetId, AssetIdValue};
 use super::asset_storage::{Asset, TypedAsset, TypedAssetStorage};
 use super::dependency_graph::DependencyGraph;
 use super::resource_stats::ResourceStats;
+use crate::assets::mesh_asset::MeshAsset;
+use crate::assets::texture_asset::TextureAsset;
+use crate::assets::mesh_store::MeshStore;
+use crate::assets::texture_store::TextureStore;
 
 #[derive(Debug, Hash, Clone, Copy, PartialEq, Eq)]
 pub enum AssetEventKind {
@@ -70,6 +74,8 @@ impl<T: TypedAsset> ErasedTypedStorage for ManagedTypedStorage<T> {
 
 #[derive(Default)]
 pub struct AssetManager {
+    pub(crate) meshes: MeshStore,
+    pub(crate) textures: TextureStore,
     typed_storages: HashMap<TypeId, Box<dyn ErasedTypedStorage>>,
     stats: HashMap<TypeId, ResourceStats>,
     ref_count: HashMap<AssetId, u32>,
@@ -78,6 +84,55 @@ pub struct AssetManager {
 }
 
 impl AssetManager {
+    /// Registers a mesh inserted directly into the concrete MeshStore.
+    /// The AssetManager remains responsible for its lifetime and material dependencies.
+    pub(crate) fn register_mesh(&mut self, id: super::asset_id::MeshId, created: bool) {
+        if !created {
+            self.retain_asset(id.into_asset_id());
+            return;
+        }
+        let Some((size, dependencies)) = self.meshes.get(id).map(|asset| {
+            (asset.estimated_size(), asset.asset_dependencies())
+        }) else {
+            return;
+        };
+        self.register_external_asset(id.into_asset_id(), TypeId::of::<MeshAsset>(), size, dependencies);
+    }
+
+    /// Registers a texture inserted directly into the concrete TextureStore.
+    pub(crate) fn register_texture(&mut self, id: super::asset_id::TextureId, created: bool) {
+        if !created {
+            self.retain_asset(id.into_asset_id());
+            return;
+        }
+        let Some((size, dependencies)) = self.textures.get(id).map(|asset| {
+            (asset.estimated_size(), asset.asset_dependencies())
+        }) else {
+            return;
+        };
+        self.register_external_asset(id.into_asset_id(), TypeId::of::<TextureAsset>(), size, dependencies);
+    }
+
+    fn register_external_asset(
+        &mut self,
+        id: AssetId,
+        type_id: TypeId,
+        size: usize,
+        dependencies: Vec<AssetId>,
+    ) {
+        self.ref_count.insert(id, 1);
+        self.stats.entry(type_id).or_default().add(size);
+        for dependency in dependencies {
+            self.graph.add(id, dependency);
+            self.retain_asset(dependency);
+        }
+        self.typed_events.push_back(TypedAssetEvent {
+            id,
+            type_id,
+            kind: AssetEventKind::Created,
+        });
+    }
+
     fn typed_storage_mut<T: TypedAsset>(&mut self) -> &mut ManagedTypedStorage<T> {
         let type_id = TypeId::of::<T>();
         self.typed_storages.entry(type_id)
@@ -223,6 +278,32 @@ impl AssetManager {
     }
 
     fn remove_typed_recursive(&mut self, id: AssetId) {
+        let external = match id {
+            AssetId::Mesh(mesh_id) => self.meshes.remove(mesh_id).map(|asset| {
+                (TypeId::of::<MeshAsset>(), asset.estimated_size(), asset.asset_dependencies())
+            }),
+            AssetId::Texture(texture_id) => self.textures.remove(texture_id).map(|asset| {
+                (TypeId::of::<TextureAsset>(), asset.estimated_size(), asset.asset_dependencies())
+            }),
+            _ => None,
+        };
+        if let Some((type_id, size, dependencies)) = external {
+            self.graph.remove_asset(id);
+            self.ref_count.remove(&id);
+            if let Some(stats) = self.stats.get_mut(&type_id) {
+                stats.remove(size);
+            }
+            self.typed_events.push_back(TypedAssetEvent {
+                id,
+                type_id,
+                kind: AssetEventKind::Removed,
+            });
+            for dependency in dependencies {
+                self.release_asset(dependency);
+            }
+            return;
+        }
+
         let Some(type_id) = self.typed_storages.iter()
             .find_map(|(type_id, storage)| storage.contains_id(id).then_some(*type_id))
         else {

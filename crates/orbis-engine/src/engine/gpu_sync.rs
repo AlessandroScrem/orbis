@@ -137,7 +137,7 @@ pub(crate) fn sync_gpu_assets(
                 .iter()
                 .filter_map(|ev| {
                     let AssetId::Texture(id) = ev.id else { return None; };
-                    asset_mgr.get_typed::<TextureAsset>(id).map(|asset| (id, asset.desc.clone()))
+                    asset_mgr.textures.get(id).map(|asset| (id, asset.desc.clone()))
                 })
                 .collect();
             // Do not expose an old GPU version while a replacement is loading.
@@ -271,7 +271,7 @@ pub(crate) fn sync_gpu_assets(
             .iter()
             .filter_map(|ev| {
                 let AssetId::Mesh(id) = ev.id else { return None; };
-                asset_mgr.get_typed::<MeshAsset>(id).map(|asset| (id, asset))
+                asset_mgr.meshes.get(id).map(|asset| (id, asset))
             })
             .for_each(|(id, asset)| {
                 mesh_cache.insert(
