@@ -1235,13 +1235,13 @@ mod typed_manager_tests {
         );
         assert_eq!(manager.ref_count.get(&texture.into_asset_id()), Some(&2));
 
-        manager.remove_typed(material);
+        manager.remove_typed::<TypedMaterial>(material);
 
         assert!(manager.get_typed::<TypedMaterial>(material).is_none());
         assert!(manager.get_typed::<TypedTexture>(texture).is_some());
         assert_eq!(manager.ref_count.get(&texture.into_asset_id()), Some(&1));
 
-        manager.remove_typed(texture);
+        manager.remove_typed::<TypedTexture>(texture);
         assert!(manager.get_typed::<TypedTexture>(texture).is_none());
         assert!(!manager.ref_count.contains_key(&texture.into_asset_id()));
     }
