@@ -2,8 +2,8 @@ use std::any::{Any, TypeId};
 use std::collections::{HashMap, VecDeque};
 use std::hash::Hash;
 
-use super::asset_id::AssetId;
-use super::asset_storage::{Asset, AssetStorage};
+use super::asset_id::{AssetId, AssetIdValue};
+use super::asset_storage::{Asset, AssetStorage, TypedAsset, TypedAssetStorage};
 use super::dependency_graph::*;
 use super::resource_stats::ResourceStats;
 use crate::ResourceId;
@@ -89,6 +89,51 @@ trait ErasedStorage {
     fn remove_by_id(&mut self, id: ResourceId) -> usize;
 }
 
+
+trait ErasedTypedStorage {
+    fn as_any(&self) -> &dyn Any;
+    fn as_any_mut(&mut self) -> &mut dyn Any;
+    fn id_for_key(&self, key: &dyn Any) -> Option<AssetId>;
+    fn remove_by_asset_id(&mut self, id: AssetId) -> Option<(usize, Vec<AssetId>)>;
+}
+
+struct ManagedTypedStorage<T: TypedAsset> {
+    inner: TypedAssetStorage<T>,
+    keys: HashMap<T::Key, T::Id>,
+}
+
+impl<T: TypedAsset> Default for ManagedTypedStorage<T> {
+    fn default() -> Self {
+        Self {
+            inner: TypedAssetStorage::default(),
+            keys: HashMap::new(),
+        }
+    }
+}
+
+impl<T: TypedAsset> ErasedTypedStorage for ManagedTypedStorage<T> {
+    fn as_any(&self) -> &dyn Any { self }
+
+    fn as_any_mut(&mut self) -> &mut dyn Any { self }
+
+    fn id_for_key(&self, key: &dyn Any) -> Option<AssetId> {
+        let key = key.downcast_ref::<T::Key>()?;
+        self.keys.get(key).copied().map(AssetIdValue::into_asset_id)
+    }
+
+    fn remove_by_asset_id(&mut self, id: AssetId) -> Option<(usize, Vec<AssetId>)> {
+        let typed_id = self.inner.iter()
+            .find_map(|(typed_id, _)| (typed_id.into_asset_id() == id).then_some(typed_id))?;
+        let asset = self.inner.get(typed_id)?;
+        let key = asset.key().clone();
+        let size = asset.estimated_size();
+        let dependencies = asset.asset_dependencies();
+        self.inner.remove(typed_id);
+        self.keys.remove(&key);
+        Some((size, dependencies))
+    }
+}
+
 struct TypedStorage<T: Asset> {
     inner: AssetStorage<T>,
 }
@@ -109,6 +154,7 @@ impl<T: Asset> ErasedStorage for TypedStorage<T> {
 #[derive(Default)]
 pub struct AssetManager {
     storages: HashMap<TypeId, Box<dyn ErasedStorage>>,
+    typed_storages: HashMap<TypeId, Box<dyn ErasedTypedStorage>>,
     stats: HashMap<TypeId, ResourceStats>,
 
     key_index: KeyRegistry,
@@ -145,6 +191,65 @@ impl AssetManager {
             .downcast_mut::<TypedStorage<T>>()
             .unwrap()
             .inner
+    }
+
+
+    fn typed_storage_mut<T: TypedAsset>(&mut self) -> &mut ManagedTypedStorage<T> {
+        let type_id = TypeId::of::<T>();
+        self.typed_storages.entry(type_id).or_insert_with(|| {
+            Box::new(ManagedTypedStorage::<T>::default())
+        });
+        self.typed_storages.get_mut(&type_id).unwrap()
+            .as_any_mut().downcast_mut::<ManagedTypedStorage<T>>().unwrap()
+    }
+
+    pub fn add_typed<T: TypedAsset>(&mut self, asset: T) -> Option<T::Id> {
+        let key = asset.key().clone();
+        let dependencies = asset.asset_dependencies();
+
+        if let Some(id) = self.typed_storages.get(&TypeId::of::<T>())
+            .and_then(|storage| storage.id_for_key(&key))
+        {
+            if let AssetId::Mesh(id) = id {
+                let _ = id;
+            }
+            self.retain_asset(id);
+            let typed_id = self.typed_storages.get(&TypeId::of::<T>())?
+                .as_any().downcast_ref::<ManagedTypedStorage<T>>()?
+                .keys.get(&key).copied()?;
+            return Some(typed_id);
+        }
+
+        let size = asset.estimated_size();
+        let id = self.typed_storage_mut::<T>().inner.insert(asset)?;
+        self.typed_storage_mut::<T>().keys.insert(key, id);
+        let asset_id = id.into_asset_id();
+        self.ref_count.insert(asset_id, 0);
+        self.stats_mut::<T>().add(size);
+
+        for dependency in dependencies {
+            self.graph.add(asset_id, dependency);
+            self.retain_asset(dependency);
+        }
+
+        Some(id)
+    }
+
+    pub fn get_typed<T: TypedAsset>(&self, id: T::Id) -> Option<&T> {
+        self.typed_storages.get(&TypeId::of::<T>())?
+            .as_any().downcast_ref::<ManagedTypedStorage<T>>()?
+            .inner.get(id)
+    }
+
+    pub fn iter_typed<T: TypedAsset>(&self) -> impl Iterator<Item = (T::Id, &T)> + '_ {
+        self.typed_storages.get(&TypeId::of::<T>())
+            .and_then(|storage| storage.as_any().downcast_ref::<ManagedTypedStorage<T>>())
+            .into_iter()
+            .flat_map(|storage| storage.inner.iter())
+    }
+
+    pub fn remove_typed<T: TypedAsset>(&mut self, id: T::Id) {
+        self.release_asset(id.into_asset_id());
     }
 
     fn stats_mut<T: Asset>(&mut self) -> &mut ResourceStats {
@@ -304,11 +409,7 @@ impl AssetManager {
         if should_destroy {
             match id {
                 AssetId::Resource(resource_id) => self.remove_recursive(resource_id),
-                _ => {
-                    // Typed assets are not stored by AssetManager yet. Remove
-                    // their reference-count entry without pretending to destroy them.
-                    self.ref_count.remove(&id);
-                }
+                _ => self.remove_typed_recursive(id),
             }
         }
     }
@@ -317,6 +418,37 @@ impl AssetManager {
 impl AssetManager {
     pub fn remove(&mut self, id: ResourceId) {
         self.release(id);
+    }
+
+
+    fn remove_typed_recursive(&mut self, id: AssetId) {
+        let Some(type_id) = self.typed_storages.iter()
+            .find_map(|(type_id, storage)| storage.id_for_key(&TypedAssetIdLookup(id)).map(|_| *type_id))
+        else {
+            // The ID may refer to a typed dependency that is not managed here.
+            self.ref_count.remove(&id);
+            self.graph.remove_asset(id);
+            return;
+        };
+
+        let removed = self.typed_storages.get_mut(&type_id)
+            .and_then(|storage| storage.remove_by_asset_id(id));
+
+        let Some((size, dependencies)) = removed else {
+            self.ref_count.remove(&id);
+            self.graph.remove_asset(id);
+            return;
+        };
+
+        self.graph.remove_asset(id);
+        self.ref_count.remove(&id);
+        if let Some(stats) = self.stats.get_mut(&type_id) {
+            stats.remove(size);
+        }
+
+        for dependency in dependencies {
+            self.release_asset(dependency);
+        }
     }
 
     fn remove_from_storage(&mut self, id: ResourceId) {
