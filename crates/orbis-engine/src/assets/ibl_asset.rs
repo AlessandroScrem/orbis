@@ -2,7 +2,6 @@ use std::path::PathBuf;
 
 use crate::assets::asset_manager::{Asset, AssetId, IblAssetId, TextureAssetId, TypedAsset};
 
-#[derive(Default)]
 pub struct IblAsset {
     pub path: PathBuf,
     pub hrd_id: TextureAssetId,
