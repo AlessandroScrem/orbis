@@ -3,6 +3,23 @@ use std::{
     marker::PhantomData,
 };
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub struct MeshId(u32);
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub struct MaterialId(u32);
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub struct TextureId(u32);
+
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum AssetId {
+    Mesh(MeshId),
+    Material(MaterialId),
+    Texture(TextureId),
+}
+
 use crate::ResourceId;
 
 #[derive(Debug)]
@@ -44,4 +61,20 @@ impl<T> Hash for AssetHandle<T> {
     fn hash<H: Hasher>(&self, state: &mut H) {
         self.id.hash(state);
     }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    
+#[test]
+fn asset_ids_are_type_distinct() {
+    let mesh = AssetId::Mesh(MeshId(0));
+    let material = AssetId::Material(MaterialId(0));
+    let texture = AssetId::Texture(TextureId(0));
+
+    assert_ne!(mesh, material);
+    assert_ne!(material, texture);
+    assert_ne!(mesh, texture);
+}
 }

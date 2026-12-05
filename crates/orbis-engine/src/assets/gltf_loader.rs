@@ -98,7 +98,7 @@ fn load_gltf_internal<P: AsRef<Path>>(
                 primitive.index()
             );
 
-            let vertex_count = extract_vertices(&reader, &mut vertices)?;
+            let _vertex_count = extract_vertices(&reader, &mut vertices)?;
             extract_indices(&reader, &mut indices, base_vertex, vertices.len());
 
             let index_end = indices.len();
