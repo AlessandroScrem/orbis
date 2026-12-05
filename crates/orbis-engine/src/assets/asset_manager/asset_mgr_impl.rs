@@ -108,7 +108,7 @@ impl AssetManager {
         let id = self.typed_storage_mut::<T>().inner.insert(asset)?;
         self.typed_storage_mut::<T>().keys.insert(key, id);
         let asset_id = id.into_asset_id();
-        self.ref_count.insert(asset_id, 0);
+        self.ref_count.insert(asset_id, 1);
         self.stats.entry(TypeId::of::<T>()).or_default().add(size);
 
         for dependency in dependencies {
@@ -381,11 +381,17 @@ mod tests {
         }).unwrap();
         let mesh = manager.add_typed(Mesh { key: "mesh".into(), material }).unwrap();
 
-        assert_eq!(manager.ref_count.get(&AssetId::from(material)), Some(&1));
-        assert_eq!(manager.ref_count.get(&AssetId::from(texture)), Some(&2));
+        assert_eq!(manager.ref_count.get(&AssetId::from(material)), Some(&2));
+        assert_eq!(manager.ref_count.get(&AssetId::from(texture)), Some(&3));
 
-        manager.remove_typed::<Texture>(duplicate);
+        // Release temporary loader ownership; the mesh -> material -> texture
+        // dependency chain now owns the resources.
+        manager.release_typed::<Texture>(texture);
+        manager.release_typed::<Texture>(duplicate);
+        manager.release_typed::<Material>(material);
+        assert_eq!(manager.ref_count.get(&AssetId::from(material)), Some(&1));
         assert_eq!(manager.ref_count.get(&AssetId::from(texture)), Some(&1));
+
         manager.remove_typed::<Mesh>(mesh);
 
         assert!(manager.get_typed::<Mesh>(mesh).is_none());
@@ -430,6 +436,8 @@ mod tests {
             asset.texture = second;
             asset.size = 12;
         });
+        manager.release_typed::<Texture>(first);
+        manager.release_typed::<Texture>(second);
 
         assert_eq!(manager.graph.dependencies_of(material.into_asset_id()), vec![AssetId::from(second)]);
         assert!(!manager.ref_count.contains_key(&AssetId::from(first)));
@@ -447,6 +455,7 @@ mod tests {
         let mut manager = AssetManager::new();
         let texture = manager.add_typed(Texture { key: "hdr".into(), size: 16 }).unwrap();
         let ibl = manager.add_typed(Ibl { key: "environment".into(), texture }).unwrap();
+        manager.release_typed::<Texture>(texture);
 
         assert!(manager.get_typed::<Ibl>(ibl).is_some());
         assert_eq!(manager.ref_count.get(&AssetId::from(texture)), Some(&1));
