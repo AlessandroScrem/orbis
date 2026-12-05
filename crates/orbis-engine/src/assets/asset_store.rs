@@ -4,7 +4,6 @@ mod resource_stats;
 
 use std::collections::{HashMap, HashSet, VecDeque};
 
-use crate::assets::ibl_asset::IblAsset;
 use crate::assets::material_asset::MaterialAsset;
 use crate::assets::material_desc::MaterialDesc;
 use crate::assets::mesh_asset::MeshAsset;

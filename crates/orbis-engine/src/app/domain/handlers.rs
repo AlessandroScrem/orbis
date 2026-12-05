@@ -4,7 +4,6 @@ use crate::EntityRawU64;
 use crate::app::domain::events::*;
 use crate::app::*;
 use crate::assets::IblAsset;
-use crate::assets::MaterialAsset;
 use crate::ecs::components::light;
 use crate::ecs::components::*;
 use crate::engine::RuntimeEvent;

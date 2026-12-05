@@ -1,5 +1,5 @@
 // use super::*;
-use crate::assets::asset_manager::TextureId;
+use crate::assets::asset_store::TextureId;
 use crate::math::*;
 use crate::renderer::uniform::{Mat3Std140, MaterialUniform};
 use std::ops::{Index, IndexMut};
