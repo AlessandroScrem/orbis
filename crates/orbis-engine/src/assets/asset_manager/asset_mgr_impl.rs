@@ -113,6 +113,7 @@ pub struct AssetManager {
 
     key_index: KeyRegistry,
 
+    // Reference counts share the same discriminated ID space as the dependency graph.
     ref_count: HashMap<AssetId, u32>,
     resource_types: HashMap<ResourceId, TypeId>,
 
@@ -178,7 +179,7 @@ impl AssetManager {
         for dep in deps {
             self.graph.add(AssetId::from(id), AssetId::from(dep));
 
-            self.retain(dep);
+            self.retain_asset(AssetId::from(dep));
         }
 
         self.events.push_back(AssetEvent {
@@ -262,10 +263,10 @@ impl AssetManager {
                 .replace_dependencies(AssetId::from(id), &graph_dependencies);
 
             for dependency in &updated_dependencies {
-                self.retain(*dependency);
+                self.retain_asset(AssetId::from(*dependency));
             }
             for dependency in previous_dependencies {
-                self.release(dependency);
+                self.release_asset(AssetId::from(dependency));
             }
         }
 
