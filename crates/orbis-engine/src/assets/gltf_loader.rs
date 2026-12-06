@@ -527,10 +527,8 @@ fn create_texture(
     path: Option<std::path::PathBuf>,
     usage: TextureUsage,
     asset_store: &mut AssetStore,
-) -> Result<Option<TextureId>, ImportError> {
-    let Some(path) = path else {
-        return Ok(None);
-    };
+) -> Option<TextureId> {
+    let path = path?;
 
     let desc = TextureDesc::File {
         path,
@@ -540,10 +538,7 @@ fn create_texture(
     };
 
     let texture = TextureAsset { desc };
-    asset_store
-        .create_texture(texture)
-        .map(Some)
-        .ok_or(ImportError::AssetIdExhausted("texture"))
+    asset_store.create_texture(texture)
 }
 
 fn create_material<P: AsRef<Path>>(
@@ -593,7 +588,7 @@ fn create_material<P: AsRef<Path>>(
 
     if let Some(info) = pbr.base_color_texture() {
         let path = path_from_ginfo(&info, parent_path);
-        let texture_id = create_texture(path, TextureUsage::Albedo, asset_store)?;
+        let texture_id = create_texture(path, TextureUsage::Albedo, asset_store);
         owned_textures.extend(texture_id);
 
         material_desc.set_texture(
@@ -606,7 +601,7 @@ fn create_material<P: AsRef<Path>>(
 
     if let Some(normal_texture) = gltf_material.normal_texture() {
         let path = path_from_gtexture(normal_texture.texture(), parent_path);
-        let texture_id = create_texture(path, TextureUsage::Normal, asset_store)?;
+        let texture_id = create_texture(path, TextureUsage::Normal, asset_store);
         owned_textures.extend(texture_id);
 
         material_desc.normal_scale = normal_texture.scale();
@@ -621,7 +616,7 @@ fn create_material<P: AsRef<Path>>(
     }
     if let Some(info) = pbr.metallic_roughness_texture() {
         let path = path_from_ginfo(&info, parent_path);
-        let texture_id = create_texture(path, TextureUsage::MetallicRoughness, asset_store)?;
+        let texture_id = create_texture(path, TextureUsage::MetallicRoughness, asset_store);
         owned_textures.extend(texture_id);
         material_desc.set_texture(
             texture_id,
@@ -632,7 +627,7 @@ fn create_material<P: AsRef<Path>>(
     }
     if let Some(occlusion_texture) = gltf_material.occlusion_texture() {
         let path = path_from_gtexture(occlusion_texture.texture(), parent_path);
-        let texture_id = create_texture(path, TextureUsage::Occlusion, asset_store)?;
+        let texture_id = create_texture(path, TextureUsage::Occlusion, asset_store);
         owned_textures.extend(texture_id);
 
         material_desc.occlusion_strength = occlusion_texture.strength().clamp(0.0, 1.0);
@@ -647,7 +642,7 @@ fn create_material<P: AsRef<Path>>(
     }
     if let Some(info) = gltf_material.emissive_texture() {
         let path = path_from_ginfo(&info, parent_path);
-        let texture_id = create_texture(path, TextureUsage::Emissive, asset_store)?;
+        let texture_id = create_texture(path, TextureUsage::Emissive, asset_store);
         owned_textures.extend(texture_id);
         material_desc.set_texture(
             texture_id,
@@ -662,7 +657,7 @@ fn create_material<P: AsRef<Path>>(
 
         if let Some(transmission_texture_info) = transmission.transmission_texture() {
             let path = path_from_ginfo(&transmission_texture_info, parent_path);
-            let texture_id = create_texture(path, TextureUsage::Transmission, asset_store)?;
+            let texture_id = create_texture(path, TextureUsage::Transmission, asset_store);
             owned_textures.extend(texture_id);
             material_desc.set_texture(
                 texture_id,
@@ -682,7 +677,7 @@ fn create_material<P: AsRef<Path>>(
 
         if let Some(volume_texture_info) = volume.thickness_texture() {
             let path = path_from_ginfo(&volume_texture_info, parent_path);
-            let texture_id = create_texture(path, TextureUsage::Volume, asset_store)?;
+            let texture_id = create_texture(path, TextureUsage::Volume, asset_store);
             owned_textures.extend(texture_id);
             material_desc.set_texture(
                 texture_id,

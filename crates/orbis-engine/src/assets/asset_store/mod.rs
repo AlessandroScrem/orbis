@@ -126,7 +126,7 @@ impl AssetStore {
         let Some(asset) = self.ibls.get(id) else { return; };
         let size = asset.estimated_size();
         let dependencies = unique_dependencies(asset.dependencies());
-        self.register_asset(id.into(), dependencies, 1);
+        self.register_asset(id.into(), dependencies);
         self.stats.ibls.add(size);
     }
 
