@@ -39,6 +39,10 @@ impl TextureStore {
     pub(crate) fn iter(&self) -> impl Iterator<Item = (TextureId, &TextureAsset)> {
         self.textures.iter().map(|(id, asset)| (*id, asset))
     }
+
+    pub(super) fn into_assets(self) -> Vec<(TextureId, TextureAsset)> {
+        self.textures.into_iter().collect()
+    }
 }
 
 #[cfg(test)]

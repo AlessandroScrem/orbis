@@ -63,7 +63,7 @@ pub fn handle_scene_event(app: &mut App, event: SceneEvent, bus: &mut EventBus) 
             app.selected.clear();
             if app
                 .current_scene
-                .open_scene(&path, &mut app.asset_store, bus)
+                .open_scene(&path, bus)
                 .is_ok()
             {
                 add_recent_file(app, path);
@@ -155,7 +155,7 @@ pub fn handle_asset_event(app: &mut App, event: AssetEvent, bus: &mut EventBus) 
         // Import the file into AssetStore, then enqueue scene creation. The
         // loader does not create GPU resources or ECS entities itself.
         AssetEvent::LoadGltf(path) => {
-            if let Some(loaded) = crate::assets::gltf_loader::load_gltf(path, &mut app.asset_store) {
+            if let Some(loaded) = crate::assets::gltf_loader::load_gltf(path) {
                 info!("Loaded: {} Meshes", loaded.meshes.len());
                 bus.send_domain(DomainEvent::Scene(SceneEvent::AddComponent(
                     loaded,

@@ -208,6 +208,19 @@ impl MaterialDesc {
             .filter_map(|s| s.texture)
             .collect()
     }
+
+    pub(crate) fn remap_textures(
+        &mut self,
+        mut map: impl FnMut(TextureId) -> Option<TextureId>,
+    ) -> bool {
+        for slot in &mut self.texture_set.slot {
+            if let Some(id) = slot.texture {
+                let Some(mapped) = map(id) else { return false; };
+                slot.texture = Some(mapped);
+            }
+        }
+        true
+    }
 }
 
 impl From<MaterialTextureSlot> for crate::assets::texture_asset::TextureUsage {

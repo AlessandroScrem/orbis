@@ -10,7 +10,7 @@ use crate::math::*;
 use crate::prelude::*;
 use crate::{BoundingBox, ecs::components::TransformComponent};
 
-use crate::assets::AssetStore;
+use crate::assets::{LoadedMeshId, LoadedNode, LoadedScene, PreparedAssets};
 use crate::assets::{MaterialId, MeshId, TextureId};
 use crate::assets::material_asset::*;
 use crate::assets::material_desc;
@@ -18,32 +18,28 @@ use crate::assets::mesh_asset::*;
 use crate::assets::texture_asset::*;
 use crate::assets::vertexdata::MeshVertexData;
 
-pub struct GltfGroup {
-    pub meshes: Vec<MeshId>,
-    pub nodes: Vec<NodeData>,
-    pub name: String,
-}
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+struct GltfMaterialId(u32);
 
-impl GltfGroup {
-    /// Releases the references owned by this loaded group when it is discarded
-    /// without being spawned into a scene.
-    pub fn release(self, asset_store: &mut AssetStore) {
-        asset_store.release_many(self.meshes.into_iter().map(Into::into));
-    }
-}
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+struct GltfTextureId(u32);
 
-#[derive(Debug, Clone)]
-pub struct NodeData {
-    pub name: String,
-    pub local_transform: TransformComponent,
-    pub mesh: Option<usize>,  // index in meshes
-    pub children: Vec<usize>, // index in nodes
+struct PreparedGltfData {
+    meshes: Vec<(LoadedMeshId, MeshId)>,
+    nodes: Vec<LoadedNode>,
+    name: String,
 }
 
 // public wrapper manage error messages
-pub fn load_gltf<P: AsRef<Path>>(path: P, asset_store: &mut AssetStore) -> Option<GltfGroup> {
-    match load_gltf_internal(&path, asset_store) {
-        Ok(scene) => Some(scene),
+pub fn load_gltf<P: AsRef<Path>>(path: P) -> Option<LoadedScene> {
+    let mut assets = PreparedAssets::default();
+    match load_gltf_internal(&path, &mut assets) {
+        Ok(scene) => Some(LoadedScene {
+            assets,
+            meshes: scene.meshes,
+            nodes: scene.nodes,
+            name: scene.name,
+        }),
         Err(e) => {
             warn!("Failed to load glTF {}: {}", path.as_ref().display(), e);
             None
@@ -51,24 +47,12 @@ pub fn load_gltf<P: AsRef<Path>>(path: P, asset_store: &mut AssetStore) -> Optio
     }
 }
 
-// step for load gltf
-//     (LoadedScene)
-//          |
-//          Y
-//   create Materialid
-//          |
-//          Y
-//   crate Meshid
-//          |
-//          Y
-//   spawn_scene ECS
-// Imports CPU-side assets only. Textures and materials are created first; each
-// mesh then acquires references to its materials, and the returned group owns
-// one reference to every mesh until it is spawned or explicitly released.
+// Import CPU-side assets into an isolated PreparedAssets container. The
+// runtime AssetStore and GPU resources remain untouched during file parsing.
 fn load_gltf_internal<P: AsRef<Path>>(
     path: P,
-    asset_store: &mut AssetStore,
-) -> Result<GltfGroup, ImportError> {
+    asset_store: &mut PreparedAssets,
+) -> Result<PreparedGltfData, ImportError> {
     let timer = Instant::now();
     let (gltf, buffers, _) = gltf::import(path.as_ref())?;
 
@@ -78,13 +62,21 @@ fn load_gltf_internal<P: AsRef<Path>>(
         timer.elapsed()
     );
 
-    // Materials temporarily own their textures. Mesh creation below adds the
-    // material dependency references before the importer's temporary references
-    // are released.
-    let material_map = create_materials(&gltf, &path, asset_store)?;
+    // Resolve every source texture before creating materials. A glTF texture
+    // may produce separate prepared assets when used with different formats.
+    let texture_ids = create_textures(&gltf, &path, asset_store)?;
+    let material_map = match create_materials(&gltf, &texture_ids, &path, asset_store) {
+        Ok(materials) => materials,
+        Err(error) => {
+            asset_store.release_many(texture_ids.values().copied().map(Into::into));
+            return Err(error);
+        }
+    };
+    // Materials now own their texture dependencies.
+    asset_store.release_many(texture_ids.values().copied().map(Into::into));
     let mut meshes = Vec::new();
 
-    let result = (|| -> Result<Vec<NodeData>, ImportError> {
+    let result = (|| -> Result<Vec<LoadedNode>, ImportError> {
         for g_mesh in gltf.meshes() {
             let mut vertices = Vec::new();
             let mut indices = Vec::new();
@@ -121,7 +113,7 @@ fn load_gltf_internal<P: AsRef<Path>>(
                     generate_mikktspace_tangents(&mut vertices, &indices[index_start..index_end]);
                 }
 
-                let g_mat = primitive.material().index().unwrap_or_default();
+                let g_mat = GltfMaterialId(primitive.material().index().unwrap_or_default() as u32);
                 let material_id = *material_map.get(&g_mat).unwrap();
 
                 submeshes.push(SubMesh {
@@ -143,7 +135,7 @@ fn load_gltf_internal<P: AsRef<Path>>(
             let mesh_id = asset_store
                 .create_mesh(MeshAsset { desc, mesh_source })
                 .ok_or(ImportError::AssetIdExhausted("mesh"))?;
-            meshes.push(mesh_id);
+            meshes.push((LoadedMeshId(g_mesh.index() as u32), mesh_id));
         }
         Ok(load_nodes(
             path.as_ref()
@@ -161,15 +153,15 @@ fn load_gltf_internal<P: AsRef<Path>>(
     let nodes = match result {
         Ok(nodes) => nodes,
         Err(error) => {
-            asset_store.release_many(meshes.into_iter().map(Into::into));
+            asset_store.release_many(meshes.into_iter().map(|(_, mesh_id)| mesh_id.into()));
             return Err(error);
         }
     };
 
     let file_path = path.as_ref().to_string_lossy();
-    // The group now owns the mesh references. GPU resources are created later
+    // The loaded scene now owns the mesh references. GPU resources are created later
     // by sync_gpu_assets, after AssetStore emits creation events.
-    let scene = GltfGroup {
+    let scene = PreparedGltfData {
         meshes,
         nodes,
         name: file_path.to_string(),
@@ -210,8 +202,8 @@ fn normalized_path(path: &Path) -> std::path::PathBuf {
     components.into_iter().collect()
 }
 
-fn create_virtual_root_node(root_name: &str) -> NodeData {
-    NodeData {
+fn create_virtual_root_node(root_name: &str) -> LoadedNode {
+    LoadedNode {
         name: root_name.to_string(),
         local_transform: TransformComponent::default(),
         mesh: None,
@@ -219,7 +211,7 @@ fn create_virtual_root_node(root_name: &str) -> NodeData {
     }
 }
 
-fn load_nodes(root_name: &str, gltf: Document) -> Vec<NodeData> {
+fn load_nodes(root_name: &str, gltf: Document) -> Vec<LoadedNode> {
     let mut nodes = Vec::new();
 
     // Aggiunge il root virtuale del file glTF
@@ -239,10 +231,10 @@ fn load_nodes(root_name: &str, gltf: Document) -> Vec<NodeData> {
             has_parent[child.index()] = true;
         }
 
-        nodes.push(NodeData {
+        nodes.push(LoadedNode {
             name: node.name().unwrap_or("no-name").to_string(),
             local_transform: TransformComponent::from_gltf(&node),
-            mesh: node.mesh().map(|m| m.index()),
+            mesh: node.mesh().map(|m| LoadedMeshId(m.index() as u32)),
             children,
         });
     }
@@ -471,13 +463,6 @@ fn url_decoding(uri: &str) -> String {
     uri.replace("%20", " ")
 }
 
-fn path_from_ginfo(info: &gltf::texture::Info<'_>, base_dir: &Path) -> Option<std::path::PathBuf> {
-    match info.texture().source().source() {
-        gltf::image::Source::Uri { uri, .. } => Some(base_dir.join(url_decoding(uri))),
-        _ => None,
-    }
-}
-
 fn path_from_gtexture(
     texture: gltf::texture::Texture<'_>,
     base_dir: &Path,
@@ -545,7 +530,7 @@ fn parse_gltf_material_sheen(mat: &gltf::Material) -> Option<material_desc::Shee
 fn create_texture(
     path: Option<std::path::PathBuf>,
     usage: TextureUsage,
-    asset_store: &mut AssetStore,
+    asset_store: &mut PreparedAssets,
 ) -> Result<Option<TextureId>, ImportError> {
     let Some(path) = path else {
         return Ok(None);
@@ -558,37 +543,99 @@ fn create_texture(
         mipmaps: true,
     };
 
-    let texture = TextureAsset { desc };
     asset_store
-        .create_texture(texture)
+        .create_texture(TextureAsset { desc })
         .map(Some)
         .ok_or(ImportError::AssetIdExhausted("texture"))
 }
 
+fn collect_texture_usage(
+    usages: &mut std::collections::HashSet<(GltfTextureId, TextureUsage)>,
+    texture: gltf::Texture<'_>,
+    usage: TextureUsage,
+) {
+    usages.insert((GltfTextureId(texture.index() as u32), usage));
+}
+
+/// Loads each source texture/usage pair before any material is created.
+/// glTF texture indices are source identities; usage remains part of the key
+/// because one source image may need different GPU formats.
+fn create_textures<P: AsRef<Path>>(
+    gltf: &Document,
+    path: P,
+    asset_store: &mut PreparedAssets,
+) -> Result<HashMap<(GltfTextureId, TextureUsage), TextureId>, ImportError> {
+    let mut usages = std::collections::HashSet::new();
+    for material in gltf.materials() {
+        let pbr = material.pbr_metallic_roughness();
+        if let Some(info) = pbr.base_color_texture() {
+            collect_texture_usage(&mut usages, info.texture(), TextureUsage::Albedo);
+        }
+        if let Some(info) = material.normal_texture() {
+            collect_texture_usage(&mut usages, info.texture(), TextureUsage::Normal);
+        }
+        if let Some(info) = pbr.metallic_roughness_texture() {
+            collect_texture_usage(&mut usages, info.texture(), TextureUsage::MetallicRoughness);
+        }
+        if let Some(info) = material.occlusion_texture() {
+            collect_texture_usage(&mut usages, info.texture(), TextureUsage::Occlusion);
+        }
+        if let Some(info) = material.emissive_texture() {
+            collect_texture_usage(&mut usages, info.texture(), TextureUsage::Emissive);
+        }
+        if let Some(info) = material.transmission().and_then(|value| value.transmission_texture()) {
+            collect_texture_usage(&mut usages, info.texture(), TextureUsage::Transmission);
+        }
+        if let Some(info) = material.volume().and_then(|value| value.thickness_texture()) {
+            collect_texture_usage(&mut usages, info.texture(), TextureUsage::Volume);
+        }
+    }
+
+    let parent_path = path.as_ref().parent().unwrap_or_else(|| Path::new(""));
+    let mut usages: Vec<_> = usages.into_iter().collect();
+    usages.sort_unstable_by_key(|(texture_id, usage)| (texture_id.0, *usage as u8));
+
+    let mut texture_ids = HashMap::with_capacity(usages.len());
+    for (texture_id, usage) in usages {
+        let texture = gltf
+            .textures()
+            .find(|texture| texture.index() as u32 == texture_id.0)
+            .expect("texture index came from this glTF document");
+        let id = create_texture(path_from_gtexture(texture, parent_path), usage, asset_store)?;
+        if let Some(id) = id {
+            texture_ids.insert((texture_id, usage), id);
+        }
+    }
+
+    Ok(texture_ids)
+}
+
+fn prepared_texture_id(
+    texture: gltf::Texture<'_>,
+    usage: TextureUsage,
+    textures: &HashMap<(GltfTextureId, TextureUsage), TextureId>,
+) -> Option<TextureId> {
+    textures.get(&(GltfTextureId(texture.index() as u32), usage)).copied()
+}
+
 fn create_material<P: AsRef<Path>>(
     gltf_material: &gltf::Material,
-    asset_store: &mut AssetStore,
+    textures: &HashMap<(GltfTextureId, TextureUsage), TextureId>,
     path: P,
+    asset_store: &mut PreparedAssets,
 ) -> Result<MaterialId, ImportError> {
-    let mut owned_textures = Vec::new();
     use material_desc::MaterialTextureSlot::*;
     use material_desc::*;
 
-    let asset_result = (|| -> Result<MaterialAsset, ImportError> {
     let normalized_path = normalized_path(path.as_ref());
     let mat_id = gltf_material.index().unwrap_or_default();
     let key = format!("{}[{mat_id}]", normalized_path.display());
-
     let material_name = gltf_material.name().unwrap_or(&key);
-
-    let parent_path = path.as_ref().parent().unwrap_or_else(|| Path::new(""));
-
-    // gltf pbr material
     let pbr = gltf_material.pbr_metallic_roughness();
+    let mut desc = MaterialDesc::default();
 
-    let mut material_desc = MaterialDesc::default();
-
-    let alpha_mode = match gltf_material.alpha_mode() {
+    desc.set_name(material_name);
+    desc.alpha_mode = match gltf_material.alpha_mode() {
         gltf::material::AlphaMode::Blend => AlphaMode::Blend,
         gltf::material::AlphaMode::Mask => gltf_material
             .alpha_cutoff()
@@ -596,159 +643,83 @@ fn create_material<P: AsRef<Path>>(
             .unwrap_or(AlphaMode::mask_default()),
         gltf::material::AlphaMode::Opaque => AlphaMode::Opaque,
     };
-
-    material_desc.set_name(material_name);
-    material_desc.alpha_mode = alpha_mode;
-    material_desc.base_color_factor = pbr.base_color_factor().into();
-    material_desc.roughness_factor = pbr.roughness_factor();
-    material_desc.metallic_factor = pbr.metallic_factor();
-    material_desc.emissive_factor = Vec3::from(gltf_material.emissive_factor()).extend(0.0);
-    material_desc.ior = gltf_material.ior().unwrap_or(1.5);
-
-    gltf_material.extensions().into_iter().for_each(|k| {
-        println!("Material {} has extension {:#?}", material_name, k);
-    });
-
-    material_desc.sheen = parse_gltf_material_sheen(gltf_material);
+    desc.base_color_factor = pbr.base_color_factor().into();
+    desc.roughness_factor = pbr.roughness_factor();
+    desc.metallic_factor = pbr.metallic_factor();
+    desc.emissive_factor = Vec3::from(gltf_material.emissive_factor()).extend(0.0);
+    desc.ior = gltf_material.ior().unwrap_or(1.5);
+    desc.sheen = parse_gltf_material_sheen(gltf_material);
 
     if let Some(info) = pbr.base_color_texture() {
-        let path = path_from_ginfo(&info, parent_path);
-        let texture_id = create_texture(path, TextureUsage::Albedo, asset_store)?;
-        owned_textures.extend(texture_id);
-
-        material_desc.set_texture(
-            texture_id,
-            BaseColor,
-            info.tex_coord(),
-            texture_transform_from_ginfo(info),
-        );
+        let id = prepared_texture_id(info.texture(), TextureUsage::Albedo, textures);
+        desc.set_texture(id, BaseColor, info.tex_coord(), texture_transform_from_ginfo(info));
     }
-
-    if let Some(normal_texture) = gltf_material.normal_texture() {
-        let path = path_from_gtexture(normal_texture.texture(), parent_path);
-        let texture_id = create_texture(path, TextureUsage::Normal, asset_store)?;
-        owned_textures.extend(texture_id);
-
-        material_desc.normal_scale = normal_texture.scale();
-        material_desc.set_texture(
-            texture_id,
+    if let Some(info) = gltf_material.normal_texture() {
+        let id = prepared_texture_id(info.texture(), TextureUsage::Normal, textures);
+        desc.normal_scale = info.scale();
+        desc.set_texture(
+            id,
             Normal,
-            normal_texture.tex_coord(),
-            normal_texture
-                .extension_value("KHR_texture_transform")
-                .map(parse_transform),
+            info.tex_coord(),
+            info.extension_value("KHR_texture_transform").map(parse_transform),
         );
     }
     if let Some(info) = pbr.metallic_roughness_texture() {
-        let path = path_from_ginfo(&info, parent_path);
-        let texture_id = create_texture(path, TextureUsage::MetallicRoughness, asset_store)?;
-        owned_textures.extend(texture_id);
-        material_desc.set_texture(
-            texture_id,
-            MetallicRoughness,
-            info.tex_coord(),
-            texture_transform_from_ginfo(info),
-        );
+        let id = prepared_texture_id(info.texture(), TextureUsage::MetallicRoughness, textures);
+        desc.set_texture(id, MetallicRoughness, info.tex_coord(), texture_transform_from_ginfo(info));
     }
-    if let Some(occlusion_texture) = gltf_material.occlusion_texture() {
-        let path = path_from_gtexture(occlusion_texture.texture(), parent_path);
-        let texture_id = create_texture(path, TextureUsage::Occlusion, asset_store)?;
-        owned_textures.extend(texture_id);
-
-        material_desc.occlusion_strength = occlusion_texture.strength().clamp(0.0, 1.0);
-        material_desc.set_texture(
-            texture_id,
+    if let Some(info) = gltf_material.occlusion_texture() {
+        let id = prepared_texture_id(info.texture(), TextureUsage::Occlusion, textures);
+        desc.occlusion_strength = info.strength().clamp(0.0, 1.0);
+        desc.set_texture(
+            id,
             Occlusion,
-            occlusion_texture.tex_coord(),
-            occlusion_texture
-                .extension_value("KHR_texture_transform")
-                .map(parse_transform),
-        )
+            info.tex_coord(),
+            info.extension_value("KHR_texture_transform").map(parse_transform),
+        );
     }
     if let Some(info) = gltf_material.emissive_texture() {
-        let path = path_from_ginfo(&info, parent_path);
-        let texture_id = create_texture(path, TextureUsage::Emissive, asset_store)?;
-        owned_textures.extend(texture_id);
-        material_desc.set_texture(
-            texture_id,
-            Emissive,
-            info.tex_coord(),
-            texture_transform_from_ginfo(info),
-        );
+        let id = prepared_texture_id(info.texture(), TextureUsage::Emissive, textures);
+        desc.set_texture(id, Emissive, info.tex_coord(), texture_transform_from_ginfo(info));
     }
     if let Some(transmission) = gltf_material.transmission() {
-        let factor = transmission.transmission_factor();
-        material_desc.transmission = Some(material_desc::Transmission { factor });
-
-        if let Some(transmission_texture_info) = transmission.transmission_texture() {
-            let path = path_from_ginfo(&transmission_texture_info, parent_path);
-            let texture_id = create_texture(path, TextureUsage::Transmission, asset_store)?;
-            owned_textures.extend(texture_id);
-            material_desc.set_texture(
-                texture_id,
-                Transmission,
-                transmission_texture_info.tex_coord(),
-                texture_transform_from_ginfo(transmission_texture_info),
-            );
+        desc.transmission = Some(material_desc::Transmission { factor: transmission.transmission_factor() });
+        if let Some(info) = transmission.transmission_texture() {
+            let id = prepared_texture_id(info.texture(), TextureUsage::Transmission, textures);
+            desc.set_texture(id, material_desc::MaterialTextureSlot::Transmission, info.tex_coord(), texture_transform_from_ginfo(info));
         }
     }
-
     if let Some(volume) = gltf_material.volume() {
-        material_desc.volume = Some(material_desc::Volume {
+        desc.volume = Some(material_desc::Volume {
             thickness_factor: volume.thickness_factor(),
             attenuation_distance: volume.attenuation_distance(),
             attenuation_color: volume.attenuation_color(),
         });
-
-        if let Some(volume_texture_info) = volume.thickness_texture() {
-            let path = path_from_ginfo(&volume_texture_info, parent_path);
-            let texture_id = create_texture(path, TextureUsage::Volume, asset_store)?;
-            owned_textures.extend(texture_id);
-            material_desc.set_texture(
-                texture_id,
-                Volume,
-                volume_texture_info.tex_coord(),
-                texture_transform_from_ginfo(volume_texture_info),
-            );
+        if let Some(info) = volume.thickness_texture() {
+            let id = prepared_texture_id(info.texture(), TextureUsage::Volume, textures);
+            desc.set_texture(id, material_desc::MaterialTextureSlot::Volume, info.tex_coord(), texture_transform_from_ginfo(info));
         }
     }
 
-    debug!("Metarial created {:#?}", material_desc);
-    let asset = MaterialAsset {
-        desc: material_desc,
-        key,
-    };
-
-        Ok(asset)
-    })();
-
-    let asset = match asset_result {
-        Ok(asset) => asset,
-        Err(error) => {
-            asset_store.release_many(owned_textures.into_iter().map(Into::into));
-            return Err(error);
-        }
-    };
-
-    let material_id = asset_store.create_material(asset);
-    asset_store.release_many(owned_textures.into_iter().map(Into::into));
-    material_id.ok_or(ImportError::AssetIdExhausted("material"))
+    debug!("Material created {:#?}", desc);
+    asset_store
+        .create_material(MaterialAsset { desc, key })
+        .ok_or(ImportError::AssetIdExhausted("material"))
 }
 
 fn create_materials<P: AsRef<Path>>(
     gltf: &Document,
+    textures: &HashMap<(GltfTextureId, TextureUsage), TextureId>,
     path: P,
-    asset_store: &mut AssetStore,
-) -> Result<HashMap<usize, MaterialId>, ImportError> {
+    asset_store: &mut PreparedAssets,
+) -> Result<HashMap<GltfMaterialId, MaterialId>, ImportError> {
     let mut materials = HashMap::new();
     for material in gltf.materials() {
-        let mat_id = material.index().unwrap_or_default();
-        match create_material(&material, asset_store, &path) {
+        let mat_id = GltfMaterialId(material.index().unwrap_or_default() as u32);
+        match create_material(&material, textures, &path, asset_store) {
             Ok(asset_id) => { materials.insert(mat_id, asset_id); }
             Err(error) => {
-                for asset_id in materials.values() {
-                    asset_store.release((*asset_id).into());
-                }
+                asset_store.release_many(materials.values().copied().map(Into::into));
                 return Err(error);
             }
         }
@@ -759,6 +730,7 @@ fn create_materials<P: AsRef<Path>>(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::assets::PreparedAssets;
 
     #[test]
     fn normalized_path_removes_current_and_parent_components() {
@@ -775,9 +747,9 @@ mod tests {
     #[test]
     fn should_load_scene() {
         let path = "./assets/cube/cube.gltf";
-        let mut asset_store = AssetStore::default();
+        let mut prepared = PreparedAssets::default();
 
-        let e = load_gltf_internal(path, &mut asset_store);
+        let e = load_gltf_internal(path, &mut prepared);
 
         assert!(e.is_ok());
         assert_eq!(e.ok().iter().len(), 1);
