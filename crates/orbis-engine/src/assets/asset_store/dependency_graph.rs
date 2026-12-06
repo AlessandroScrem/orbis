@@ -92,6 +92,19 @@ mod tests {
     }
 
     #[test]
+    fn reverse_lookup_returns_asset_owners() {
+        let mesh = AssetId::Mesh(MeshId::new(1));
+        let material = AssetId::Material(MaterialId::new(1));
+        let texture = AssetId::Texture(TextureId::new(1));
+
+        let mut graph = DependencyGraph::default();
+        graph.add(mesh, material);
+        graph.add(material, texture);
+
+        assert_eq!(graph.dependents_of(texture), vec![material]);
+    }
+
+    #[test]
     fn graph_replaces_and_removes_typed_dependencies() {
         let mesh = AssetId::Mesh(MeshId::new(1));
         let first = AssetId::Material(MaterialId::new(1));

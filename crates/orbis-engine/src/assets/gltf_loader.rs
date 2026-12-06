@@ -175,6 +175,7 @@ fn load_gltf_internal<P: AsRef<Path>>(
 
     info!("loading gltf took: {:?}", timer.elapsed());
 
+    Ok(scene)
 }
 
 fn normalized_path(path: &Path) -> std::path::PathBuf {
@@ -725,6 +726,14 @@ fn create_materials<P: AsRef<Path>>(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn normalized_path_removes_current_and_parent_components() {
+        assert_eq!(
+            normalized_path(Path::new("assets/models/../robot.gltf")),
+            Path::new("assets/robot.gltf")
+        );
+    }
 
     #[test]
     fn should_load_scene() {

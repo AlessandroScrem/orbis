@@ -370,15 +370,24 @@ mod tests {
         assert!(store.textures.get(texture).is_none());
     }
     #[test]
-    fn releasing_an_unowned_asset_does_not_remove_it() {
+    fn duplicate_release_does_not_consume_a_dependency_reference() {
         let mut store = AssetStore::default();
-        let id = store.create_texture(texture("owned.png", TextureUsage::Albedo)).unwrap();
+        let texture = store.create_texture(texture("owned.png", TextureUsage::Albedo)).unwrap();
 
-        store.release(id.into());
-        assert!(store.textures.get(id).is_none());
-        // Releasing an already removed ID is harmless and cannot underflow.
-        store.release(id.into());
-        assert!(store.textures.get(id).is_none());
+        let mut desc = MaterialDesc::default();
+        desc.set_texture(Some(texture), MaterialTextureSlot::BaseColor, 0, None);
+        let material = store
+            .create_material(MaterialAsset { desc, key: "owner".into() })
+            .unwrap();
+
+        // The material owns one reference. Releasing the texture twice must
+        // consume only the importer's reference, not the material's reference.
+        store.release(texture.into());
+        store.release(texture.into());
+        assert!(store.textures.get(texture).is_some());
+
+        store.release(material.into());
+        assert!(store.textures.get(texture).is_none());
     }
 
     #[test]
