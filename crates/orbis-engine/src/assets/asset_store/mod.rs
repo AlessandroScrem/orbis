@@ -284,12 +284,12 @@ mod tests {
     fn concrete_stores_register_and_release_dependency_chains() {
         let mut store = AssetStore::default();
         let (texture, created) = store.textures.insert(texture("albedo.png", TextureUsage::Albedo)).unwrap();
-        store.register_texture(texture, created);
+        store.register_texture_asset(texture, created, true);
         let mut desc = MaterialDesc::default();
         desc.set_texture(Some(texture), MaterialTextureSlot::BaseColor, 0, None);
         let material = MaterialAsset { desc, key: "mat".into() };
         let (material, created) = store.materials.insert(material).unwrap();
-        store.register_material(material, created);
+        store.register_material_asset(material, created, true);
         let mesh = MeshAsset {
             desc: MeshDesc {
                 submeshes: vec![SubMesh { index_range: 0..3, material }],
@@ -298,7 +298,7 @@ mod tests {
             mesh_source: MeshSource::File { path: PathBuf::from("scene.gltf"), submesh_index: 0 },
         };
         let (mesh, created) = store.meshes.insert(mesh).unwrap();
-        store.register_mesh(mesh, created);
+        store.register_mesh_asset(mesh, created, true);
 
         store.release(texture.into());
         store.release(material.into());
@@ -318,10 +318,10 @@ mod tests {
     fn ibl_retains_its_hdr_texture() {
         let mut store = AssetStore::default();
         let (texture, created) = store.textures.insert(texture("env.hdr", TextureUsage::HDR16)).unwrap();
-        store.register_texture(texture, created);
+        store.register_texture_asset(texture, created, true);
         let ibl = IblAsset::new(texture, "env.hdr");
         let (ibl, created) = store.ibls.insert(ibl).unwrap();
-        store.register_ibl(ibl, created);
+        store.register_ibl_asset(ibl, created);
 
         store.release(texture.into());
         assert!(store.textures.get(texture).is_some());
@@ -333,16 +333,16 @@ mod tests {
         let mut store = AssetStore::default();
         let (first_texture, created) = store.textures
             .insert(texture("first.png", TextureUsage::Albedo)).unwrap();
-        store.register_texture(first_texture, created);
+        store.register_texture_asset(first_texture, created, true);
         let (second_texture, created) = store.textures
             .insert(texture("second.png", TextureUsage::Albedo)).unwrap();
-        store.register_texture(second_texture, created);
+        store.register_texture_asset(second_texture, created, true);
 
         let mut initial_desc = MaterialDesc::default();
         initial_desc.set_texture(Some(first_texture), MaterialTextureSlot::BaseColor, 0, None);
         let (material, created) = store.materials
             .insert(MaterialAsset { desc: initial_desc, key: "editable".into() }).unwrap();
-        store.register_material(material, created);
+        store.register_material_asset(material, created, true);
 
         let mut updated_desc = MaterialDesc::default();
         updated_desc.set_texture(Some(second_texture), MaterialTextureSlot::BaseColor, 0, None);
