@@ -232,7 +232,10 @@ pub fn spawn_scene(
         }
     }
 
-    // Release the importer's references after each scene entity acquired its own.
+    // Transfer the loaded group's references to the scene entities.
+    for mesh_id in &loaded.meshes {
+        asset_store.release((*mesh_id).into());
+    }
 
     for node_idx in mesh_node_indices.iter() {
         let node = &loaded.nodes[*node_idx];

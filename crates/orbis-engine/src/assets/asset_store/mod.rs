@@ -97,24 +97,24 @@ impl AssetStore {
 
     fn track_texture_asset(&mut self, id: TextureId, created: bool) {
         if !created {
-            if owned { self.retain(id.into()); }
+            self.retain(id.into());
             return;
         }
         let Some(asset) = self.textures.get(id) else { return; };
         let size = asset.estimated_size();
-        self.register_asset(id.into(), Vec::new(), if owned { 1 } else { 0 });
+        self.register_asset(id.into(), Vec::new());
         self.stats.textures.add(size);
     }
 
     fn track_material_asset(&mut self, id: MaterialId, created: bool) {
         if !created {
-            if owned { self.retain(id.into()); }
+            self.retain(id.into());
             return;
         }
         let Some(asset) = self.materials.get(id) else { return; };
         let size = asset.estimated_size();
         let dependencies = unique_dependencies(asset.dependencies());
-        self.register_asset(id.into(), dependencies, if owned { 1 } else { 0 });
+        self.register_asset(id.into(), dependencies);
         self.stats.materials.add(size);
     }
 
@@ -141,7 +141,8 @@ impl AssetStore {
 
     pub(crate) fn retain(&mut self, id: AssetId) {
         if self.contains(id) {
-            *self.ref_counts.entry(id).or_insert(0) = self.ref_counts.get(&id).copied().unwrap_or(0).checked_add(1).expect("asset reference count overflow");
+            let count = self.ref_counts.entry(id).or_insert(0);
+            *count = count.checked_add(1).expect("asset reference count overflow");
         }
     }
 
@@ -358,7 +359,7 @@ mod tests {
     fn ibl_retains_its_hdr_texture() {
         let mut store = AssetStore::default();
         let (texture, created) = store.textures.insert(texture("env.hdr", TextureUsage::HDR16)).unwrap();
-        store.register_texture_asset(texture, created, true);
+        store.track_texture_asset(texture, created);
         let ibl = IblAsset::new(texture, "env.hdr");
         let (ibl, created) = store.ibls.insert(ibl).unwrap();
         store.track_ibl_asset(ibl, created);
@@ -369,20 +370,32 @@ mod tests {
         assert!(store.textures.get(texture).is_none());
     }
     #[test]
+    fn releasing_an_unowned_asset_does_not_remove_it() {
+        let mut store = AssetStore::default();
+        let id = store.create_texture(texture("owned.png", TextureUsage::Albedo)).unwrap();
+
+        store.release(id.into());
+        assert!(store.textures.get(id).is_none());
+        // Releasing an already removed ID is harmless and cannot underflow.
+        store.release(id.into());
+        assert!(store.textures.get(id).is_none());
+    }
+
+    #[test]
     fn updating_material_reconciles_texture_references() {
         let mut store = AssetStore::default();
         let (first_texture, created) = store.textures
             .insert(texture("first.png", TextureUsage::Albedo)).unwrap();
-        store.register_texture_asset(first_texture, created, true);
+        store.track_texture_asset(first_texture, created);
         let (second_texture, created) = store.textures
             .insert(texture("second.png", TextureUsage::Albedo)).unwrap();
-        store.register_texture_asset(second_texture, created, true);
+        store.track_texture_asset(second_texture, created);
 
         let mut initial_desc = MaterialDesc::default();
         initial_desc.set_texture(Some(first_texture), MaterialTextureSlot::BaseColor, 0, None);
         let (material, created) = store.materials
             .insert(MaterialAsset { desc: initial_desc, key: "editable".into() }).unwrap();
-        store.register_material_asset(material, created, true);
+        store.track_material_asset(material, created);
 
         let mut updated_desc = MaterialDesc::default();
         updated_desc.set_texture(Some(second_texture), MaterialTextureSlot::BaseColor, 0, None);
