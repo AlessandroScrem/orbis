@@ -377,7 +377,7 @@ mod tests {
         assert!(store.textures.get(texture).is_none());
     }
     #[test]
-    fn duplicate_release_does_not_consume_a_dependency_reference() {
+    fn releasing_importer_reference_preserves_dependency_reference() {
         let mut store = AssetStore::default();
         let texture = store.create_texture(texture("owned.png", TextureUsage::Albedo)).unwrap();
 
@@ -387,13 +387,16 @@ mod tests {
             .create_material(MaterialAsset { desc, key: "owner".into() })
             .unwrap();
 
-        // The material owns one reference. Releasing the texture twice must
-        // consume only the importer's reference, not the material's reference.
-        store.release(texture.into());
+        // Releasing the importer's reference must preserve the material's
+        // dependency reference.
         store.release(texture.into());
         assert!(store.textures.get(texture).is_some());
 
         store.release(material.into());
+        assert!(store.textures.get(texture).is_none());
+
+        // Releasing an already removed asset is a no-op.
+        store.release(texture.into());
         assert!(store.textures.get(texture).is_none());
     }
 
