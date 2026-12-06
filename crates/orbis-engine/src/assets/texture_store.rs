@@ -10,7 +10,7 @@ use crate::assets::asset_store::{AssetIdAllocator, TextureId};
 pub(crate) struct TextureStore {
     ids: AssetIdAllocator<TextureId>,
     textures: HashMap<TextureId, TextureAsset>,
-    keys: HashMap<super::texture_asset::TextureDesc, TextureId>,
+    keys: HashMap<crate::assets::texture_asset::TextureDesc, TextureId>,
 }
 
 impl TextureStore {

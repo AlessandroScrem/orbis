@@ -10,7 +10,7 @@ use crate::assets::asset_store::{AssetIdAllocator, MeshId};
 pub(crate) struct MeshStore {
     ids: AssetIdAllocator<MeshId>,
     meshes: HashMap<MeshId, MeshAsset>,
-    keys: HashMap<super::mesh_asset::MeshSource, MeshId>,
+    keys: HashMap<crate::assets::mesh_asset::MeshSource, MeshId>,
 }
 
 impl MeshStore {
