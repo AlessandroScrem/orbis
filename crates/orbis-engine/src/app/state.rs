@@ -3,15 +3,14 @@ use std::collections::HashSet;
 use crate::Camera;
 use crate::Globals;
 use crate::app::Settings;
-use crate::assets::IblId;
-use crate::assets::asset_manager::AssetManager;
+use crate::assets::{AssetStore, IblId};
 use crate::scene::Scene;
 use legion::Entity;
 
 #[derive(Default)]
 pub struct App {
     pub current_scene: Scene,
-    pub asset_mgr: AssetManager,
+    pub asset_store: AssetStore,
     pub globals: Globals,
     pub camera: Camera,
     pub selected: HashSet<Entity>,

@@ -22,6 +22,10 @@ impl DependencyGraph {
         self.forward.get(&owner).cloned().unwrap_or_default()
     }
 
+    pub fn dependents_of(&self, dependency: AssetId) -> Vec<AssetId> {
+        self.reverse.get(&dependency).cloned().unwrap_or_default()
+    }
+
     pub fn replace_dependencies(&mut self, owner: AssetId, dependencies: &[AssetId]) {
         if let Some(previous) = self.forward.remove(&owner) {
             for dependency in previous {
@@ -69,8 +73,8 @@ impl DependencyGraph {
 
 #[cfg(test)]
 mod tests {
-    use super::*;
-    use crate::assets::asset_manager::{MaterialId, MeshId, TextureId};
+    use super::DependencyGraph;
+    use crate::assets::asset_store::{AssetId, MaterialId, MeshId, TextureId};
 
     #[test]
     fn graph_keeps_asset_id_kinds_distinct() {
@@ -85,6 +89,19 @@ mod tests {
         assert_eq!(graph.dependencies_of(mesh), vec![material]);
         assert_eq!(graph.dependencies_of(material), vec![texture]);
         assert!(graph.dependencies_of(texture).is_empty());
+    }
+
+    #[test]
+    fn reverse_lookup_returns_asset_owners() {
+        let mesh = AssetId::Mesh(MeshId::new(1));
+        let material = AssetId::Material(MaterialId::new(1));
+        let texture = AssetId::Texture(TextureId::new(1));
+
+        let mut graph = DependencyGraph::default();
+        graph.add(mesh, material);
+        graph.add(material, texture);
+
+        assert_eq!(graph.dependents_of(texture), vec![material]);
     }
 
     #[test]

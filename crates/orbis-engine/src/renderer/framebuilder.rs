@@ -4,9 +4,9 @@ use legion::Entity;
 
 use super::*;
 
-use crate::assets::asset_manager::AssetManager;
+use crate::assets::AssetStore;
 use crate::assets::{
-    LinesVertexData, MaterialAsset, MaterialId, MeshAsset, MeshId, VertexInstance,
+    LinesVertexData, MaterialId, MeshId, VertexInstance,
 };
 
 use crate::engine::gpu_sync::TextureLoadService;
@@ -100,7 +100,7 @@ pub struct FrameBuilder {
 impl FrameBuilder {
     pub fn prepare(
         objects: &RenderObjects,
-        assets: &AssetManager,
+        assets: &AssetStore,
         globals: &Globals,
         gpu_cache: &GpuCache,
         texture_loader: &TextureLoadService,
@@ -169,7 +169,7 @@ impl FrameBuilder {
 
     fn prepare_meshes(
         meshes: &[MeshRenderObject],
-        assets: &AssetManager,
+        assets: &AssetStore,
         gpu_cache: &GpuCache,
         texture_loader: &TextureLoadService,
         frame: &mut FrameBuilder,
@@ -184,12 +184,12 @@ impl FrameBuilder {
             if gpu_cache.mesh.get(&object.mesh).is_none() {
                 continue;
             }
-            let Some(mesh) = assets.get_typed::<MeshAsset>(object.mesh) else {
+            let Some(mesh) = assets.meshes.get(object.mesh) else {
                 continue;
             };
             let materials_ready = mesh.desc.submeshes.iter().all(|submesh| {
                 assets
-                    .get_typed::<MaterialAsset>(submesh.material)
+                    .materials.get(submesh.material)
                     .is_some_and(|material| {
                         gpu_cache.material.get(&submesh.material).is_some()
                             && texture_loader.is_material_ready(&material.desc)
@@ -200,7 +200,7 @@ impl FrameBuilder {
             }
 
             for submesh in &mesh.desc.submeshes {
-                let Some(material) = assets.get_typed::<MaterialAsset>(submesh.material) else {
+                let Some(material) = assets.materials.get(submesh.material) else {
                     continue;
                 };
 

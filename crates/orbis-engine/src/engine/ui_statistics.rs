@@ -1,5 +1,5 @@
-use crate::assets::asset_manager::{AssetManager, ResourceStats};
-use crate::assets::{IblAsset, MaterialAsset, MeshAsset, TextureAsset};
+use crate::assets::ResourceStats;
+use crate::assets::AssetStore;
 use crate::editor::{EditorResourceStatsData, EditorStatisticsData, ResourceStatsData};
 use crate::engine::editor::EditorService;
 use crate::gpu::{GpuCache, HasGpuStats, IblManager, ShadowManager};
@@ -24,7 +24,7 @@ impl UiStatistics {
         &mut self,
         editor_service: &mut EditorService,
         scene_renderer: &SceneRenderer,
-        asset_mgr: &AssetManager,
+        asset_store: &AssetStore,
         gpu_cache: &GpuCache,
         shadow_manager: &ShadowManager,
         ibl_manager: &IblManager,
@@ -48,10 +48,10 @@ impl UiStatistics {
         });
 
         editor_service.set_resource_stats(EditorResourceStatsData {
-            textures: asset_stats(asset_mgr.get_stats::<TextureAsset>()),
-            materials: asset_stats(asset_mgr.get_stats::<MaterialAsset>()),
-            meshes: asset_stats(asset_mgr.get_stats::<MeshAsset>()),
-            ibl: asset_stats(asset_mgr.get_stats::<IblAsset>()),
+            textures: asset_stats(asset_store.stats.textures.clone()),
+            materials: asset_stats(asset_store.stats.materials.clone()),
+            meshes: asset_stats(asset_store.stats.meshes.clone()),
+            ibl: asset_stats(asset_store.stats.ibls.clone()),
             gpu_textures: gpu_stats(gpu_cache.textures.get_stats()),
             gpu_materials: gpu_stats(gpu_cache.material.get_stats()),
             gpu_meshes: gpu_stats(gpu_cache.mesh.get_stats()),

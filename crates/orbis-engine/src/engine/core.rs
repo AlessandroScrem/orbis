@@ -94,7 +94,7 @@ impl<A: RuntimeApp + Default> Engine<A> {
 
     fn update_and_render_frame(app: &mut A, bus: &mut EventBus, runtime: &mut Runtime) {
         app.on_update(bus);
-        runtime.sync_gpu_assets(app.asset_mgr_mut(), bus);
+        runtime.sync_gpu_assets(app.asset_store_mut(), bus);
         runtime.update_ui(app, bus);
         runtime.render(app);
     }

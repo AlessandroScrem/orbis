@@ -4,7 +4,6 @@ use crate::EntityRawU64;
 use crate::app::domain::events::*;
 use crate::app::*;
 use crate::assets::IblAsset;
-use crate::assets::MaterialAsset;
 use crate::ecs::components::light;
 use crate::ecs::components::*;
 use crate::engine::RuntimeEvent;
@@ -43,7 +42,7 @@ pub fn handle_camera_event(app: &mut App, event: CameraEvent) {
 pub fn handle_scene_event(app: &mut App, event: SceneEvent, bus: &mut EventBus) {
     match event {
         SceneEvent::ClearScene => {
-            app.current_scene.clear_scene(&mut app.asset_mgr);
+            app.current_scene.clear_scene(&mut app.asset_store);
             app.selected.clear();
             app.editor_scene_revision = app.editor_scene_revision.wrapping_add(1);
         }
@@ -60,21 +59,24 @@ pub fn handle_scene_event(app: &mut App, event: SceneEvent, bus: &mut EventBus) 
             }
         }
         SceneEvent::Open(path) => {
-            app.current_scene.clear_scene(&mut app.asset_mgr);
+            app.current_scene.clear_scene(&mut app.asset_store);
             app.selected.clear();
             if app
                 .current_scene
-                .open_scene(&path, &mut app.asset_mgr, bus)
+                .open_scene(&path, &mut app.asset_store, bus)
                 .is_ok()
             {
                 add_recent_file(app, path);
             }
         }
+        // Loading produced CPU assets and a temporary GltfGroup. Spawning
+        // creates the ECS owners; GPU resources are synchronized separately
+        // from the AssetStore events on the render/runtime side.
         SceneEvent::AddComponent(loaded_scene, transform) => {
             scene::spawn_scene(
                 &mut app.current_scene.world,
-                &loaded_scene,
-                &mut app.asset_mgr,
+                loaded_scene,
+                &mut app.asset_store,
                 transform,
             );
             app.editor_scene_revision = app.editor_scene_revision.wrapping_add(1);
@@ -125,7 +127,7 @@ pub fn handle_entity_event(app: &mut App, event: EntityEvent) {
     let world = &mut app.current_scene.world;
     match event {
         EntityEvent::RemoveEntity(entity) => {
-            hierarchy::remove_entity(&mut app.asset_mgr, entity, world);
+            hierarchy::remove_entity(&mut app.asset_store, entity, world);
             app.selected.remove(&entity);
             app.editor_scene_revision = app.editor_scene_revision.wrapping_add(1);
         }
@@ -148,11 +150,12 @@ pub fn handle_entity_event(app: &mut App, event: EntityEvent) {
 pub fn handle_asset_event(app: &mut App, event: AssetEvent, bus: &mut EventBus) {
     match event {
         AssetEvent::UpdateMaterial(material_id, desc) => {
-            app.asset_mgr
-                .update_typed::<MaterialAsset>(material_id, |asset| asset.desc = desc);
+            app.asset_store.update_material(material_id, desc);
         }
+        // Import the file into AssetStore, then enqueue scene creation. The
+        // loader does not create GPU resources or ECS entities itself.
         AssetEvent::LoadGltf(path) => {
-            if let Some(loaded) = crate::assets::gltf_loader::load_gltf(path, &mut app.asset_mgr) {
+            if let Some(loaded) = crate::assets::gltf_loader::load_gltf(path, &mut app.asset_store) {
                 info!("Loaded: {} Meshes", loaded.meshes.len());
                 bus.send_domain(DomainEvent::Scene(SceneEvent::AddComponent(
                     loaded,
@@ -163,9 +166,11 @@ pub fn handle_asset_event(app: &mut App, event: AssetEvent, bus: &mut EventBus) 
         AssetEvent::AddIbl(path) => {
             use crate::assets::texture_asset::*;
             let texture_asset = create_texture(path.clone(), TextureUsage::HDR16);
-            let hdr_id = app.asset_mgr.add_typed::<TextureAsset>(texture_asset).expect("texture asset ID space exhausted");
-            app.asset_mgr.add_typed::<IblAsset>(IblAsset::new(hdr_id, path)).expect("IBL asset ID space exhausted");
-            app.asset_mgr.release_typed::<TextureAsset>(hdr_id);
+            let hdr_id = app.asset_store.create_texture(texture_asset)
+                .expect("texture asset ID space exhausted");
+            let _ibl_id = app.asset_store.create_ibl(IblAsset::new(hdr_id, path))
+                .expect("IBL asset ID space exhausted");
+            app.asset_store.release(hdr_id.into());
             app.editor_ibl_revision = app.editor_ibl_revision.wrapping_add(1);
         }
     }

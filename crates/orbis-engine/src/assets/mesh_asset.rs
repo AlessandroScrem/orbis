@@ -1,5 +1,5 @@
 use crate::assets::MeshVertexData;
-use crate::assets::asset_manager::{Asset, AssetId, TypedAsset, MaterialId, MeshId};
+use crate::assets::asset_store::{AssetId, MaterialId};
 
 use std::path::PathBuf;
 
@@ -42,22 +42,12 @@ pub struct MeshAsset {
     pub mesh_source: MeshSource,
 }
 
-impl Asset for MeshAsset {
-    type Key = MeshSource;
-
-    fn key(&self) -> &Self::Key {
-        &self.mesh_source
-    }
-
-    fn asset_dependencies(&self) -> Vec<AssetId> {
+impl MeshAsset {
+    pub(crate) fn dependencies(&self) -> Vec<AssetId> {
         self.desc.get_materials().into_iter().map(Into::into).collect()
     }
 
-    fn estimated_size(&self) -> usize {
+    pub(crate) fn estimated_size(&self) -> usize {
         self.desc.estimated_size()
     }
-}
-
-impl TypedAsset for MeshAsset {
-    type Id = MeshId;
 }

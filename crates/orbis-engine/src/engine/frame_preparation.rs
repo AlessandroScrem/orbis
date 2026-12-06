@@ -16,14 +16,14 @@ pub(crate) fn prepare_frame_data(
 ) -> FrameData {
     let AppRenderData {
         render_objects,
-        asset_mgr,
+        asset_store,
         camera,
         globals,
         selected,
     } = render_data;
     let frame = FrameBuilder::prepare(
         render_objects,
-        asset_mgr,
+        asset_store,
         globals,
         gpu_cache,
         texture_loader,

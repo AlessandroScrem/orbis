@@ -1,18 +1,18 @@
-use super::{App, Application, HasAssetMgr};
+use super::{App, Application, HasAssetStore};
 use crate::app::Settings;
 use crate::app::application::AppRenderData;
 use crate::app::domain::events::SelectionEvent::SelectIbl;
 use crate::app::domain::events::{AssetEvent, DomainEvent, SceneEvent};
 use crate::assets::TextureAsset;
-use crate::assets::asset_manager::AssetManager;
+use crate::assets::AssetStore;
 use crate::assets::ibl_asset::IblAsset;
 
 use crate::engine::core::EventBus;
 use crate::prelude::*;
 
-impl HasAssetMgr for App {
-    fn asset_mgr_mut(&mut self) -> &mut AssetManager {
-        &mut self.asset_mgr
+impl HasAssetStore for App {
+    fn asset_store_mut(&mut self) -> &mut AssetStore {
+        &mut self.asset_store
     }
 }
 impl Application for App {
@@ -23,11 +23,11 @@ impl Application for App {
         const HDRPATH: &str = crate::asset_path!("core/Cannon_Exterior.hdr");
         let hdr_texture_asset =
             TextureAsset::from_file(HDRPATH, crate::assets::texture_asset::TextureUsage::HDR16);
-        let hdr_id = self.asset_mgr.add_typed::<TextureAsset>(hdr_texture_asset).expect("texture asset ID space exhausted");
-        let ibl_id = self
-            .asset_mgr
-            .add_typed::<IblAsset>(IblAsset::new(hdr_id, HDRPATH)).expect("IBL asset ID space exhausted");
-        self.asset_mgr.release_typed::<TextureAsset>(hdr_id);
+        let hdr_id = self.asset_store.create_texture(hdr_texture_asset)
+            .expect("texture asset ID space exhausted");
+        let ibl_id = self.asset_store.create_ibl(IblAsset::new(hdr_id, HDRPATH))
+            .expect("IBL asset ID space exhausted");
+        self.asset_store.release(hdr_id.into());
         bus.send_domain(DomainEvent::Selection(SelectIbl(ibl_id)));
         debug!("App initialized in {} ms", timer.elapsed().as_millis());
     }
@@ -55,7 +55,7 @@ impl Application for App {
     fn render_data(&self) -> AppRenderData<'_> {
         AppRenderData {
             render_objects: &self.current_scene.render_objects,
-            asset_mgr: &self.asset_mgr,
+            asset_store: &self.asset_store,
             camera: &self.camera,
             globals: &self.globals,
             selected: if self.selected.len() == 1 {

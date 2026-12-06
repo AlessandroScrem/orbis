@@ -507,7 +507,7 @@ fn render_cubemap_with_resources<R: CubemapBuilderResources>(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::{assets::asset_manager::AssetManager, test_utils};
+    use crate::{assets::AssetStore, test_utils};
 
     const HDR_PATH: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/assets/core/newport_loft.hdr");
     const CUBEMAP_SIZE: u32 = 512;
@@ -537,13 +537,13 @@ mod tests {
     fn should_crate_cubetexture_rgba16f_from_equirectangular() {
         let (device, queue) = test_utils::get_device_and_queue();
         let mut texture_cache = GpuTextureCache::new(device, queue);
-        let mut asset_mgr = AssetManager::default();
-        let hdr_id = asset_mgr
+        let mut asset_store = AssetStore::default();
+        let hdr_id = asset_store
             .textures
             .from_file(HDR_PATH, TextureUsage::HDR16);
 
-        asset_mgr.textures.load_cpu_textures();
-        texture_cache.upload_textures(&mut asset_mgr.textures, device, queue);
+        asset_store.textures.load_cpu_textures();
+        texture_cache.upload_textures(&mut asset_store.textures, device, queue);
 
         let hdr = texture_cache.get_or_fallback_white(hdr_id /* device, queue */);
 
@@ -568,13 +568,13 @@ mod tests {
     fn should_create_prefilter_rgba16f_cubemap() {
         let (device, queue) = test_utils::get_device_and_queue();
         let mut texture_cache = GpuTextureCache::new(device, queue);
-        let mut asset_mgr = AssetManager::default();
-        let hdr_id = asset_mgr
+        let mut asset_store = AssetStore::default();
+        let hdr_id = asset_store
             .textures
             .from_file(HDR_PATH, crate::assets::TextureUsage::HDR16);
 
-        asset_mgr.textures.load_cpu_textures();
-        texture_cache.upload_textures(&mut asset_mgr.textures, device, queue);
+        asset_store.textures.load_cpu_textures();
+        texture_cache.upload_textures(&mut asset_store.textures, device, queue);
 
         let hdr = texture_cache.get_or_fallback_white(hdr_id /* device, queue */);
 
@@ -600,13 +600,13 @@ mod tests {
     fn should_crate_irradiance_cubetexture_rgba16f() {
         let (device, queue) = test_utils::get_device_and_queue();
         let mut texture_cache = GpuTextureCache::new(device, queue);
-        let mut asset_mgr = AssetManager::default();
-        let hdr_id = asset_mgr
+        let mut asset_store = AssetStore::default();
+        let hdr_id = asset_store
             .textures
             .from_file(HDR_PATH, TextureUsage::HDR16);
 
-        asset_mgr.textures.load_cpu_textures();
-        texture_cache.upload_textures(&mut asset_mgr.textures, device, queue);
+        asset_store.textures.load_cpu_textures();
+        texture_cache.upload_textures(&mut asset_store.textures, device, queue);
 
         let hdr = texture_cache.get_or_fallback_white(hdr_id /* device, queue */);
 
