@@ -178,6 +178,9 @@ fn collect_mesh_nodes(nodes: &[NodeData], index: usize, output: &mut Vec<usize>)
     }
 }
 
+/// Creates ECS entities from the imported node hierarchy and transfers mesh
+/// ownership from GltfGroup to those entities. Each MeshComponent keeps a
+/// MeshId; the matching GPU mesh is maintained separately by sync_gpu_assets.
 pub fn spawn_scene(
     world: &mut legion::World,
     loaded: GltfGroup,
@@ -218,6 +221,8 @@ pub fn spawn_scene(
         if let Some(mesh_idx) = node.mesh {
             let entity = node_to_entity[*node_idx].unwrap();
             let mesh_id = &loaded.meshes[mesh_idx];
+            // Acquire one reference for this entity before releasing the group's
+            // temporary references below. The entity now owns this MeshId.
             asset_store.retain((*mesh_id).into());
             if let Some(mut entry) = world.entry(entity) {
                 entry.add_component(MeshComponent { handle: *mesh_id });
@@ -232,7 +237,8 @@ pub fn spawn_scene(
         }
     }
 
-    // Transfer the loaded group's references to the scene entities.
+    // Each entity has acquired its own mesh reference. Release the importer's
+    // group references; meshes remain alive for as long as their entities do.
     asset_store.release_many(loaded.meshes.iter().copied().map(Into::into));
 
     for node_idx in mesh_node_indices.iter() {

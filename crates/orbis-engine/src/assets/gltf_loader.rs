@@ -62,6 +62,9 @@ pub fn load_gltf<P: AsRef<Path>>(path: P, asset_store: &mut AssetStore) -> Optio
 //          |
 //          Y
 //   spawn_scene ECS
+// Imports CPU-side assets only. Textures and materials are created first; each
+// mesh then acquires references to its materials, and the returned group owns
+// one reference to every mesh until it is spawned or explicitly released.
 fn load_gltf_internal<P: AsRef<Path>>(
     path: P,
     asset_store: &mut AssetStore,
@@ -75,6 +78,9 @@ fn load_gltf_internal<P: AsRef<Path>>(
         timer.elapsed()
     );
 
+    // Materials temporarily own their textures. Mesh creation below adds the
+    // material dependency references before the importer's temporary references
+    // are released.
     let material_map = create_materials(&gltf, &path, asset_store)?;
     let mut meshes = Vec::new();
 
@@ -148,8 +154,8 @@ fn load_gltf_internal<P: AsRef<Path>>(
         ))
     })();
 
-    // Materials are temporary importer-owned roots. Their mesh dependencies
-    // keep them alive after this point.
+    // Drop the importer's temporary material references. Materials referenced by
+    // meshes remain alive through the dependency graph; their textures do too.
     asset_store.release_many(material_map.values().copied().map(Into::into));
 
     let nodes = match result {
@@ -161,6 +167,8 @@ fn load_gltf_internal<P: AsRef<Path>>(
     };
 
     let file_path = path.as_ref().to_string_lossy();
+    // The group now owns the mesh references. GPU resources are created later
+    // by sync_gpu_assets, after AssetStore emits creation events.
     let scene = GltfGroup {
         meshes,
         nodes,

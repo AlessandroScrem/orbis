@@ -69,6 +69,9 @@ pub fn handle_scene_event(app: &mut App, event: SceneEvent, bus: &mut EventBus) 
                 add_recent_file(app, path);
             }
         }
+        // Loading produced CPU assets and a temporary GltfGroup. Spawning
+        // creates the ECS owners; GPU resources are synchronized separately
+        // from the AssetStore events on the render/runtime side.
         SceneEvent::AddComponent(loaded_scene, transform) => {
             scene::spawn_scene(
                 &mut app.current_scene.world,
@@ -149,6 +152,8 @@ pub fn handle_asset_event(app: &mut App, event: AssetEvent, bus: &mut EventBus) 
         AssetEvent::UpdateMaterial(material_id, desc) => {
             app.asset_store.update_material(material_id, desc);
         }
+        // Import the file into AssetStore, then enqueue scene creation. The
+        // loader does not create GPU resources or ECS entities itself.
         AssetEvent::LoadGltf(path) => {
             if let Some(loaded) = crate::assets::gltf_loader::load_gltf(path, &mut app.asset_store) {
                 info!("Loaded: {} Meshes", loaded.meshes.len());

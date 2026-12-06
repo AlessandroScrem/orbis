@@ -112,6 +112,10 @@ impl TextureLoadService {
 }
 
 #[allow(clippy::too_many_arguments)]
+/// Mirrors live CPU assets from AssetStore into the GPU caches.
+/// Creation/update/removal events drive GPU resource creation and destruction;
+/// texture decoding is asynchronous, while mesh and material GPU objects are
+/// built from their CPU descriptors once their corresponding events are handled.
 pub(crate) fn sync_gpu_assets(
     asset_store: &mut AssetStore,
     bus: &mut EventBus,
@@ -136,6 +140,8 @@ pub(crate) fn sync_gpu_assets(
     let mut mesh_removed = Vec::new();
     let mut ibl_removed = Vec::new();
 
+    // AssetStore owns CPU asset lifetime. This queue is the bridge that keeps
+    // GPU caches in sync without making the CPU stores depend on wgpu.
     for event in asset_store.drain_events() {
         match (event.id, event.kind) {
             (AssetId::Texture(id), AssetEventKind::Created | AssetEventKind::Updated) => texture_created_or_updated.push(id),
@@ -149,8 +155,9 @@ pub(crate) fn sync_gpu_assets(
         }
     }
 
-    // Decode changed textures asynchronously. GPU resources are replaced only
-    // after decoding completes; dependent materials are refreshed afterwards.
+    // Texture assets contain CPU-side descriptions/paths, not GPU objects.
+    // Decode them on a worker; upload the resulting pixels in poll below.
+    // Materials that use a changed texture are rebuilt when its GPU view changes.
     let jobs = texture_created_or_updated
         .into_iter()
         .filter_map(|id| asset_store.textures.get(id).map(|asset| (id, asset.desc.clone())))
@@ -254,6 +261,8 @@ pub(crate) fn sync_gpu_assets(
         material_cache.remove(material_id);
     }
 
+    // MeshComponent stores only MeshId. The renderer resolves that ID through
+    // this cache, so a live CPU mesh event creates (or refreshes) its GPU mesh.
     for mesh_id in mesh_created_or_updated {
         if let Some(mesh) = asset_store.meshes.get(mesh_id) {
             mesh_cache.insert(
