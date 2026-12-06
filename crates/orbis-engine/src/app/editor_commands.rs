@@ -167,6 +167,11 @@ impl App {
                 bus.send_domain(DomainEvent::Scene(SceneEvent::SaveAs(path)))
             }
             SceneCommand::Clear => bus.send_domain(DomainEvent::Scene(SceneEvent::ClearScene)),
+            SceneCommand::CreateDemoCube => {
+                bus.send_domain(DomainEvent::Scene(SceneEvent::CreateDemoCube(
+                    TransformComponent::default(),
+                )))
+            }
         }
     }
 

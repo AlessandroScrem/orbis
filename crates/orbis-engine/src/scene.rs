@@ -1,4 +1,4 @@
-use std::{fs, path::Path};
+use std::{fs, path::{Path, PathBuf}};
 
 use legion::*;
 use serde::{Deserialize, Serialize};
@@ -7,7 +7,11 @@ use crate::{
     Globals,
     app::domain::events::{DomainEvent, SceneEvent},
     assets::{
-        AssetStore, LoadedNode, LoadedScene, MeshId,
+        AssetStore, LoadedMaterial, LoadedMaterialId, LoadedMaterialTexture, LoadedMesh,
+        LoadedMeshId, LoadedNode, LoadedScene, LoadedSubMesh, LoadedTexture, LoadedTextureId,
+        MeshVertexData,
+        material_desc::{MaterialDesc, MaterialTextureSlot},
+        texture_asset::{SamplerDesc, TextureDesc, TextureUsage},
         gltf_loader::load_gltf,
     },
     ecs::components::*,
@@ -136,9 +140,10 @@ impl Scene {
 
         for scene in scene_file.scenes {
             let pathname = std::path::PathBuf::from(&scene.path);
-            let loaded = load_gltf(pathname);
             let root_transform = scene.transform.clone();
-            if let Some(loaded) = loaded {
+            if scene.path == "demo-cube" {
+                bus.send_domain(DomainEvent::Scene(SceneEvent::CreateDemoCube(root_transform)));
+            } else if let Some(loaded) = load_gltf(pathname) {
                 bus.send_domain(DomainEvent::Scene(SceneEvent::AddComponent(
                     loaded,
                     root_transform,
@@ -186,24 +191,25 @@ pub fn spawn_scene(
     asset_store: &mut AssetStore,
     root_transform: TransformComponent,
 ) {
-    let local_mesh_ids: Vec<MeshId> = loaded.meshes.iter().map(|(_, id)| *id).collect();
-    let mesh_indices: std::collections::HashMap<_, _> = loaded
-        .meshes
-        .iter()
-        .enumerate()
-        .map(|(index, (source_id, _))| (*source_id, index))
-        .collect();
-    let Some(registered_meshes) = asset_store.register(loaded.assets, &local_mesh_ids) else {
-        log::error!("Failed to register prepared scene assets: asset ID space exhausted or invalid references");
+    let LoadedScene { meshes, materials, textures, nodes, name } = loaded;
+    let Some(registered_meshes) = asset_store.register(meshes, materials, textures) else {
+        log::error!("Failed to register loaded scene assets: invalid local references or asset ID exhaustion");
         return;
     };
+    let mesh_ids: std::collections::HashMap<LoadedMeshId, _> =
+        registered_meshes.iter().copied().collect();
+    if nodes.iter().filter_map(|node| node.mesh).any(|id| !mesh_ids.contains_key(&id)) {
+        asset_store.release_many(registered_meshes.iter().map(|(_, id)| (*id).into()));
+        log::error!("Loaded scene contains a node with an unknown local mesh ID");
+        return;
+    }
 
     let mut mesh_node_indices = Vec::new();
-    collect_mesh_nodes(&loaded.nodes, 0, &mut mesh_node_indices);
-    let mut node_to_entity = vec![None; loaded.nodes.len()];
+    collect_mesh_nodes(&nodes, 0, &mut mesh_node_indices);
+    let mut node_to_entity = vec![None; nodes.len()];
 
     for node_idx in mesh_node_indices.iter() {
-        let node = &loaded.nodes[*node_idx];
+        let node = &nodes[*node_idx];
         let transform = if *node_idx == 0 {
             root_transform.clone()
         } else {
@@ -221,18 +227,17 @@ pub fn spawn_scene(
             && let Some(mut entry) = world.entry(entity)
         {
             entry.add_component(SceneComponent {
-                path: loaded.name.clone(),
+                path: name.clone(),
             });
         }
         node_to_entity[*node_idx] = Some(entity);
     }
 
     for node_idx in mesh_node_indices.iter() {
-        let node = &loaded.nodes[*node_idx];
+        let node = &nodes[*node_idx];
         if let Some(source_mesh_id) = node.mesh {
             let entity = node_to_entity[*node_idx].unwrap();
-            let mesh_idx = mesh_indices[&source_mesh_id];
-            let mesh_id = &registered_meshes[mesh_idx];
+            let mesh_id = mesh_ids.get(&source_mesh_id).expect("node references a loaded mesh");
             // Acquire one reference for this entity before releasing the group's
             // temporary references below. The entity now owns this MeshId.
             asset_store.retain((*mesh_id).into());
@@ -251,10 +256,10 @@ pub fn spawn_scene(
 
     // Each entity has acquired its own mesh reference. Release the loaded scene's
     // temporary references; meshes remain alive for as long as their entities do.
-    asset_store.release_many(registered_meshes.iter().copied().map(Into::into));
+    asset_store.release_many(registered_meshes.iter().map(|(_, mesh_id)| (*mesh_id).into()));
 
     for node_idx in mesh_node_indices.iter() {
-        let node = &loaded.nodes[*node_idx];
+        let node = &nodes[*node_idx];
         let Some(parent) = node_to_entity[*node_idx] else {
             continue;
         };
@@ -273,5 +278,210 @@ pub fn spawn_scene(
                 h.parent = Some(parent);
             }
         }
+    }
+}
+
+
+
+/// Builds the built-in textured cube scene payload. It contains only scene-local IDs;
+/// AssetStore assigns global IDs when the scene is spawned.
+pub(crate) fn demo_cube_scene() -> LoadedScene {
+    // Keep vertices independent per face: sharing cube corners would average
+    // the face normals and produce incorrect smooth shading.
+    let faces: [([[f32; 3]; 4], [f32; 3]); 6] = [
+        // -Z
+        ([
+            [-1.0, -1.0, -1.0],
+            [-1.0,  1.0, -1.0],
+            [ 1.0,  1.0, -1.0],
+            [ 1.0, -1.0, -1.0],
+        ], [0.0, 0.0, -1.0]),
+        // +Z
+        ([
+            [-1.0, -1.0,  1.0],
+            [ 1.0, -1.0,  1.0],
+            [ 1.0,  1.0,  1.0],
+            [-1.0,  1.0,  1.0],
+        ], [0.0, 0.0, 1.0]),
+        // -Y
+        ([
+            [-1.0, -1.0, -1.0],
+            [ 1.0, -1.0, -1.0],
+            [ 1.0, -1.0,  1.0],
+            [-1.0, -1.0,  1.0],
+        ], [0.0, -1.0, 0.0]),
+        // +Y
+        ([
+            [-1.0,  1.0, -1.0],
+            [-1.0,  1.0,  1.0],
+            [ 1.0,  1.0,  1.0],
+            [ 1.0,  1.0, -1.0],
+        ], [0.0, 1.0, 0.0]),
+        // -X
+        ([
+            [-1.0, -1.0, -1.0],
+            [-1.0, -1.0,  1.0],
+            [-1.0,  1.0,  1.0],
+            [-1.0,  1.0, -1.0],
+        ], [-1.0, 0.0, 0.0]),
+        // +X
+        ([
+            [ 1.0, -1.0, -1.0],
+            [ 1.0,  1.0, -1.0],
+            [ 1.0,  1.0,  1.0],
+            [ 1.0, -1.0,  1.0],
+        ], [1.0, 0.0, 0.0]),
+    ];
+    let face_uvs = [
+        [0.0, 0.0],
+        [1.0, 0.0],
+        [1.0, 1.0],
+        [0.0, 1.0],
+    ];
+    let mut vertices = Vec::with_capacity(24);
+    let mut indices = Vec::with_capacity(36);
+
+    for (face_index, (positions, normal)) in faces.into_iter().enumerate() {
+        let edge = [
+            positions[1][0] - positions[0][0],
+            positions[1][1] - positions[0][1],
+            positions[1][2] - positions[0][2],
+        ];
+        let edge_length = (edge[0] * edge[0] + edge[1] * edge[1] + edge[2] * edge[2]).sqrt();
+        let tangent = [
+            edge[0] / edge_length,
+            edge[1] / edge_length,
+            edge[2] / edge_length,
+            1.0,
+        ];
+        for (position, uv) in positions.into_iter().zip(face_uvs) {
+            vertices.push(MeshVertexData {
+                position,
+                normal,
+                tangent,
+                uv: [uv[0], uv[1], 0.0, 0.0],
+            });
+        }
+
+        let base = (face_index * 4) as u32;
+        indices.extend_from_slice(&[
+            base, base + 1, base + 2,
+            base, base + 2, base + 3,
+        ]);
+    }
+
+    let texture_id = LoadedTextureId(0);
+    let material_id = LoadedMaterialId(0);
+    let mesh_id = LoadedMeshId(0);
+
+    let mut material_desc = MaterialDesc::default();
+    material_desc.name = "Demo cube material".into();
+    material_desc.base_color_factor = crate::math::Vec4::new(1.0, 1.0, 1.0, 1.0);
+    material_desc.set_texture_metadata(MaterialTextureSlot::BaseColor, 0, None);
+
+    LoadedScene {
+        name: "demo-cube".into(),
+        textures: vec![LoadedTexture {
+            id: texture_id,
+            desc: TextureDesc::File {
+                path: PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+                    .join("assets/cube/Cube_BaseColor.png"),
+                usage: TextureUsage::Albedo,
+                sampler: SamplerDesc::default(),
+                mipmaps: true,
+            },
+        }],
+        materials: vec![LoadedMaterial {
+            id: material_id,
+            desc: material_desc,
+            key: "demo-cube-material".into(),
+            textures: vec![LoadedMaterialTexture {
+                slot: MaterialTextureSlot::BaseColor,
+                texture: texture_id,
+            }],
+        }],
+        meshes: vec![LoadedMesh {
+            id: mesh_id,
+            vertices,
+            indices,
+            submeshes: vec![LoadedSubMesh {
+                index_range: 0..36,
+                material: material_id,
+            }],
+            bounds: ([-1.0; 3], [1.0; 3]).into(),
+            source: PathBuf::from("demo-cube"),
+        }],
+        nodes: vec![LoadedNode {
+            name: "Demo Cube".into(),
+            local_transform: TransformComponent::default(),
+            mesh: Some(mesh_id),
+            children: Vec::new(),
+        }],
+    }
+}
+
+
+/// Adds the built-in demo cube to the current scene.
+pub(crate) fn spawn_demo_cube(
+    world: &mut legion::World,
+    asset_store: &mut AssetStore,
+    transform: TransformComponent,
+) {
+    spawn_scene(world, demo_cube_scene(), asset_store, transform);
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::{
+        ecs::components::{MeshComponent, SceneComponent, TagComponent},
+    };
+
+
+    #[test]
+    fn spawn_scene_registers_cube_mesh_material_texture_and_ecs_entity() {
+        let mut world = World::default();
+        let mut asset_store = AssetStore::default();
+
+        spawn_demo_cube(&mut world, &mut asset_store, TransformComponent::default());
+
+        let mut query = <(&MeshComponent, &TagComponent, &SceneComponent)>::query();
+        let entities: Vec<_> = query.iter(&world).collect();
+        assert_eq!(entities.len(), 1);
+
+        let (mesh_component, tag, scene) = entities[0];
+        assert_eq!(tag.name, "Demo Cube");
+        assert_eq!(scene.path, "demo-cube");
+
+        let mesh = asset_store.meshes.get(mesh_component.handle)
+            .expect("spawned entity mesh must be registered");
+        assert_eq!(mesh.desc.vertices.len(), 24);
+        assert_eq!(mesh.desc.indices.len(), 36);
+        for face in mesh.desc.vertices.chunks_exact(4) {
+            let normal = face[0].normal;
+            assert!(face.iter().all(|vertex| vertex.normal == normal));
+            assert_eq!(face[0].uv, [0.0, 0.0, 0.0, 0.0]);
+            assert_eq!(face[1].uv, [1.0, 0.0, 0.0, 0.0]);
+            assert_eq!(face[2].uv, [1.0, 1.0, 0.0, 0.0]);
+            assert_eq!(face[3].uv, [0.0, 1.0, 0.0, 0.0]);
+        }
+        assert_eq!(mesh.desc.submeshes.len(), 1);
+
+        let material_id = mesh.desc.submeshes[0].material;
+        let material = asset_store.materials.get(material_id)
+            .expect("cube material must be registered");
+        let texture_id = material.desc.texture(MaterialTextureSlot::BaseColor)
+            .expect("cube base-color texture must be attached");
+        let texture = asset_store.textures.get(texture_id)
+            .expect("cube texture must be registered");
+        assert!(matches!(
+            &texture.desc,
+            TextureDesc::File { path, usage: TextureUsage::Albedo, .. }
+                if path.ends_with("assets/cube/Cube_BaseColor.png")
+        ));
+
+        assert_eq!(asset_store.meshes.iter().count(), 1);
+        assert_eq!(asset_store.materials.iter().count(), 1);
+        assert_eq!(asset_store.textures.iter().count(), 1);
     }
 }

@@ -14,8 +14,14 @@ pub(crate) use self::texture_store::TextureStore;
 
 use std::collections::{HashMap, HashSet, VecDeque};
 
-use crate::assets::{material_desc::MaterialDesc, PreparedAssets};
-use crate::assets::{ibl_asset::IblAsset, material_asset::MaterialAsset, mesh_asset::MeshAsset, texture_asset::TextureAsset};
+use crate::assets::{
+    ibl_asset::IblAsset,
+    loaded_scene::{LoadedMaterial, LoadedMaterialId, LoadedMesh, LoadedMeshId, LoadedTexture, LoadedTextureId},
+    material_asset::MaterialAsset,
+    material_desc::MaterialDesc,
+    mesh_asset::{MeshAsset, MeshDesc, MeshSource, SubMesh},
+    texture_asset::TextureAsset,
+};
 
 use self::dependency_graph::DependencyGraph;
 pub(crate) use self::asset_id::{AssetId, AssetIdAllocator, IblId, MaterialId, MeshId, TextureId};
@@ -89,82 +95,87 @@ impl AssetStore {
         Some(id)
     }
 
-    /// Registers prepared CPU assets and returns global mesh IDs in the supplied order.
-    /// Prepared IDs are remapped only when the assets enter the runtime store.
+    /// Registers raw scene data and returns one owned global mesh reference per loaded mesh.
+    /// All references in the input are local to the loaded scene.
     pub(crate) fn register(
         &mut self,
-        prepared: PreparedAssets,
-        mesh_ids: &[MeshId],
-    ) -> Option<Vec<MeshId>> {
-        let prepared = prepared.into_store();
-        let mut texture_ids = HashMap::new();
+        meshes: Vec<LoadedMesh>,
+        materials: Vec<LoadedMaterial>,
+        textures: Vec<LoadedTexture>,
+    ) -> Option<Vec<(LoadedMeshId, MeshId)>> {
+        let texture_keys: HashSet<_> = textures.iter().map(|asset| asset.id).collect();
+        let material_keys: HashSet<_> = materials.iter().map(|asset| asset.id).collect();
+        let mesh_keys: HashSet<_> = meshes.iter().map(|asset| asset.id).collect();
+
+        // Validate the complete local dependency graph before mutating AssetStore.
+        if texture_keys.len() != textures.len()
+            || material_keys.len() != materials.len()
+            || mesh_keys.len() != meshes.len()
+            || materials.iter().flat_map(|m| &m.textures).any(|t| !texture_keys.contains(&t.texture))
+            || meshes.iter().flat_map(|m| &m.submeshes).any(|s| !material_keys.contains(&s.material))
+        {
+            return None;
+        }
+
+        let mut texture_ids = HashMap::<LoadedTextureId, TextureId>::new();
         let mut texture_roots = Vec::new();
-        for (local_id, asset) in prepared.textures.into_assets() {
-            let Some(id) = self.create_texture(asset) else {
+        for texture in textures {
+            let Some(id) = self.create_texture(TextureAsset { desc: texture.desc }) else {
                 self.release_many(texture_roots.into_iter().map(Into::into));
                 return None;
             };
-            texture_ids.insert(local_id, id);
+            texture_ids.insert(texture.id, id);
             texture_roots.push(id);
         }
 
-        let mut material_ids = HashMap::new();
+        let mut material_ids = HashMap::<LoadedMaterialId, MaterialId>::new();
         let mut material_roots = Vec::new();
-        for (local_id, mut asset) in prepared.materials.into_assets() {
-            if !asset.desc.remap_textures(|id| texture_ids.get(&id).copied()) {
-                self.release_many(material_roots.into_iter().map(Into::into));
-                self.release_many(texture_roots.into_iter().map(Into::into));
-                return None;
+        for material in materials {
+            let mut desc = material.desc;
+            for reference in material.textures {
+                let texture_id = texture_ids[&reference.texture];
+                desc.set_texture_id(texture_id, reference.slot);
             }
-            let Some(id) = self.create_material(asset) else {
+            let Some(id) = self.create_material(MaterialAsset { desc, key: material.key }) else {
                 self.release_many(material_roots.into_iter().map(Into::into));
                 self.release_many(texture_roots.into_iter().map(Into::into));
                 return None;
             };
-            material_ids.insert(local_id, id);
+            material_ids.insert(material.id, id);
             material_roots.push(id);
         }
 
-        let mut mesh_map = HashMap::new();
-        let mut mesh_roots = Vec::new();
-        for (local_id, mut asset) in prepared.meshes.into_assets() {
-            for submesh in &mut asset.desc.submeshes {
-                let Some(material_id) = material_ids.get(&submesh.material).copied() else {
-                    self.release_many(mesh_roots.into_iter().map(Into::into));
-                    self.release_many(material_roots.into_iter().map(Into::into));
-                    self.release_many(texture_roots.into_iter().map(Into::into));
-                    return None;
-                };
-                submesh.material = material_id;
-            }
-            let Some(id) = self.create_mesh(asset) else {
-                self.release_many(mesh_roots.into_iter().map(Into::into));
+        let mut registered_meshes: Vec<(LoadedMeshId, MeshId)> = Vec::with_capacity(meshes.len());
+        for mesh in meshes {
+            let submeshes = mesh.submeshes.into_iter().map(|submesh| SubMesh {
+                index_range: submesh.index_range,
+                material: material_ids[&submesh.material],
+            }).collect();
+
+            let Some(id) = self.create_mesh(MeshAsset {
+                desc: MeshDesc {
+                    vertices: mesh.vertices,
+                    indices: mesh.indices,
+                    submeshes,
+                    bounds: mesh.bounds,
+                },
+                mesh_source: MeshSource::File {
+                    path: mesh.source,
+                    submesh_index: mesh.id.0 as usize,
+                },
+            }) else {
+                self.release_many(registered_meshes.iter().map(|(_, id)| (*id).into()));
                 self.release_many(material_roots.into_iter().map(Into::into));
                 self.release_many(texture_roots.into_iter().map(Into::into));
                 return None;
             };
-            mesh_map.insert(local_id, id);
-            mesh_roots.push(id);
+            registered_meshes.push((mesh.id, id));
         }
 
-        let mut occurrences = HashSet::new();
-        let mut registered_meshes = Vec::with_capacity(mesh_ids.len());
-        for local_id in mesh_ids {
-            let Some(global_id) = mesh_map.get(local_id).copied() else {
-                self.release_many(mesh_roots.into_iter().map(Into::into));
-                self.release_many(material_roots.into_iter().map(Into::into));
-                self.release_many(texture_roots.into_iter().map(Into::into));
-                return None;
-            };
-            if !occurrences.insert(*local_id) {
-                self.retain(global_id.into());
-            }
-            registered_meshes.push(global_id);
-        }
-
-        // Mesh dependencies now own the materials, and material dependencies own the textures.
+        // Meshes own materials, and materials own textures. Drop temporary roots.
         self.release_many(material_roots.into_iter().map(Into::into));
         self.release_many(texture_roots.into_iter().map(Into::into));
+
         Some(registered_meshes)
     }
 
@@ -364,7 +375,6 @@ fn unique_dependencies(dependencies: Vec<AssetId>) -> Vec<AssetId> {
 
 #[cfg(test)]
 mod tests {
-    use crate::assets::PreparedAssets;
     use super::AssetStore;
     use crate::assets::ibl_asset::IblAsset;
     use crate::assets::material_asset::MaterialAsset;
@@ -385,70 +395,65 @@ mod tests {
     }
 
     #[test]
-    fn prepared_assets_are_registered_only_when_scene_spawns() {
-        let mut prepared = PreparedAssets::default();
-        let prepared_texture_id = prepared
-            .create_texture(texture("prepared.png", TextureUsage::Albedo))
-            .unwrap();
+    fn register_remaps_raw_scene_dependencies_to_global_ids() {
+        use crate::assets::loaded_scene::{
+            LoadedMaterial, LoadedMaterialId, LoadedMaterialTexture, LoadedMesh, LoadedMeshId,
+            LoadedSubMesh, LoadedTexture, LoadedTextureId,
+        };
+
+        let mut store = AssetStore::default();
+        let texture_id = LoadedTextureId(0);
+        let material_id = LoadedMaterialId(0);
+        let mesh_id = LoadedMeshId(0);
+
+        let texture = LoadedTexture {
+            id: texture_id,
+            desc: TextureDesc::File {
+                path: PathBuf::from("raw-albedo.png"),
+                usage: TextureUsage::Albedo,
+                sampler: SamplerDesc::default(),
+                mipmaps: true,
+            },
+        };
 
         let mut desc = MaterialDesc::default();
-        desc.set_texture(Some(prepared_texture_id), MaterialTextureSlot::BaseColor, 0, None);
-        let material = prepared
-            .create_material(MaterialAsset { desc, key: "prepared-material".into() })
-            .unwrap();
+        desc.set_texture_metadata(MaterialTextureSlot::BaseColor, 0, None);
+        let material = LoadedMaterial {
+            id: material_id,
+            desc,
+            key: "raw-material".into(),
+            textures: vec![LoadedMaterialTexture {
+                slot: MaterialTextureSlot::BaseColor,
+                texture: texture_id,
+            }],
+        };
 
-        let mesh = prepared.create_mesh(MeshAsset {
-            desc: MeshDesc {
-                submeshes: vec![SubMesh { index_range: 0..3, material }],
-                ..MeshDesc::default()
-            },
-            mesh_source: MeshSource::File {
-                path: PathBuf::from("prepared.gltf"),
-                submesh_index: 0,
-            },
-        }).unwrap();
+        let mesh = LoadedMesh {
+            id: mesh_id,
+            vertices: Vec::new(),
+            indices: Vec::new(),
+            submeshes: vec![LoadedSubMesh {
+                index_range: 0..3,
+                material: material_id,
+            }],
+            bounds: crate::BoundingBox::new_empty(),
+            source: PathBuf::from("raw-scene.gltf"),
+        };
 
-        let mut asset_store = AssetStore::default();
-        let existing_texture = asset_store
-            .create_texture(texture("existing.png", TextureUsage::Albedo))
-            .unwrap();
-        let existing_material = asset_store
-            .create_material(MaterialAsset {
-                desc: MaterialDesc::default(),
-                key: "existing-material".into(),
-            })
-            .unwrap();
-        let existing_mesh = asset_store.create_mesh(MeshAsset {
-            desc: MeshDesc::default(),
-            mesh_source: MeshSource::File {
-                path: PathBuf::from("existing.gltf"),
-                submesh_index: 0,
-            },
-        }).unwrap();
-
-        let registered_meshes = asset_store.register(prepared, &[mesh]).unwrap();
-        let registered_mesh = registered_meshes[0];
-        let registered_material = asset_store.meshes.get(registered_mesh).unwrap()
-            .desc.submeshes[0].material;
-        let registered_texture = asset_store.materials.get(registered_material).unwrap()
+        let registered = store.register(vec![mesh], vec![material], vec![texture]).unwrap();
+        let global_mesh = registered[0].1;
+        let global_material = store.meshes.get(global_mesh).unwrap().desc.submeshes[0].material;
+        let global_texture = store.materials.get(global_material).unwrap()
             .desc.texture(MaterialTextureSlot::BaseColor).unwrap();
 
-        assert!(asset_store.meshes.get(registered_mesh).is_some());
-        assert!(asset_store.materials.get(registered_material).is_some());
-        assert!(asset_store.textures.get(registered_texture).is_some());
+        assert!(store.meshes.get(global_mesh).is_some());
+        assert!(store.materials.get(global_material).is_some());
+        assert!(store.textures.get(global_texture).is_some());
 
-        // Local IDs start at zero too; the global IDs must be remapped.
-        assert_ne!(registered_mesh, mesh);
-        assert_ne!(registered_material, material);
-        assert_ne!(registered_texture, prepared_texture_id);
-
-        asset_store.release(registered_mesh.into());
-        assert!(asset_store.meshes.get(registered_mesh).is_none());
-        assert!(asset_store.materials.get(registered_material).is_none());
-        assert!(asset_store.textures.get(registered_texture).is_none());
-        assert!(asset_store.textures.get(existing_texture).is_some());
-        assert!(asset_store.materials.get(existing_material).is_some());
-        assert!(asset_store.meshes.get(existing_mesh).is_some());
+        store.release(global_mesh.into());
+        assert!(store.meshes.get(global_mesh).is_none());
+        assert!(store.materials.get(global_material).is_none());
+        assert!(store.textures.get(global_texture).is_none());
     }
 
     #[test]

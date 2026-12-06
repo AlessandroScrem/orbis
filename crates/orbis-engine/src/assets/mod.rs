@@ -1,5 +1,4 @@
 mod file;
-mod prepared_assets;
 mod image_decoder;
 mod loaded_scene;
 mod vertexdata;
@@ -14,8 +13,7 @@ pub(crate) mod texture_asset;
 pub(crate) mod texture_upload;
 
 pub(crate) use self::asset_store::AssetStore;
-pub(crate) use self::prepared_assets::PreparedAssets;
-pub(crate) use self::loaded_scene::{LoadedMeshId, LoadedNode, LoadedScene};
+pub(crate) use self::loaded_scene::{LoadedMaterial, LoadedMaterialId, LoadedMaterialTexture, LoadedMesh, LoadedMeshId, LoadedNode, LoadedScene, LoadedSubMesh, LoadedTexture, LoadedTextureId};
 pub(crate) use self::asset_store::{IblId, MaterialId, MeshId, ResourceStats, TextureId};
 pub(crate) use self::ibl_asset::IblAsset;
 pub(crate) use self::material_asset::MaterialAsset;

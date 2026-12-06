@@ -1,17 +1,64 @@
-use crate::assets::{MeshId, PreparedAssets};
-use crate::ecs::components::TransformComponent;
+use std::path::PathBuf;
 
-/// Format-independent CPU payload produced by an importer and consumed by scene spawning.
+use crate::{
+    BoundingBox,
+    assets::{
+        material_desc::{MaterialDesc, MaterialTextureSlot},
+        vertexdata::MeshVertexData,
+        texture_asset::TextureDesc,
+    },
+    ecs::components::TransformComponent,
+};
+
+/// Raw CPU data produced by an importer. All references are local to this scene.
+#[derive(Default)]
 pub(crate) struct LoadedScene {
-    pub(crate) assets: PreparedAssets,
-    pub(crate) meshes: Vec<(LoadedMeshId, MeshId)>,
+    pub(crate) meshes: Vec<LoadedMesh>,
+    pub(crate) materials: Vec<LoadedMaterial>,
+    pub(crate) textures: Vec<LoadedTexture>,
     pub(crate) nodes: Vec<LoadedNode>,
     pub(crate) name: String,
 }
 
-/// Identifies a mesh inside one loaded scene, before global AssetStore registration.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub(crate) struct LoadedMeshId(pub(crate) u32);
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub(crate) struct LoadedMaterialId(pub(crate) u32);
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub(crate) struct LoadedTextureId(pub(crate) u32);
+
+pub(crate) struct LoadedMesh {
+    pub(crate) id: LoadedMeshId,
+    pub(crate) vertices: Vec<MeshVertexData>,
+    pub(crate) indices: Vec<u32>,
+    pub(crate) submeshes: Vec<LoadedSubMesh>,
+    pub(crate) bounds: BoundingBox,
+    pub(crate) source: PathBuf,
+}
+
+pub(crate) struct LoadedSubMesh {
+    pub(crate) index_range: std::ops::Range<u32>,
+    pub(crate) material: LoadedMaterialId,
+}
+
+pub(crate) struct LoadedMaterial {
+    pub(crate) id: LoadedMaterialId,
+    pub(crate) desc: MaterialDesc,
+    pub(crate) key: String,
+    pub(crate) textures: Vec<LoadedMaterialTexture>,
+}
+
+pub(crate) struct LoadedMaterialTexture {
+    pub(crate) slot: MaterialTextureSlot,
+    pub(crate) texture: LoadedTextureId,
+}
+
+pub(crate) struct LoadedTexture {
+    pub(crate) id: LoadedTextureId,
+    pub(crate) desc: TextureDesc,
+}
 
 /// Format-independent node in the imported scene hierarchy.
 #[derive(Debug, Clone)]

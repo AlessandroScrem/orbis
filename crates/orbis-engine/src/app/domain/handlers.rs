@@ -83,6 +83,15 @@ pub fn handle_scene_event(app: &mut App, event: SceneEvent, bus: &mut EventBus) 
             bus.send_domain(DomainEvent::Camera(CameraEvent::RecenterCamera));
         }
 
+        SceneEvent::CreateDemoCube(transform) => {
+            scene::spawn_demo_cube(
+                &mut app.current_scene.world,
+                &mut app.asset_store,
+                transform,
+            );
+            app.editor_scene_revision = app.editor_scene_revision.wrapping_add(1);
+            bus.send_domain(DomainEvent::Camera(CameraEvent::RecenterCamera));
+        }
         SceneEvent::AddLightComponent(light_component, tag, transform) => {
             light::add(
                 &mut app.current_scene.world,
@@ -152,8 +161,8 @@ pub fn handle_asset_event(app: &mut App, event: AssetEvent, bus: &mut EventBus) 
         AssetEvent::UpdateMaterial(material_id, desc) => {
             app.asset_store.update_material(material_id, desc);
         }
-        // Import the file into AssetStore, then enqueue scene creation. The
-        // loader does not create GPU resources or ECS entities itself.
+        // Decode the file into raw CPU vectors, then enqueue scene creation.
+        // AssetStore registration and GPU synchronization happen in later stages.
         AssetEvent::LoadGltf(path) => {
             if let Some(loaded) = crate::assets::gltf_loader::load_gltf(path) {
                 info!("Loaded: {} Meshes", loaded.meshes.len());
