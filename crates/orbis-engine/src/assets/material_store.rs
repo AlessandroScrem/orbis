@@ -11,7 +11,7 @@ pub(crate) struct MaterialStore {
 }
 
 impl MaterialStore {
-    fn insert(&mut self, asset: MaterialAsset) -> Option<(MaterialId, bool)> {
+    pub(super) fn insert(&mut self, asset: MaterialAsset) -> Option<(MaterialId, bool)> {
         if let Some(id) = self.keys.get(&asset.key).copied() {
             return Some((id, false));
         }
@@ -25,11 +25,11 @@ impl MaterialStore {
         self.materials.get(&id)
     }
 
-    fn get_mut(&mut self, id: MaterialId) -> Option<&mut MaterialAsset> {
+    pub(super) fn get_mut(&mut self, id: MaterialId) -> Option<&mut MaterialAsset> {
         self.materials.get_mut(&id)
     }
 
-    fn remove(&mut self, id: MaterialId) -> Option<MaterialAsset> {
+    pub(super) fn remove(&mut self, id: MaterialId) -> Option<MaterialAsset> {
         let asset = self.materials.remove(&id)?;
         self.keys.remove(&asset.key);
         Some(asset)

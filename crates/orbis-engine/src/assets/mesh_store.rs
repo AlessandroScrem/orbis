@@ -14,7 +14,7 @@ pub(crate) struct MeshStore {
 }
 
 impl MeshStore {
-    fn insert(&mut self, asset: MeshAsset) -> Option<(MeshId, bool)> {
+    pub(super) fn insert(&mut self, asset: MeshAsset) -> Option<(MeshId, bool)> {
         let key = asset.mesh_source.clone();
         if let Some(id) = self.keys.get(&key).copied() {
             return Some((id, false));
@@ -30,7 +30,7 @@ impl MeshStore {
         self.meshes.get(&id)
     }
 
-    fn remove(&mut self, id: MeshId) -> Option<MeshAsset> {
+    pub(super) fn remove(&mut self, id: MeshId) -> Option<MeshAsset> {
         let asset = self.meshes.remove(&id)?;
         self.keys.remove(&asset.mesh_source);
         Some(asset)
