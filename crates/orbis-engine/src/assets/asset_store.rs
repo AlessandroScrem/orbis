@@ -20,7 +20,6 @@ use std::collections::{HashMap, HashSet, VecDeque};
 
 use crate::assets::material_desc::MaterialDesc;
 use crate::assets::{ibl_asset::IblAsset, material_asset::MaterialAsset, mesh_asset::MeshAsset, texture_asset::TextureAsset};
-use self::{ibl_store::IblStore, material_store::MaterialStore, mesh_store::MeshStore, texture_store::TextureStore};
 
 use self::dependency_graph::DependencyGraph;
 pub(crate) use self::asset_id::{AssetId, AssetIdAllocator, IblId, MaterialId, MeshId, TextureId};
