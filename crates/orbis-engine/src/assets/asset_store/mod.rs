@@ -65,18 +65,24 @@ impl AssetStore {
         Some(id)
     }
 
+    /// Creates a texture and returns one owned reference.
+    /// Reusing an existing texture acquires another reference for the caller.
     pub(crate) fn create_texture(&mut self, asset: TextureAsset) -> Option<TextureId> {
         let (id, created) = self.textures.insert(asset)?;
         self.track_texture_asset(id, created);
         Some(id)
     }
 
+    /// Creates a material and returns one owned reference.
+    /// Reusing an existing material acquires another reference for the caller.
     pub(crate) fn create_material(&mut self, asset: MaterialAsset) -> Option<MaterialId> {
         let (id, created) = self.materials.insert(asset)?;
         self.track_material_asset(id, created);
         Some(id)
     }
 
+    /// Creates an IBL and returns one owned reference.
+    /// Reusing an existing IBL acquires another reference for the caller.
     pub(crate) fn create_ibl(&mut self, asset: IblAsset) -> Option<IblId> {
         let (id, created) = self.ibls.insert(asset)?;
         self.track_ibl_asset(id, created);
@@ -139,6 +145,8 @@ impl AssetStore {
         self.events.push_back(AssetEvent { id, kind: AssetEventKind::Created });
     }
 
+    /// Acquires one additional owned reference to an existing asset.
+    /// The caller must later balance this with one `release`.
     pub(crate) fn retain(&mut self, id: AssetId) {
         if self.contains(id) {
             let count = self.ref_counts.entry(id).or_insert(0);
@@ -146,13 +154,17 @@ impl AssetStore {
         }
     }
 
-    /// Releases a batch of owned references through the central dependency manager.
+    /// Releases one owned reference for each ID in the batch.
+    /// Assets with no remaining references are removed with their dependencies.
     pub(crate) fn release_many(&mut self, ids: impl IntoIterator<Item = AssetId>) {
         for id in ids {
             self.release(id);
         }
     }
 
+    /// Relinquishes one owned reference. When the count reaches zero, the asset
+    /// is removed and its dependency references are released recursively.
+    /// This ID-based API cannot identify which owner is releasing a reference.
     pub(crate) fn release(&mut self, id: AssetId) {
         let should_destroy = match self.ref_counts.get_mut(&id) {
             Some(count) if *count > 0 => {
@@ -167,6 +179,8 @@ impl AssetStore {
         }
     }
 
+    /// Replaces a material's descriptor, then reconciles its size and texture
+    /// dependency references with those required by the new descriptor.
     pub(crate) fn update_material(&mut self, id: MaterialId, desc: MaterialDesc) {
         let Some((previous_size, previous_dependencies)) = self.materials.get(id).map(|asset| {
             (asset.estimated_size(), unique_dependencies(asset.dependencies()))
@@ -200,6 +214,7 @@ impl AssetStore {
         self.events.push_back(AssetEvent { id: id.into(), kind: AssetEventKind::Updated });
     }
 
+    /// Returns the materials that directly depend on the given texture.
     pub(crate) fn materials_using_texture(&self, id: TextureId) -> Vec<MaterialId> {
         self.graph
             .dependents_of(id.into())
@@ -211,6 +226,7 @@ impl AssetStore {
             .collect()
     }
 
+    /// Returns all pending asset events and clears the internal event queue.
     pub(crate) fn drain_events(&mut self) -> Vec<AssetEvent> {
         self.events.drain(..).collect()
     }
