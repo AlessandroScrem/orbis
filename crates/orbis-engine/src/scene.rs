@@ -180,7 +180,7 @@ fn collect_mesh_nodes(nodes: &[NodeData], index: usize, output: &mut Vec<usize>)
 
 pub fn spawn_scene(
     world: &mut legion::World,
-    loaded: &GltfGroup,
+    loaded: GltfGroup,
     asset_store: &mut AssetStore,
     root_transform: TransformComponent,
 ) {
@@ -232,10 +232,7 @@ pub fn spawn_scene(
         }
     }
 
-    // Transfer the loader's temporary references to the scene entities.
-    for mesh_id in &loaded.meshes {
-        asset_store.release((*mesh_id).into());
-    }
+    // Release the importer's references after each scene entity acquired its own.
 
     for node_idx in mesh_node_indices.iter() {
         let node = &loaded.nodes[*node_idx];

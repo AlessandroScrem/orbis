@@ -22,6 +22,10 @@ impl DependencyGraph {
         self.forward.get(&owner).cloned().unwrap_or_default()
     }
 
+    pub fn dependents_of(&self, dependency: AssetId) -> Vec<AssetId> {
+        self.reverse.get(&dependency).cloned().unwrap_or_default()
+    }
+
     pub fn replace_dependencies(&mut self, owner: AssetId, dependencies: &[AssetId]) {
         if let Some(previous) = self.forward.remove(&owner) {
             for dependency in previous {

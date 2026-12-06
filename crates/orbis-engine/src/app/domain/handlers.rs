@@ -72,7 +72,7 @@ pub fn handle_scene_event(app: &mut App, event: SceneEvent, bus: &mut EventBus) 
         SceneEvent::AddComponent(loaded_scene, transform) => {
             scene::spawn_scene(
                 &mut app.current_scene.world,
-                &loaded_scene,
+                loaded_scene,
                 &mut app.asset_store,
                 transform,
             );

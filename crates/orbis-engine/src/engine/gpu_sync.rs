@@ -195,12 +195,7 @@ pub(crate) fn sync_gpu_assets(
         }
         changed_textures.insert(id);
 
-        let dependent_materials = asset_store
-            .materials
-            .iter()
-            .filter(|(_, material)| material.desc.get_textures().contains(&id))
-            .map(|(material_id, _)| material_id)
-            .collect::<Vec<_>>();
+        let dependent_materials = asset_store.materials_using_texture(id);
         for material_id in dependent_materials {
             if let Some(material) = asset_store.materials.get(material_id) {
                 let layout = gpu_manager.get_bindgroup_layout(BindgroupLayoutKind::Material);
@@ -293,11 +288,7 @@ fn rebuild_materials_using_texture(
     gpu_manager: &GpuManager,
     texture_id: TextureId,
 ) {
-    let dependent_materials = asset_store
-        .materials.iter()
-        .filter(|(_, material)| material.desc.get_textures().contains(&texture_id))
-        .map(|(material_id, _)| material_id)
-        .collect::<Vec<_>>();
+    let dependent_materials = asset_store.materials_using_texture(texture_id);
 
     let layout = gpu_manager.get_bindgroup_layout(BindgroupLayoutKind::Material);
     for material_id in dependent_materials {
