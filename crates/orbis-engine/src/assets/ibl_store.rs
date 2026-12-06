@@ -12,7 +12,7 @@ pub(crate) struct IblStore {
 }
 
 impl IblStore {
-    pub(crate) fn insert(&mut self, asset: IblAsset) -> Option<(IblId, bool)> {
+    fn insert(&mut self, asset: IblAsset) -> Option<(IblId, bool)> {
         if let Some(id) = self.keys.get(&asset.path).copied() {
             return Some((id, false));
         }
@@ -26,7 +26,7 @@ impl IblStore {
         self.ibls.get(&id)
     }
 
-    pub(super) fn remove(&mut self, id: IblId) -> Option<IblAsset> {
+    fn remove(&mut self, id: IblId) -> Option<IblAsset> {
         let asset = self.ibls.remove(&id)?;
         self.keys.remove(&asset.path);
         Some(asset)

@@ -161,10 +161,10 @@ pub fn handle_asset_event(app: &mut App, event: AssetEvent, bus: &mut EventBus) 
         AssetEvent::AddIbl(path) => {
             use crate::assets::texture_asset::*;
             let texture_asset = create_texture(path.clone(), TextureUsage::HDR16);
-            let (hdr_id, texture_created) = app.asset_store.textures.insert(texture_asset).expect("texture asset ID space exhausted");
-            app.asset_store.register_texture(hdr_id, texture_created);
-            let (ibl_id, ibl_created) = app.asset_store.ibls.insert(IblAsset::new(hdr_id, path)).expect("IBL asset ID space exhausted");
-            app.asset_store.register_ibl(ibl_id, ibl_created);
+            let hdr_id = app.asset_store.create_texture(texture_asset)
+                .expect("texture asset ID space exhausted");
+            let _ibl_id = app.asset_store.create_ibl(IblAsset::new(hdr_id, path))
+                .expect("IBL asset ID space exhausted");
             app.asset_store.release(hdr_id.into());
             app.editor_ibl_revision = app.editor_ibl_revision.wrapping_add(1);
         }

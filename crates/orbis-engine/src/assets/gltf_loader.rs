@@ -131,11 +131,9 @@ fn load_gltf_internal<P: AsRef<Path>>(
 
         let asset = MeshAsset { desc, mesh_source };
 
-        let (mesh_id, created) = asset_store
-            .meshes
-            .insert(asset)
+        let mesh_id = asset_store
+            .create_mesh(asset)
             .expect("mesh asset ID space exhausted");
-        asset_store.register_mesh(mesh_id, created);
 
         meshes.push(mesh_id);
     }
@@ -515,12 +513,7 @@ fn create_texture(
     };
 
     let texture = TextureAsset { desc };
-    let (id, created) = asset_store
-        .textures
-        .insert(texture)
-        .expect("texture asset ID space exhausted");
-    asset_store.register_texture(id, created);
-    Some(id)
+    asset_store.create_texture(texture)
 }
 
 fn create_material<P: AsRef<Path>>(
@@ -676,8 +669,7 @@ fn create_material<P: AsRef<Path>>(
         key,
     };
 
-    let (material_id, created) = asset_store.materials.insert(asset).expect("material asset ID space exhausted");
-    asset_store.register_material(material_id, created);
+    let material_id = asset_store.create_material(asset).expect("material asset ID space exhausted");
     // MaterialAsset now owns these texture dependencies.
     for texture_id in temporary_textures {
         asset_store.release(texture_id.into());

@@ -2,10 +2,25 @@ mod asset_id;
 mod dependency_graph;
 mod resource_stats;
 
+#[path = "mesh_store.rs"]
+mod mesh_store;
+#[path = "texture_store.rs"]
+mod texture_store;
+#[path = "material_store.rs"]
+mod material_store;
+#[path = "ibl_store.rs"]
+mod ibl_store;
+
+pub(crate) use self::ibl_store::IblStore;
+pub(crate) use self::material_store::MaterialStore;
+pub(crate) use self::mesh_store::MeshStore;
+pub(crate) use self::texture_store::TextureStore;
+
 use std::collections::{HashMap, HashSet, VecDeque};
 
 use crate::assets::material_desc::MaterialDesc;
-use crate::assets::{ibl_store::IblStore, material_store::MaterialStore, mesh_store::MeshStore, texture_store::TextureStore};
+use crate::assets::{ibl_asset::IblAsset, material_asset::MaterialAsset, mesh_asset::MeshAsset, texture_asset::TextureAsset};
+use self::{ibl_store::IblStore, material_store::MaterialStore, mesh_store::MeshStore, texture_store::TextureStore};
 
 use self::dependency_graph::DependencyGraph;
 pub(crate) use self::asset_id::{AssetId, AssetIdAllocator, IblId, MaterialId, MeshId, TextureId};
@@ -45,7 +60,31 @@ pub(crate) struct AssetStore {
 }
 
 impl AssetStore {
-    pub(crate) fn register_mesh(&mut self, id: MeshId, created: bool) {
+
+    pub(crate) fn create_mesh(&mut self, asset: MeshAsset) -> Option<MeshId> {
+        let (id, created) = self.meshes.insert(asset)?;
+        self.register_mesh(id, created);
+        Some(id)
+    }
+
+    pub(crate) fn create_texture(&mut self, asset: TextureAsset) -> Option<TextureId> {
+        let (id, created) = self.textures.insert(asset)?;
+        self.register_texture(id, created);
+        Some(id)
+    }
+
+    pub(crate) fn create_material(&mut self, asset: MaterialAsset) -> Option<MaterialId> {
+        let (id, created) = self.materials.insert(asset)?;
+        self.register_material(id, created);
+        Some(id)
+    }
+
+    pub(crate) fn create_ibl(&mut self, asset: IblAsset) -> Option<IblId> {
+        let (id, created) = self.ibls.insert(asset)?;
+        self.register_ibl(id, created);
+        Some(id)
+    }
+    fn register_mesh(&mut self, id: MeshId, created: bool) {
         if !created {
             self.retain(id.into());
             return;
@@ -57,7 +96,7 @@ impl AssetStore {
         self.stats.meshes.add(size);
     }
 
-    pub(crate) fn register_texture(&mut self, id: TextureId, created: bool) {
+    fn register_texture(&mut self, id: TextureId, created: bool) {
         if !created {
             self.retain(id.into());
             return;
@@ -68,7 +107,7 @@ impl AssetStore {
         self.stats.textures.add(size);
     }
 
-    pub(crate) fn register_material(&mut self, id: MaterialId, created: bool) {
+    fn register_material(&mut self, id: MaterialId, created: bool) {
         if !created {
             self.retain(id.into());
             return;
@@ -80,7 +119,7 @@ impl AssetStore {
         self.stats.materials.add(size);
     }
 
-    pub(crate) fn register_ibl(&mut self, id: IblId, created: bool) {
+    fn register_ibl(&mut self, id: IblId, created: bool) {
         if !created {
             self.retain(id.into());
             return;

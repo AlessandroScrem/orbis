@@ -14,7 +14,7 @@ pub(crate) struct TextureStore {
 }
 
 impl TextureStore {
-    pub(crate) fn insert(&mut self, asset: TextureAsset) -> Option<(TextureId, bool)> {
+    fn insert(&mut self, asset: TextureAsset) -> Option<(TextureId, bool)> {
         let key = asset.desc.clone();
         if let Some(id) = self.keys.get(&key).copied() {
             return Some((id, false));
@@ -30,7 +30,7 @@ impl TextureStore {
         self.textures.get(&id)
     }
 
-    pub(super) fn remove(&mut self, id: TextureId) -> Option<TextureAsset> {
+    fn remove(&mut self, id: TextureId) -> Option<TextureAsset> {
         let asset = self.textures.remove(&id)?;
         self.keys.remove(&asset.desc);
         Some(asset)

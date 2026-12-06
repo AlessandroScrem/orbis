@@ -23,11 +23,10 @@ impl Application for App {
         const HDRPATH: &str = crate::asset_path!("core/Cannon_Exterior.hdr");
         let hdr_texture_asset =
             TextureAsset::from_file(HDRPATH, crate::assets::texture_asset::TextureUsage::HDR16);
-        let (hdr_id, created) = self.asset_store.textures.insert(hdr_texture_asset).expect("texture asset ID space exhausted");
-        self.asset_store.register_texture(hdr_id, created);
-        let (ibl_id, created) = self.asset_store.ibls
-            .insert(IblAsset::new(hdr_id, HDRPATH)).expect("IBL asset ID space exhausted");
-        self.asset_store.register_ibl(ibl_id, created);
+        let hdr_id = self.asset_store.create_texture(hdr_texture_asset)
+            .expect("texture asset ID space exhausted");
+        let ibl_id = self.asset_store.create_ibl(IblAsset::new(hdr_id, HDRPATH))
+            .expect("IBL asset ID space exhausted");
         self.asset_store.release(hdr_id.into());
         bus.send_domain(DomainEvent::Selection(SelectIbl(ibl_id)));
         debug!("App initialized in {} ms", timer.elapsed().as_millis());

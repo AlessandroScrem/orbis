@@ -2,10 +2,6 @@ mod file;
 mod image_decoder;
 mod vertexdata;
 pub(crate) mod asset_store;
-mod mesh_store;
-mod texture_store;
-mod material_store;
-mod ibl_store;
 
 pub(crate) mod gltf_loader;
 pub(crate) mod ibl_asset;
