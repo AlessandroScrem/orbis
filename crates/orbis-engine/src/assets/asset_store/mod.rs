@@ -2,13 +2,9 @@ mod asset_id;
 mod dependency_graph;
 mod resource_stats;
 
-#[path = "mesh_store.rs"]
 mod mesh_store;
-#[path = "texture_store.rs"]
 mod texture_store;
-#[path = "material_store.rs"]
 mod material_store;
-#[path = "ibl_store.rs"]
 mod ibl_store;
 
 pub(crate) use self::ibl_store::IblStore;
