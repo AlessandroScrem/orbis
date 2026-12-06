@@ -132,7 +132,7 @@ fn load_gltf_internal<P: AsRef<Path>>(
         let asset = MeshAsset { desc, mesh_source };
 
         let mesh_id = asset_store
-            .create_mesh(asset)
+            .register_mesh(asset)
             .expect("mesh asset ID space exhausted");
 
         meshes.push(mesh_id);
