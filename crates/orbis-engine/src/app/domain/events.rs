@@ -1,4 +1,4 @@
-use crate::assets::gltf_loader::GltfGroup;
+use crate::assets::LoadedScene;
 use crate::assets::material_desc::MaterialDesc;
 use crate::assets::{IblId, MaterialId};
 use crate::ecs::components::*;
@@ -20,7 +20,7 @@ pub enum SceneEvent {
     Save,
     SaveAs(PathBuf),
     Open(PathBuf),
-    AddComponent(GltfGroup, TransformComponent),
+    AddComponent(LoadedScene, TransformComponent),
     AddLightComponent(LightComponent, TagComponent, TransformComponent),
     ClearScene,
 }

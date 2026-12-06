@@ -7,8 +7,8 @@ use crate::{
     Globals,
     app::domain::events::{DomainEvent, SceneEvent},
     assets::{
-        AssetStore,
-        gltf_loader::{GltfGroup, NodeData, load_gltf},
+        AssetStore, LoadedNode, LoadedScene, MeshId,
+        gltf_loader::load_gltf,
     },
     ecs::components::*,
     engine::{RuntimeEvent, core::EventBus},
@@ -129,7 +129,6 @@ impl Scene {
     pub fn open_scene<P: AsRef<Path>>(
         &mut self,
         filename: P,
-        asset_store: &mut AssetStore,
         bus: &mut EventBus,
     ) -> anyhow::Result<()> {
         let json = fs::read_to_string(&filename)?;
@@ -137,7 +136,7 @@ impl Scene {
 
         for scene in scene_file.scenes {
             let pathname = std::path::PathBuf::from(&scene.path);
-            let loaded = load_gltf(pathname, asset_store);
+            let loaded = load_gltf(pathname);
             let root_transform = scene.transform.clone();
             if let Some(loaded) = loaded {
                 bus.send_domain(DomainEvent::Scene(SceneEvent::AddComponent(
@@ -162,7 +161,7 @@ impl Scene {
     }
 }
 
-fn collect_mesh_nodes(nodes: &[NodeData], index: usize, output: &mut Vec<usize>) -> bool {
+fn collect_mesh_nodes(nodes: &[LoadedNode], index: usize, output: &mut Vec<usize>) -> bool {
     let node = &nodes[index];
     let mut has_mesh_child = false;
     for &child in &node.children {
@@ -179,14 +178,26 @@ fn collect_mesh_nodes(nodes: &[NodeData], index: usize, output: &mut Vec<usize>)
 }
 
 /// Creates ECS entities from the imported node hierarchy and transfers mesh
-/// ownership from GltfGroup to those entities. Each MeshComponent keeps a
+/// ownership from LoadedScene to those entities. Each MeshComponent keeps a
 /// MeshId; the matching GPU mesh is maintained separately by sync_gpu_assets.
 pub fn spawn_scene(
     world: &mut legion::World,
-    loaded: GltfGroup,
+    loaded: LoadedScene,
     asset_store: &mut AssetStore,
     root_transform: TransformComponent,
 ) {
+    let local_mesh_ids: Vec<MeshId> = loaded.meshes.iter().map(|(_, id)| *id).collect();
+    let mesh_indices: std::collections::HashMap<_, _> = loaded
+        .meshes
+        .iter()
+        .enumerate()
+        .map(|(index, (source_id, _))| (*source_id, index))
+        .collect();
+    let Some(registered_meshes) = asset_store.register(loaded.assets, &local_mesh_ids) else {
+        log::error!("Failed to register prepared scene assets: asset ID space exhausted or invalid references");
+        return;
+    };
+
     let mut mesh_node_indices = Vec::new();
     collect_mesh_nodes(&loaded.nodes, 0, &mut mesh_node_indices);
     let mut node_to_entity = vec![None; loaded.nodes.len()];
@@ -218,9 +229,10 @@ pub fn spawn_scene(
 
     for node_idx in mesh_node_indices.iter() {
         let node = &loaded.nodes[*node_idx];
-        if let Some(mesh_idx) = node.mesh {
+        if let Some(source_mesh_id) = node.mesh {
             let entity = node_to_entity[*node_idx].unwrap();
-            let mesh_id = &loaded.meshes[mesh_idx];
+            let mesh_idx = mesh_indices[&source_mesh_id];
+            let mesh_id = &registered_meshes[mesh_idx];
             // Acquire one reference for this entity before releasing the group's
             // temporary references below. The entity now owns this MeshId.
             asset_store.retain((*mesh_id).into());
@@ -237,9 +249,9 @@ pub fn spawn_scene(
         }
     }
 
-    // Each entity has acquired its own mesh reference. Release the importer's
-    // group references; meshes remain alive for as long as their entities do.
-    asset_store.release_many(loaded.meshes.iter().copied().map(Into::into));
+    // Each entity has acquired its own mesh reference. Release the loaded scene's
+    // temporary references; meshes remain alive for as long as their entities do.
+    asset_store.release_many(registered_meshes.iter().copied().map(Into::into));
 
     for node_idx in mesh_node_indices.iter() {
         let node = &loaded.nodes[*node_idx];
