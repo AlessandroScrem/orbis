@@ -146,6 +146,13 @@ impl AssetStore {
         }
     }
 
+    /// Releases a batch of owned references through the central dependency manager.
+    pub(crate) fn release_many(&mut self, ids: impl IntoIterator<Item = AssetId>) {
+        for id in ids {
+            self.release(id);
+        }
+    }
+
     pub(crate) fn release(&mut self, id: AssetId) {
         let should_destroy = match self.ref_counts.get_mut(&id) {
             Some(count) if *count > 0 => {

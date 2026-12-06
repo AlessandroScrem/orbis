@@ -28,9 +28,7 @@ impl GltfGroup {
     /// Releases the references owned by this loaded group when it is discarded
     /// without being spawned into a scene.
     pub fn release(self, asset_store: &mut AssetStore) {
-        for mesh_id in self.meshes {
-            asset_store.release(mesh_id.into());
-        }
+        asset_store.release_many(self.meshes.into_iter().map(Into::into));
     }
 }
 
@@ -152,16 +150,12 @@ fn load_gltf_internal<P: AsRef<Path>>(
 
     // Materials are temporary importer-owned roots. Their mesh dependencies
     // keep them alive after this point.
-    for material_id in material_map.values() {
-        asset_store.release((*material_id).into());
-    }
+    asset_store.release_many(material_map.values().copied().map(Into::into));
 
     let nodes = match result {
         Ok(nodes) => nodes,
         Err(error) => {
-            for mesh_id in meshes {
-                asset_store.release(mesh_id.into());
-            }
+            asset_store.release_many(meshes.into_iter().map(Into::into));
             return Err(error);
         }
     };
@@ -707,17 +701,13 @@ fn create_material<P: AsRef<Path>>(
     let asset = match asset_result {
         Ok(asset) => asset,
         Err(error) => {
-            for texture_id in owned_textures {
-                asset_store.release(texture_id.into());
-            }
+            asset_store.release_many(owned_textures.into_iter().map(Into::into));
             return Err(error);
         }
     };
 
     let material_id = asset_store.create_material(asset);
-    for texture_id in owned_textures {
-        asset_store.release(texture_id.into());
-    }
+    asset_store.release_many(owned_textures.into_iter().map(Into::into));
     material_id.ok_or(ImportError::AssetIdExhausted("material"))
 }
 

@@ -233,9 +233,7 @@ pub fn spawn_scene(
     }
 
     // Transfer the loaded group's references to the scene entities.
-    for mesh_id in &loaded.meshes {
-        asset_store.release((*mesh_id).into());
-    }
+    asset_store.release_many(loaded.meshes.iter().copied().map(Into::into));
 
     for node_idx in mesh_node_indices.iter() {
         let node = &loaded.nodes[*node_idx];
