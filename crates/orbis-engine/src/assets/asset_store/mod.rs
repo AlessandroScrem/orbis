@@ -107,7 +107,7 @@ impl AssetStore {
         let Some(asset) = self.meshes.get(id) else { return; };
         let size = asset.estimated_size();
         let dependencies = unique_dependencies(asset.dependencies());
-        self.register_asset(id.into(), dependencies, u32::from(owned));
+        self.register_asset(id.into(), dependencies, if owned { 1 } else { 0 });
         self.stats.meshes.add(size);
     }
 
@@ -118,7 +118,7 @@ impl AssetStore {
         }
         let Some(asset) = self.textures.get(id) else { return; };
         let size = asset.estimated_size();
-        self.register_asset(id.into(), Vec::new(), u32::from(owned));
+        self.register_asset(id.into(), Vec::new(), if owned { 1 } else { 0 });
         self.stats.textures.add(size);
     }
 
@@ -130,7 +130,7 @@ impl AssetStore {
         let Some(asset) = self.materials.get(id) else { return; };
         let size = asset.estimated_size();
         let dependencies = unique_dependencies(asset.dependencies());
-        self.register_asset(id.into(), dependencies, u32::from(owned));
+        self.register_asset(id.into(), dependencies, if owned { 1 } else { 0 });
         self.stats.materials.add(size);
     }
 
@@ -312,6 +312,42 @@ mod tests {
         assert_eq!(store.stats.meshes.count, 0);
         assert_eq!(store.stats.materials.count, 0);
         assert_eq!(store.stats.textures.count, 0);
+    }
+
+    #[test]
+    fn dependency_only_registration_is_owned_by_parent_assets() {
+        let mut store = AssetStore::default();
+        let texture = store
+            .register_texture(texture("albedo.png", TextureUsage::Albedo))
+            .unwrap();
+
+        let mut desc = MaterialDesc::default();
+        desc.set_texture(Some(texture), MaterialTextureSlot::BaseColor, 0, None);
+        let material = store
+            .register_material(MaterialAsset { desc, key: "gltf-material".into() })
+            .unwrap();
+
+        let mesh = MeshAsset {
+            desc: MeshDesc {
+                submeshes: vec![SubMesh { index_range: 0..3, material }],
+                ..MeshDesc::default()
+            },
+            mesh_source: MeshSource::File {
+                path: PathBuf::from("gltf-scene.gltf"),
+                submesh_index: 0,
+            },
+        };
+        let mesh = store.register_mesh(mesh).unwrap();
+
+        assert_eq!(store.ref_counts.get(&mesh.into()), Some(&1));
+        assert_eq!(store.ref_counts.get(&material.into()), Some(&1));
+        assert_eq!(store.ref_counts.get(&texture.into()), Some(&1));
+
+        store.release(mesh.into());
+
+        assert!(store.meshes.get(mesh).is_none());
+        assert!(store.materials.get(material).is_none());
+        assert!(store.textures.get(texture).is_none());
     }
 
     #[test]
