@@ -56,65 +56,85 @@ pub(crate) struct AssetStore {
 
 impl AssetStore {
 
-    pub(crate) fn create_mesh(&mut self, asset: MeshAsset) -> Option<MeshId> {
+    /// Registers a mesh and returns an owned reference for the caller.
+    pub(crate) fn register_mesh(&mut self, asset: MeshAsset) -> Option<MeshId> {
         let (id, created) = self.meshes.insert(asset)?;
-        self.register_mesh(id, created);
+        self.register_mesh_asset(id, created, true);
         Some(id)
+    }
+
+    /// Registers a texture as a dependency-only asset.
+    pub(crate) fn register_texture(&mut self, asset: TextureAsset) -> Option<TextureId> {
+        let (id, created) = self.textures.insert(asset)?;
+        self.register_texture_asset(id, created, false);
+        Some(id)
+    }
+
+    /// Registers a material as a dependency-only asset.
+    pub(crate) fn register_material(&mut self, asset: MaterialAsset) -> Option<MaterialId> {
+        let (id, created) = self.materials.insert(asset)?;
+        self.register_material_asset(id, created, false);
+        Some(id)
+    }
+
+    pub(crate) fn create_mesh(&mut self, asset: MeshAsset) -> Option<MeshId> {
+        self.register_mesh(asset)
     }
 
     pub(crate) fn create_texture(&mut self, asset: TextureAsset) -> Option<TextureId> {
         let (id, created) = self.textures.insert(asset)?;
-        self.register_texture(id, created);
+        self.register_texture_asset(id, created, true);
         Some(id)
     }
 
     pub(crate) fn create_material(&mut self, asset: MaterialAsset) -> Option<MaterialId> {
         let (id, created) = self.materials.insert(asset)?;
-        self.register_material(id, created);
+        self.register_material_asset(id, created, true);
         Some(id)
     }
 
     pub(crate) fn create_ibl(&mut self, asset: IblAsset) -> Option<IblId> {
         let (id, created) = self.ibls.insert(asset)?;
-        self.register_ibl(id, created);
+        self.register_ibl_asset(id, created);
         Some(id)
     }
-    fn register_mesh(&mut self, id: MeshId, created: bool) {
+
+    fn register_mesh_asset(&mut self, id: MeshId, created: bool, owned: bool) {
         if !created {
-            self.retain(id.into());
+            if owned { self.retain(id.into()); }
             return;
         }
         let Some(asset) = self.meshes.get(id) else { return; };
         let size = asset.estimated_size();
         let dependencies = unique_dependencies(asset.dependencies());
-        self.register_asset(id.into(), dependencies);
+        self.register_asset(id.into(), dependencies, u32::from(owned));
         self.stats.meshes.add(size);
     }
 
-    fn register_texture(&mut self, id: TextureId, created: bool) {
+    fn register_texture_asset(&mut self, id: TextureId, created: bool, owned: bool) {
         if !created {
-            self.retain(id.into());
+            if owned { self.retain(id.into()); }
             return;
         }
         let Some(asset) = self.textures.get(id) else { return; };
         let size = asset.estimated_size();
-        self.register_asset(id.into(), Vec::new());
+        self.register_asset(id.into(), Vec::new(), u32::from(owned));
         self.stats.textures.add(size);
     }
 
-    fn register_material(&mut self, id: MaterialId, created: bool) {
+    fn register_material_asset(&mut self, id: MaterialId, created: bool, owned: bool) {
         if !created {
-            self.retain(id.into());
+            if owned { self.retain(id.into()); }
             return;
         }
         let Some(asset) = self.materials.get(id) else { return; };
         let size = asset.estimated_size();
         let dependencies = unique_dependencies(asset.dependencies());
-        self.register_asset(id.into(), dependencies);
+        self.register_asset(id.into(), dependencies, u32::from(owned));
         self.stats.materials.add(size);
     }
 
-    fn register_ibl(&mut self, id: IblId, created: bool) {
+    fn register_ibl_asset(&mut self, id: IblId, created: bool) {
         if !created {
             self.retain(id.into());
             return;
@@ -122,12 +142,12 @@ impl AssetStore {
         let Some(asset) = self.ibls.get(id) else { return; };
         let size = asset.estimated_size();
         let dependencies = unique_dependencies(asset.dependencies());
-        self.register_asset(id.into(), dependencies);
+        self.register_asset(id.into(), dependencies, 1);
         self.stats.ibls.add(size);
     }
 
-    fn register_asset(&mut self, id: AssetId, dependencies: Vec<AssetId>) {
-        self.ref_counts.insert(id, 1);
+    fn register_asset(&mut self, id: AssetId, dependencies: Vec<AssetId>, initial_ref_count: u32) {
+        self.ref_counts.insert(id, initial_ref_count);
         for dependency in dependencies {
             self.graph.add(id, dependency);
             self.retain(dependency);

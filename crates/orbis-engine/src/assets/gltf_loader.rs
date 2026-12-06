@@ -138,11 +138,6 @@ fn load_gltf_internal<P: AsRef<Path>>(
         meshes.push(mesh_id);
     }
 
-    // The loaded meshes now own their material dependencies.
-    for material_id in material_map.values() {
-        asset_store.release((*material_id).into());
-    }
-
     let root_name = path
         .as_ref()
         .file_name()
@@ -513,7 +508,7 @@ fn create_texture(
     };
 
     let texture = TextureAsset { desc };
-    asset_store.create_texture(texture)
+    asset_store.register_texture(texture)
 }
 
 fn create_material<P: AsRef<Path>>(
@@ -663,18 +658,12 @@ fn create_material<P: AsRef<Path>>(
     }
 
     debug!("Metarial created {:#?}", material_desc);
-    let temporary_textures = material_desc.get_textures();
     let asset = MaterialAsset {
         desc: material_desc,
         key,
     };
 
-    let material_id = asset_store.create_material(asset).expect("material asset ID space exhausted");
-    // MaterialAsset now owns these texture dependencies.
-    for texture_id in temporary_textures {
-        asset_store.release(texture_id.into());
-    }
-    material_id
+    asset_store.register_material(asset).expect("material asset ID space exhausted")
 }
 
 fn create_materials<P: AsRef<Path>>(
