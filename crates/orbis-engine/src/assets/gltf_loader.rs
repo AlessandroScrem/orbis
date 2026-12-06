@@ -175,15 +175,31 @@ fn load_gltf_internal<P: AsRef<Path>>(
 fn normalized_path(path: &Path) -> std::path::PathBuf {
     use std::path::Component;
 
-    let mut normalized = std::path::PathBuf::new();
+    let mut components = Vec::new();
+    let mut absolute = false;
+
     for component in path.components() {
         match component {
+            Component::Prefix(prefix) => components.push(prefix.as_os_str().to_owned()),
+            Component::RootDir => {
+                absolute = true;
+                components.push(component.as_os_str().to_owned());
+            }
             Component::CurDir => {}
-            Component::ParentDir => { normalized.pop(); }
-            other => normalized.push(other.as_os_str()),
+            Component::ParentDir => match components.last().map(|value| Path::new(value).components().next()) {
+                Some(Some(Component::Normal(_))) => {
+                    components.pop();
+                }
+                Some(Some(Component::ParentDir)) | None if !absolute => {
+                    components.push("..".into());
+                }
+                _ => {}
+            },
+            Component::Normal(value) => components.push(value.to_owned()),
         }
     }
-    normalized
+
+    components.into_iter().collect()
 }
 
 fn create_virtual_root_node(root_name: &str) -> NodeData {
@@ -741,6 +757,10 @@ mod tests {
         assert_eq!(
             normalized_path(Path::new("assets/models/../robot.gltf")),
             Path::new("assets/robot.gltf")
+        );
+        assert_eq!(
+            normalized_path(Path::new("../assets/./robot.gltf")),
+            Path::new("../assets/robot.gltf")
         );
     }
 
