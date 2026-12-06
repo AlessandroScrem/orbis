@@ -35,6 +35,9 @@ impl Layer for MenuBarUi {
                     ctx.commands.send(EditorCommand::Scene(SceneCommand::Save));
                 }
                 ui.separator();
+                if ui.menu_item("Create Demo Cube") {
+                    ctx.commands.send(EditorCommand::Scene(SceneCommand::CreateDemoCube));
+                }
                 if ui.menu_item("Load Gltf")
                     && let Some(path) = file_open(FileFilter::Gltf)
                 {

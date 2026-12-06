@@ -201,6 +201,23 @@ impl MaterialDesc {
         }
     }
 
+    /// Stores texture slot metadata before a global texture ID is assigned.
+    pub(crate) fn set_texture_metadata(
+        &mut self,
+        slot: MaterialTextureSlot,
+        coord: u32,
+        transform: Option<TextureTransform>,
+    ) {
+        self.texture_set[slot].transform = transform;
+        self.texture_set[slot].coord = coord;
+    }
+
+    /// Attaches a globally registered texture to previously prepared slot metadata.
+    pub(crate) fn set_texture_id(&mut self, id: TextureId, slot: MaterialTextureSlot) {
+        self.texture_set[slot].texture = Some(id);
+        self.texture_set[slot].enabled = true;
+    }
+
     pub fn get_textures(&self) -> Vec<TextureId> {
         self.texture_set
             .slot
