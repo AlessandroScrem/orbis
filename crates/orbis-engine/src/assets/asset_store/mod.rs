@@ -100,29 +100,70 @@ impl AssetStore {
     pub(crate) fn register(&mut self, loaded: LoadedScene) -> Option<(Vec<MeshId>, Vec<LoadedNode>, String)> {
         let LoadedScene { meshes, materials, textures, nodes, name } = loaded;
 
-        // Validate every local reference before mutating the stores.
-        let valid_texture = |info: &TextureInfo| {
-            textures.get(info.image_index).is_some_and(Option::is_some)
-        };
-        for material in &materials {
+        // Validate every local reference before mutating the stores. Report the
+        // exact broken edge instead of collapsing it into an apparent ID failure.
+        for (material_index, material) in materials.iter().enumerate() {
             let refs = [
-                material.base_texture.as_ref(),
-                material.normal_texture.as_ref().map(|v| &v.0),
-                material.metallic_roughness_texture.as_ref(),
-                material.occlusion_texture.as_ref().map(|v| &v.0),
-                material.emissive_texture.as_ref(),
-                material.transmission.as_ref().and_then(|v| v.texture.as_ref()),
-                material.volume.as_ref().and_then(|v| v.thickness_texture.as_ref()),
+                ("base color", material.base_texture.as_ref()),
+                ("normal", material.normal_texture.as_ref().map(|v| &v.0)),
+                ("metallic-roughness", material.metallic_roughness_texture.as_ref()),
+                ("occlusion", material.occlusion_texture.as_ref().map(|v| &v.0)),
+                ("emissive", material.emissive_texture.as_ref()),
+                ("transmission", material.transmission.as_ref().and_then(|v| v.texture.as_ref())),
+                ("volume", material.volume.as_ref().and_then(|v| v.thickness_texture.as_ref())),
             ];
-            if refs.into_iter().flatten().any(|info| !valid_texture(info)) {
-                return None;
+            for (slot, info) in refs {
+                let Some(info) = info else { continue; };
+                match textures.get(info.image_index) {
+                    Some(Some(_)) => {}
+                    Some(None) => {
+                        log::error!(
+                            "Loaded material {} ({:?}) references image {} which failed to decode (texture slot: {})",
+                            material_index, material.name, info.image_index, slot
+                        );
+                        return None;
+                    }
+                    None => {
+                        log::error!(
+                            "Loaded material {} ({:?}) references out-of-range image {} (texture count: {}, slot: {})",
+                            material_index, material.name, info.image_index, textures.len(), slot
+                        );
+                        return None;
+                    }
+                }
             }
         }
-        if meshes.iter().flat_map(|mesh| &mesh.submeshes).any(|submesh| submesh.material >= materials.len())
-            || nodes.iter().filter_map(|node| node.mesh).any(|mesh| mesh >= meshes.len())
-            || nodes.iter().flat_map(|node| &node.children).any(|&child| child >= nodes.len())
-        {
-            return None;
+
+        for (mesh_index, mesh) in meshes.iter().enumerate() {
+            for (submesh_index, submesh) in mesh.submeshes.iter().enumerate() {
+                if submesh.material >= materials.len() {
+                    log::error!(
+                        "Loaded mesh {} ({:?}) submesh {} references out-of-range material {} (material count: {})",
+                        mesh_index, mesh.name, submesh_index, submesh.material, materials.len()
+                    );
+                    return None;
+                }
+            }
+        }
+        for (node_index, node) in nodes.iter().enumerate() {
+            if let Some(mesh_index) = node.mesh
+                && mesh_index >= meshes.len()
+            {
+                log::error!(
+                    "Loaded node {} ({:?}) references out-of-range mesh {} (mesh count: {})",
+                    node_index, node.name, mesh_index, meshes.len()
+                );
+                return None;
+            }
+            for &child_index in &node.children {
+                if child_index >= nodes.len() {
+                    log::error!(
+                        "Loaded node {} ({:?}) references out-of-range child node {} (node count: {})",
+                        node_index, node.name, child_index, nodes.len()
+                    );
+                    return None;
+                }
+            }
         }
 
         // Share one immutable CPU pixel buffer for every use of the same imported image.
@@ -192,6 +233,7 @@ impl AssetStore {
 
             let key = format!("{}:{}", name, material_index);
             let Some(id) = self.create_material(MaterialAsset { desc, key }) else {
+                log::error!("Failed to allocate/register material asset at scene-local index {}", material_index);
                 self.rollback_import(&[], &material_roots, &texture_roots);
                 return None;
             };
@@ -217,6 +259,7 @@ impl AssetStore {
                 },
             };
             let Some(id) = self.create_mesh(asset) else {
+                log::error!("Failed to allocate/register mesh asset at scene-local index {}", mesh_index);
                 self.rollback_import(&registered_meshes, &material_roots, &texture_roots);
                 return None;
             };
@@ -251,7 +294,10 @@ impl AssetStore {
                 mipmaps: true,
             },
         };
-        let Some(id) = self.create_texture(asset) else { return false; };
+        let Some(id) = self.create_texture(asset) else {
+            log::error!("Failed to allocate/register texture asset for image {} (slot: {:?})", info.image_index, slot);
+            return false;
+        };
         roots.push(id);
         let transform = info.transform.as_ref().map(|value| TextureTransform {
             offset: value.offset,
