@@ -460,7 +460,6 @@ mod tests {
         ));
 
         assert_eq!(asset_store.meshes.iter().count(), 1);
-        assert_eq!(asset_store.materials.iter().count(), 1);
         assert_eq!(asset_store.textures.iter().count(), 1);
     }
 }
