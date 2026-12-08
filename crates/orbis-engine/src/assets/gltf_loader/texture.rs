@@ -2,33 +2,13 @@ use image::DynamicImage;
 
 use crate::assets::loaded_scene::{Format, LoadedTexture};
 
-
-pub trait ToOrbisFormat {
-    fn to_orbis_format(self) -> Format;
+pub fn read_textures(images: &[gltf::image::Data]) -> Vec<Option<LoadedTexture>> {
+    images
+        .iter()
+        .enumerate()
+        .map(|(index, data)| image_bytes(data, index))
+        .collect()
 }
-
-impl ToOrbisFormat for gltf::image::Format {
-    fn to_orbis_format(self) -> Format {
-        match self {
-            gltf::image::Format::R8G8B8A8 => Format::R8G8B8A8,
-            gltf::image::Format::R8G8B8 => Format::R8G8B8A8,
-            _ => panic!("Unsupported texture format"),
-        }
-    }
-}
-
-pub fn read_textures(
-    images: &[gltf::image::Data],
-) -> Vec<Option<LoadedTexture>> {
-    let mut textures = Vec::new();
-
-    for (index, data) in images.iter().enumerate() {
-        textures.push(image_bytes(data, index));
-    }
-
-    textures
-}
-
 
 fn image_bytes(data: &gltf::image::Data, index: usize) -> Option<LoadedTexture> {
     log::debug!(
@@ -39,26 +19,88 @@ fn image_bytes(data: &gltf::image::Data, index: usize) -> Option<LoadedTexture> 
         data.height
     );
 
-    let img = match data.format {
-        gltf::image::Format::R8G8B8A8 => {
-            image::RgbaImage::from_raw(data.width, data.height, data.pixels.clone())
-                .map(DynamicImage::ImageRgba8)?
+    // Normalize every supported glTF image layout to RGBA8. LoadedScene and
+    // the current GPU texture upload path deliberately use one CPU format.
+    let image = match data.format {
+        gltf::image::Format::R8 => {
+            image::GrayImage::from_raw(data.width, data.height, data.pixels.clone())
+                .map(DynamicImage::ImageLuma8)
+        }
+        gltf::image::Format::R8G8 => {
+            image::GrayAlphaImage::from_raw(data.width, data.height, data.pixels.clone())
+                .map(DynamicImage::ImageLumaA8)
         }
         gltf::image::Format::R8G8B8 => {
             image::RgbImage::from_raw(data.width, data.height, data.pixels.clone())
-                .map(DynamicImage::ImageRgb8)?
+                .map(DynamicImage::ImageRgb8)
         }
-        _ => {
-            log::warn!("Unknown glTF image format: {:?}", data.format);
+        gltf::image::Format::R8G8B8A8 => {
+            image::RgbaImage::from_raw(data.width, data.height, data.pixels.clone())
+                .map(DynamicImage::ImageRgba8)
+        }
+        format => {
+            log::warn!("Unsupported glTF image format at index {}: {:?}", index, format);
             return None;
         }
-    };
-    let rgba = img.into_rgba8();
-    let (w, h) = (rgba.width(), rgba.height());
+    }?;
+
+    let rgba = image.into_rgba8();
+    let size = (rgba.width(), rgba.height());
 
     Some(LoadedTexture {
         pixels: rgba.into_raw(),
-        size: (w, h),
-        format: data.format.to_orbis_format(),
+        size,
+        format: Format::R8G8B8A8,
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::image_bytes;
+
+    #[test]
+    fn grayscale_r8_image_is_expanded_to_rgba8() {
+        let data = gltf::image::Data {
+            pixels: vec![0, 255],
+            format: gltf::image::Format::R8,
+            width: 2,
+            height: 1,
+        };
+
+        let texture = image_bytes(&data, 0).expect("R8 image should load");
+
+        assert_eq!(texture.size, (2, 1));
+        assert_eq!(texture.pixels, vec![
+            0, 0, 0, 255,
+            255, 255, 255, 255,
+        ]);
+    }
+
+    #[test]
+    fn grayscale_alpha_r8g8_image_is_expanded_to_rgba8() {
+        let data = gltf::image::Data {
+            pixels: vec![64, 128],
+            format: gltf::image::Format::R8G8,
+            width: 1,
+            height: 1,
+        };
+
+        let texture = image_bytes(&data, 0).expect("R8G8 image should load");
+
+        assert_eq!(texture.pixels, vec![64, 64, 64, 128]);
+    }
+
+    #[test]
+    fn rgb_image_is_expanded_to_rgba8() {
+        let data = gltf::image::Data {
+            pixels: vec![10, 20, 30],
+            format: gltf::image::Format::R8G8B8,
+            width: 1,
+            height: 1,
+        };
+
+        let texture = image_bytes(&data, 0).expect("RGB image should load");
+
+        assert_eq!(texture.pixels, vec![10, 20, 30, 255]);
+    }
 }
