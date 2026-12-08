@@ -102,7 +102,7 @@ impl AssetStore {
 
         // Validate every local reference before mutating the stores.
         let valid_texture = |info: &TextureInfo| {
-            textures.get(info.id as usize).is_some_and(Option::is_some)
+            textures.get(info.image_index).is_some_and(Option::is_some)
         };
         for material in &materials {
             let refs = [
@@ -505,7 +505,7 @@ mod tests {
                 roughness_factor: 1.0,
                 metallic_factor: 1.0,
                 base_texture: Some(TextureInfo {
-                    id: 0,
+                    image_index: 0,
                     tex_coord: 0,
                     transform: None,
                 }),
