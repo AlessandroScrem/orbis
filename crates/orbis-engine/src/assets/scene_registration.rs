@@ -354,16 +354,14 @@ fn attach_loaded_texture(
         return false;
     };
     let usage = crate::assets::texture_asset::TextureUsage::from(slot);
-    let asset = TextureAsset {
-        desc: TextureDesc::Data {
-            pixels: pixels.clone(),
-            size: texture.size,
-            format: usage.color_space(),
-            usage,
-            sampler: SamplerDesc::default(),
-            mipmaps: true,
-        },
-    };
+    let asset = TextureAsset::from_data(
+        pixels.clone(),
+        texture.size,
+        usage.color_space(),
+        usage,
+        SamplerDesc::default(),
+        true,
+    );
 
     let id = asset_store.create_texture(asset);
 
