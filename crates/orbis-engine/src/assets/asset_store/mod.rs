@@ -476,65 +476,71 @@ mod tests {
     }
 
     #[test]
-    fn register_remaps_raw_scene_dependencies_to_global_ids() {
+    fn register_maps_scene_indices_and_uses_image_pixels() {
         use crate::assets::loaded_scene::{
-            LoadedMaterial, LoadedMaterialId, LoadedMaterialTexture, LoadedMesh, LoadedMeshId,
-            LoadedSubMesh, LoadedTexture, LoadedTextureId,
+            Format, LoadedMaterial, LoadedMesh, LoadedNode, LoadedScene, LoadedSubMesh,
+            LoadedTexture, TextureInfo,
         };
+        use crate::ecs::components::TransformComponent;
 
         let mut store = AssetStore::default();
-        let texture_id = LoadedTextureId(0);
-        let material_id = LoadedMaterialId(0);
-        let mesh_id = LoadedMeshId(0);
-
-        let texture = LoadedTexture {
-            id: texture_id,
-            desc: TextureDesc::File {
-                path: PathBuf::from("raw-albedo.png"),
-                usage: TextureUsage::Albedo,
-                sampler: SamplerDesc::default(),
-                mipmaps: true,
-            },
-        };
-
-        let mut desc = MaterialDesc::default();
-        desc.set_texture_metadata(MaterialTextureSlot::BaseColor, 0, None);
-        let material = LoadedMaterial {
-            id: material_id,
-            desc,
-            key: "raw-material".into(),
-            textures: vec![LoadedMaterialTexture {
-                slot: MaterialTextureSlot::BaseColor,
-                texture: texture_id,
+        let scene = LoadedScene {
+            name: "indexed-scene.gltf".into(),
+            textures: vec![Some(LoadedTexture {
+                pixels: vec![10, 20, 30, 255],
+                size: (1, 1),
+                format: Format::R8G8B8A8,
+            })],
+            materials: vec![LoadedMaterial {
+                name: "material-0".into(),
+                base_color_factor: [1.0; 4],
+                roughness_factor: 1.0,
+                metallic_factor: 1.0,
+                base_texture: Some(TextureInfo {
+                    id: 0,
+                    tex_coord: 0,
+                    transform: None,
+                }),
+                ..LoadedMaterial::default()
+            }],
+            meshes: vec![LoadedMesh {
+                vertices: Vec::new(),
+                indices: Vec::new(),
+                submeshes: vec![LoadedSubMesh {
+                    index_range: 0..3,
+                    material: 0,
+                }],
+                bounds: crate::BoundingBox::new_empty(),
+                name: "mesh-0".into(),
+            }],
+            nodes: vec![LoadedNode {
+                name: "root".into(),
+                local_transform: TransformComponent::default(),
+                mesh: Some(0),
+                children: Vec::new(),
             }],
         };
 
-        let mesh = LoadedMesh {
-            id: mesh_id,
-            vertices: Vec::new(),
-            indices: Vec::new(),
-            submeshes: vec![LoadedSubMesh {
-                index_range: 0..3,
-                material: material_id,
-            }],
-            bounds: crate::BoundingBox::new_empty(),
-            source: PathBuf::from("raw-scene.gltf"),
-        };
+        let (meshes, nodes, _) = store.register(scene).unwrap();
+        assert_eq!(meshes.len(), 1);
+        assert_eq!(nodes[0].mesh, Some(0));
 
-        let registered = store.register(vec![mesh], vec![material], vec![texture]).unwrap();
-        let global_mesh = registered[0].1;
-        let global_material = store.meshes.get(global_mesh).unwrap().desc.submeshes[0].material;
-        let global_texture = store.materials.get(global_material).unwrap()
-            .desc.texture(MaterialTextureSlot::BaseColor).unwrap();
+        let mesh = store.meshes.get(meshes[0]).unwrap();
+        let material_id = mesh.desc.submeshes[0].material;
+        let material = store.materials.get(material_id).unwrap();
+        let texture_id = material.desc.texture(MaterialTextureSlot::BaseColor).unwrap();
+        let texture = store.textures.get(texture_id).unwrap();
 
-        assert!(store.meshes.get(global_mesh).is_some());
-        assert!(store.materials.get(global_material).is_some());
-        assert!(store.textures.get(global_texture).is_some());
+        assert!(matches!(
+            &texture.desc,
+            crate::assets::texture_asset::TextureDesc::Data { pixels, size, usage: TextureUsage::Albedo, .. }
+                if pixels.as_ref() == [10, 20, 30, 255] && *size == (1, 1)
+        ));
 
-        store.release(global_mesh.into());
-        assert!(store.meshes.get(global_mesh).is_none());
-        assert!(store.materials.get(global_material).is_none());
-        assert!(store.textures.get(global_texture).is_none());
+        store.release(meshes[0].into());
+        assert!(store.meshes.get(meshes[0]).is_none());
+        assert!(store.materials.get(material_id).is_none());
+        assert!(store.textures.get(texture_id).is_none());
     }
 
     #[test]
