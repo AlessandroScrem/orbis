@@ -314,7 +314,7 @@ mod tests {
     #[test]
     fn register_maps_scene_indices_and_uses_image_pixels() {
         use crate::assets::loaded_scene::{
-            Format, LoadedMaterial, LoadedMesh, LoadedNode, LoadedScene, LoadedSubMesh,
+            LoadedMaterial, LoadedMesh, LoadedNode, LoadedScene, LoadedSubMesh,
             LoadedTexture, TextureInfo,
         };
         use crate::ecs::components::TransformComponent;
@@ -325,7 +325,6 @@ mod tests {
             textures: vec![Some(LoadedTexture {
                 pixels: vec![10, 20, 30, 255],
                 size: (1, 1),
-                format: Format::R8G8B8A8,
             })],
             materials: vec![LoadedMaterial {
                 name: "material-0".into(),
