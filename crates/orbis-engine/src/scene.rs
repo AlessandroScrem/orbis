@@ -7,10 +7,8 @@ use crate::{
     Globals,
     app::domain::events::{DomainEvent, SceneEvent},
     assets::{
-        AssetStore, LoadedMaterial, LoadedNode, LoadedScene, LoadedSubMesh, LoadedTexture,
-        MeshVertexData,
-        material_desc::{MaterialDesc, MaterialTextureSlot},
-        texture_asset::{SamplerDesc, TextureDesc, TextureUsage},
+        AssetStore, Format, LoadedMaterial, LoadedNode, LoadedScene, LoadedSubMesh, LoadedTexture,
+        TextureInfo, MeshVertexData,
         gltf_loader::load_gltf,
     },
     ecs::components::*,
@@ -355,51 +353,47 @@ pub(crate) fn demo_cube_scene() -> LoadedScene {
         ]);
     }
 
-    let texture_id = LoadedTextureId(0);
-    let material_id = LoadedMaterialId(0);
-    let mesh_id = LoadedMeshId(0);
-
-    let mut material_desc = MaterialDesc::default();
-    material_desc.name = "Demo cube material".into();
-    material_desc.base_color_factor = crate::math::Vec4::new(1.0, 1.0, 1.0, 1.0);
-    material_desc.set_texture_metadata(MaterialTextureSlot::BaseColor, 0, None);
+    let texture_path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("assets/cube/Cube_BaseColor.png");
+    let image = image::open(&texture_path)
+        .expect("demo cube base-color image must be available")
+        .into_rgba8();
+    let texture_size = (image.width(), image.height());
+    let texture_pixels = image.into_raw();
 
     LoadedScene {
         name: "demo-cube".into(),
-        textures: vec![LoadedTexture {
-            id: texture_id,
-            desc: TextureDesc::File {
-                path: PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-                    .join("assets/cube/Cube_BaseColor.png"),
-                usage: TextureUsage::Albedo,
-                sampler: SamplerDesc::default(),
-                mipmaps: true,
-            },
-        }],
+        textures: vec![Some(LoadedTexture {
+            pixels: texture_pixels,
+            size: texture_size,
+            format: Format::R8G8B8A8,
+        })],
         materials: vec![LoadedMaterial {
-            id: material_id,
-            desc: material_desc,
-            key: "demo-cube-material".into(),
-            textures: vec![LoadedMaterialTexture {
-                slot: MaterialTextureSlot::BaseColor,
-                texture: texture_id,
-            }],
+            name: "Demo cube material".into(),
+            base_color_factor: [1.0; 4],
+            roughness_factor: 1.0,
+            metallic_factor: 1.0,
+            base_texture: Some(TextureInfo {
+                id: 0,
+                tex_coord: 0,
+                transform: None,
+            }),
+            ..LoadedMaterial::default()
         }],
         meshes: vec![LoadedMesh {
-            id: mesh_id,
             vertices,
             indices,
             submeshes: vec![LoadedSubMesh {
                 index_range: 0..36,
-                material: material_id,
+                material: 0,
             }],
             bounds: ([-1.0; 3], [1.0; 3]).into(),
-            source: PathBuf::from("demo-cube"),
+            name: "Demo Cube".into(),
         }],
         nodes: vec![LoadedNode {
             name: "Demo Cube".into(),
             local_transform: TransformComponent::default(),
-            mesh: Some(mesh_id),
+            mesh: Some(0),
             children: Vec::new(),
         }],
     }
@@ -461,8 +455,7 @@ mod tests {
             .expect("cube texture must be registered");
         assert!(matches!(
             &texture.desc,
-            TextureDesc::File { path, usage: TextureUsage::Albedo, .. }
-                if path.ends_with("assets/cube/Cube_BaseColor.png")
+            crate::assets::texture_asset::TextureDesc::Data { usage: crate::assets::texture_asset::TextureUsage::Albedo, .. }
         ));
 
         assert_eq!(asset_store.meshes.iter().count(), 1);
