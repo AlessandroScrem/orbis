@@ -7,8 +7,7 @@ use crate::{
     Globals,
     app::domain::events::{DomainEvent, SceneEvent},
     assets::{
-        AssetStore, LoadedMaterial, LoadedMaterialId, LoadedMaterialTexture, LoadedMesh,
-        LoadedMeshId, LoadedNode, LoadedScene, LoadedSubMesh, LoadedTexture, LoadedTextureId,
+        AssetStore, LoadedMaterial, LoadedNode, LoadedScene, LoadedSubMesh, LoadedTexture,
         MeshVertexData,
         material_desc::{MaterialDesc, MaterialTextureSlot},
         texture_asset::{SamplerDesc, TextureDesc, TextureUsage},
@@ -191,21 +190,15 @@ pub fn spawn_scene(
     asset_store: &mut AssetStore,
     root_transform: TransformComponent,
 ) {
-    let LoadedScene { meshes, materials, textures, nodes, name } = loaded;
-    let Some(registered_meshes) = asset_store.register(meshes, materials, textures) else {
-        log::error!("Failed to register loaded scene assets: invalid local references or asset ID exhaustion");
+    let Some((mesh_ids, nodes, name)) = asset_store.register(loaded) else {
+        log::error!("Failed to register loaded scene: invalid local references or asset ID exhaustion");
         return;
     };
-    let mesh_ids: std::collections::HashMap<LoadedMeshId, _> =
-        registered_meshes.iter().copied().collect();
-    if nodes.iter().filter_map(|node| node.mesh).any(|id| !mesh_ids.contains_key(&id)) {
-        asset_store.release_many(registered_meshes.iter().map(|(_, id)| (*id).into()));
-        log::error!("Loaded scene contains a node with an unknown local mesh ID");
-        return;
-    }
 
     let mut mesh_node_indices = Vec::new();
-    collect_mesh_nodes(&nodes, 0, &mut mesh_node_indices);
+    if !nodes.is_empty() {
+        collect_mesh_nodes(&nodes, 0, &mut mesh_node_indices);
+    }
     let mut node_to_entity = vec![None; nodes.len()];
 
     for node_idx in mesh_node_indices.iter() {
@@ -216,9 +209,7 @@ pub fn spawn_scene(
             node.local_transform.clone()
         };
         let entity = world.push((
-            TagComponent {
-                name: node.name.clone(),
-            },
+            TagComponent { name: node.name.clone() },
             transform,
             HierarchyComponent::default(),
             GlobalModelComponent::default(),
@@ -226,24 +217,24 @@ pub fn spawn_scene(
         if *node_idx == 0
             && let Some(mut entry) = world.entry(entity)
         {
-            entry.add_component(SceneComponent {
-                path: name.clone(),
-            });
+            entry.add_component(SceneComponent { path: name.clone() });
         }
         node_to_entity[*node_idx] = Some(entity);
     }
 
     for node_idx in mesh_node_indices.iter() {
         let node = &nodes[*node_idx];
-        if let Some(source_mesh_id) = node.mesh {
+        if let Some(local_mesh_index) = node.mesh {
             let entity = node_to_entity[*node_idx].unwrap();
-            let mesh_id = mesh_ids.get(&source_mesh_id).expect("node references a loaded mesh");
-            // Acquire one reference for this entity before releasing the group's
-            // temporary references below. The entity now owns this MeshId.
-            asset_store.retain((*mesh_id).into());
+            let Some(mesh_id) = mesh_ids.get(local_mesh_index).copied() else {
+                asset_store.release_many(mesh_ids.iter().copied().map(Into::into));
+                log::error!("Loaded node references a mesh index outside LoadedScene::meshes");
+                return;
+            };
+            asset_store.retain(mesh_id.into());
             if let Some(mut entry) = world.entry(entity) {
-                entry.add_component(MeshComponent { handle: *mesh_id });
-                if let Some(mesh_asset) = asset_store.meshes.get(*mesh_id) {
+                entry.add_component(MeshComponent { handle: mesh_id });
+                if let Some(mesh_asset) = asset_store.meshes.get(mesh_id) {
                     let bbox = &mesh_asset.desc.bounds;
                     entry.add_component(BoundingBoxComponent {
                         bounding_box: bbox.clone(),
@@ -254,19 +245,14 @@ pub fn spawn_scene(
         }
     }
 
-    // Each entity has acquired its own mesh reference. Release the loaded scene's
-    // temporary references; meshes remain alive for as long as their entities do.
-    asset_store.release_many(registered_meshes.iter().map(|(_, mesh_id)| (*mesh_id).into()));
+    // Each entity owns its mesh reference; release the temporary references returned by registration.
+    asset_store.release_many(mesh_ids.iter().copied().map(Into::into));
 
     for node_idx in mesh_node_indices.iter() {
         let node = &nodes[*node_idx];
-        let Some(parent) = node_to_entity[*node_idx] else {
-            continue;
-        };
+        let Some(parent) = node_to_entity[*node_idx] else { continue; };
         for &child_idx in &node.children {
-            let Some(child) = node_to_entity[child_idx] else {
-                continue;
-            };
+            let Some(child) = node_to_entity.get(child_idx).copied().flatten() else { continue; };
             if let Ok(mut entry) = world.entry_mut(parent)
                 && let Ok(h) = entry.get_component_mut::<HierarchyComponent>()
             {
@@ -280,7 +266,6 @@ pub fn spawn_scene(
         }
     }
 }
-
 
 
 /// Builds the built-in textured cube scene payload. It contains only scene-local IDs;
