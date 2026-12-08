@@ -1,6 +1,6 @@
 use image::DynamicImage;
 
-use crate::assets::loaded_scene::{Format, LoadedTexture};
+use crate::assets::loaded_scene::LoadedTexture;
 
 pub fn read_textures(images: &[gltf::image::Data]) -> Vec<Option<LoadedTexture>> {
     images
@@ -50,7 +50,6 @@ fn image_bytes(data: &gltf::image::Data, index: usize) -> Option<LoadedTexture> 
     Some(LoadedTexture {
         pixels: rgba.into_raw(),
         size,
-        format: Format::R8G8B8A8,
     })
 }
 
