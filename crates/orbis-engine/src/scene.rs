@@ -267,7 +267,7 @@ pub fn spawn_scene(
 }
 
 
-/// Builds the built-in textured cube scene payload. It contains only scene-local IDs;
+/// Builds the built-in textured cube payload. References are vector indices local to this scene.
 /// AssetStore assigns global IDs when the scene is spawned.
 pub(crate) fn demo_cube_scene() -> LoadedScene {
     // Keep vertices independent per face: sharing cube corners would average
