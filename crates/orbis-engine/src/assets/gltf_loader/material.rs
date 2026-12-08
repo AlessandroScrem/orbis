@@ -15,7 +15,7 @@ impl From<gltf::material::AlphaMode> for AlphaMode {
 impl From<gltf::texture::Info<'_>> for TextureInfo {
     fn from(info: gltf::texture::Info<'_>) -> Self {
         TextureInfo {
-            id: info.texture().index() as u32,
+            id: info.texture().source().index() as u32,
             tex_coord: info.tex_coord(),
             transform: info.texture_transform().map(|t| TextureTransform {
                 offset: t.offset(),
@@ -69,7 +69,7 @@ fn parse_gltf_material_sheen(mat: &gltf::Material) -> Option<SheenExt> {
 }
 
 fn parse_normal_texture(normal_texture: gltf::material::NormalTexture) -> (TextureInfo, f32) {
-    let id = normal_texture.texture().index() as u32;
+    let id = normal_texture.texture().source().index() as u32;
     let tex_coord = normal_texture.tex_coord();
     let transform = normal_texture
         .extension_value("KHR_texture_transform")
@@ -89,7 +89,7 @@ fn parse_normal_texture(normal_texture: gltf::material::NormalTexture) -> (Textu
 fn parse_occlusion_texture(
     occlusion_texture: gltf::material::OcclusionTexture,
 ) -> (TextureInfo, f32) {
-    let id = occlusion_texture.texture().index() as u32;
+    let id = occlusion_texture.texture().source().index() as u32;
     let tex_coord = occlusion_texture.tex_coord();
     let transform = occlusion_texture
         .extension_value("KHR_texture_transform")
