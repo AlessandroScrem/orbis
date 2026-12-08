@@ -94,13 +94,6 @@ impl AssetStore {
         Some(id)
     }
 
-    /// Converts scene-local vector indices into global asset IDs and registers dependencies.
-    /// The returned mesh IDs are ordered exactly like LoadedScene::meshes.
-
-
-
-
-
 
     fn track_mesh_asset(&mut self, id: MeshId, created: bool) {
         if !created {
