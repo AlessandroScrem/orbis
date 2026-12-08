@@ -16,7 +16,7 @@ use std::{collections::{HashMap, HashSet, VecDeque}, path::PathBuf, sync::Arc};
 
 use crate::assets::{
     ibl_asset::IblAsset,
-    loaded_scene::{AlphaMode as LoadedAlphaMode, LoadedMaterial, LoadedNode, LoadedScene, LoadedTexture, TextureInfo},
+    loaded_scene::{AlphaMode as LoadedAlphaMode, LoadedNode, LoadedScene, LoadedTexture, TextureInfo},
     material_asset::MaterialAsset,
     material_desc::{AlphaMode, MaterialDesc, MaterialTextureSlot, Sheen, TextureTransform, Transmission, Volume, IOR},
     mesh_asset::{MeshAsset, MeshDesc, MeshSource, SubMesh},
