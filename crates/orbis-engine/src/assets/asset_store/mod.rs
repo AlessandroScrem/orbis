@@ -128,7 +128,7 @@ impl AssetStore {
         let mut material_roots = Vec::<MaterialId>::new();
         let mut registered_meshes = Vec::<MeshId>::with_capacity(meshes.len());
 
-        for material in materials {
+        for (material_index, material) in materials.into_iter().enumerate() {
             let mut desc = MaterialDesc::default();
             desc.name = material.name;
             desc.base_color_factor = crate::math::Vec4::new(
@@ -184,7 +184,7 @@ impl AssetStore {
                 if !self.attach_loaded_texture(&mut desc, &textures, info, MaterialTextureSlot::Volume, &mut texture_roots) { self.rollback_import(&[], &material_roots, &texture_roots); return None; }
             }
 
-            let key = format!("{}:{:?}", name, desc.name);
+            let key = format!("{}:{}", name, material_index);
             let Some(id) = self.create_material(MaterialAsset { desc, key }) else {
                 self.rollback_import(&[], &material_roots, &texture_roots);
                 return None;
@@ -195,7 +195,7 @@ impl AssetStore {
         for (mesh_index, mesh) in meshes.into_iter().enumerate() {
             let submeshes = mesh.submeshes.into_iter().map(|submesh| SubMesh {
                 index_range: submesh.index_range,
-                material: material_roots.get(submesh.material).copied()?,
+                material: material_roots[submesh.material],
             }).collect();
 
             let asset = MeshAsset {
