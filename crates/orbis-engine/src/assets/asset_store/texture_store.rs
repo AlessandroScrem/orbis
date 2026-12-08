@@ -2,6 +2,7 @@ use std::collections::HashMap;
 
 use crate::assets::TextureAsset;
 use crate::assets::asset_store::{AssetIdAllocator, TextureId};
+use crate::assets::texture_asset::TextureDesc;
 
 /// Concrete CPU storage for texture assets.
 ///
@@ -10,7 +11,7 @@ use crate::assets::asset_store::{AssetIdAllocator, TextureId};
 pub(crate) struct TextureStore {
     ids: AssetIdAllocator<TextureId>,
     textures: HashMap<TextureId, TextureAsset>,
-    keys: HashMap<crate::assets::texture_asset::TextureDesc, TextureId>,
+    keys: HashMap<TextureDesc, TextureId>,
 }
 
 impl TextureStore {
@@ -30,6 +31,10 @@ impl TextureStore {
         self.textures.get(&id)
     }
 
+    pub(super) fn get_mut(&mut self, id: TextureId) -> Option<&mut TextureAsset> {
+        self.textures.get_mut(&id)
+    }
+
     pub(super) fn remove(&mut self, id: TextureId) -> Option<TextureAsset> {
         let asset = self.textures.remove(&id)?;
         self.keys.remove(&asset.desc);
@@ -45,31 +50,31 @@ impl TextureStore {
 #[cfg(test)]
 mod tests {
     use super::TextureStore;
-    use crate::assets::texture_asset::{SamplerDesc, TextureAsset, TextureDesc, TextureUsage};
+    use crate::assets::texture_asset::{ColorSpace, SamplerDesc, TextureAsset, TextureUsage};
     use std::path::PathBuf;
+    use std::sync::Arc;
 
     fn texture(path: &str, usage: TextureUsage) -> TextureAsset {
         TextureAsset {
-            desc: TextureDesc::File {
+            desc: crate::assets::texture_asset::TextureDesc::File {
                 path: PathBuf::from(path),
                 usage,
                 sampler: SamplerDesc::default(),
                 mipmaps: true,
             },
+            cpu_data: None,
         }
     }
 
     fn image_texture(pixels: &[u8], usage: TextureUsage) -> TextureAsset {
-        TextureAsset {
-            desc: TextureDesc::Data {
-                pixels: std::sync::Arc::from(pixels),
-                size: (1, 1),
-                format: usage.color_space(),
-                usage,
-                sampler: SamplerDesc::default(),
-                mipmaps: true,
-            },
-        }
+        TextureAsset::from_data(
+            Arc::from(pixels),
+            (1, 1),
+            usage.color_space(),
+            usage,
+            SamplerDesc::default(),
+            true,
+        )
     }
 
     #[test]
@@ -120,5 +125,15 @@ mod tests {
         assert!(inserted);
         assert_ne!(linear, first);
         assert_eq!(store.iter().count(), 3);
+    }
+
+    #[test]
+    fn clearing_pixels_keeps_the_store_key_removable() {
+        let mut store = TextureStore::default();
+        let (id, _) = store.insert(image_texture(&[1, 2, 3, 4], TextureUsage::Albedo));
+        store.get_mut(id).unwrap().cpu_data = None;
+
+        assert!(store.get(id).unwrap().cpu_data.is_none());
+        assert!(store.remove(id).is_some());
     }
 }
