@@ -35,13 +35,10 @@ impl TextureStore {
         self.keys.remove(&asset.desc);
         Some(asset)
     }
+
     #[cfg(test)]
     pub(crate) fn iter(&self) -> impl Iterator<Item = (TextureId, &TextureAsset)> {
         self.textures.iter().map(|(id, asset)| (*id, asset))
-    }
-
-    pub(super) fn into_assets(self) -> Vec<(TextureId, TextureAsset)> {
-        self.textures.into_iter().collect()
     }
 }
 
@@ -51,11 +48,24 @@ mod tests {
     use crate::assets::texture_asset::{SamplerDesc, TextureAsset, TextureDesc, TextureUsage};
     use std::path::PathBuf;
 
-    fn texture(path: &str) -> TextureAsset {
+    fn texture(path: &str, usage: TextureUsage) -> TextureAsset {
         TextureAsset {
             desc: TextureDesc::File {
                 path: PathBuf::from(path),
-                usage: TextureUsage::Albedo,
+                usage,
+                sampler: SamplerDesc::default(),
+                mipmaps: true,
+            },
+        }
+    }
+
+    fn image_texture(pixels: &[u8], usage: TextureUsage) -> TextureAsset {
+        TextureAsset {
+            desc: TextureDesc::Data {
+                pixels: std::sync::Arc::from(pixels),
+                size: (1, 1),
+                format: usage.color_space(),
+                usage,
                 sampler: SamplerDesc::default(),
                 mipmaps: true,
             },
@@ -65,10 +75,10 @@ mod tests {
     #[test]
     fn texture_store_deduplicates_by_description_and_removes_key() {
         let mut store = TextureStore::default();
-        let (first, inserted) = store.insert(texture("albedo.png")).unwrap();
+        let (first, inserted) = store.insert(texture("albedo.png", TextureUsage::Albedo)).unwrap();
         assert!(inserted);
 
-        let (duplicate, inserted) = store.insert(texture("albedo.png")).unwrap();
+        let (duplicate, inserted) = store.insert(texture("albedo.png", TextureUsage::Albedo)).unwrap();
         assert!(!inserted);
         assert_eq!(duplicate, first);
         assert_eq!(store.iter().count(), 1);
@@ -76,7 +86,7 @@ mod tests {
         assert!(store.remove(first).is_some());
         assert!(store.get(first).is_none());
 
-        let (reinserted, inserted) = store.insert(texture("albedo.png")).unwrap();
+        let (reinserted, inserted) = store.insert(texture("albedo.png", TextureUsage::Albedo)).unwrap();
         assert!(inserted);
         assert_ne!(reinserted, first);
     }
@@ -84,15 +94,31 @@ mod tests {
     #[test]
     fn texture_store_keeps_usage_variants_separate() {
         let mut store = TextureStore::default();
-        let (albedo, _) = store.insert(texture("shared.png")).unwrap();
-        let mut normal = texture("shared.png");
-        let TextureDesc::File { usage, .. } = &mut normal.desc;
-        *usage = TextureUsage::Normal;
-
-        let (normal, inserted) = store.insert(normal).unwrap();
+        let (albedo, _) = store.insert(texture("shared.png", TextureUsage::Albedo)).unwrap();
+        let (normal, inserted) = store.insert(texture("shared.png", TextureUsage::Normal)).unwrap();
 
         assert!(inserted);
         assert_ne!(albedo, normal);
         assert_eq!(store.iter().count(), 2);
+    }
+
+    #[test]
+    fn texture_store_deduplicates_decoded_images_by_content() {
+        let mut store = TextureStore::default();
+        let (first, inserted) = store.insert(image_texture(&[1, 2, 3, 4], TextureUsage::Albedo)).unwrap();
+        assert!(inserted);
+
+        let (same, inserted) = store.insert(image_texture(&[1, 2, 3, 4], TextureUsage::Albedo)).unwrap();
+        assert!(!inserted);
+        assert_eq!(same, first);
+
+        let (different, inserted) = store.insert(image_texture(&[4, 3, 2, 1], TextureUsage::Albedo)).unwrap();
+        assert!(inserted);
+        assert_ne!(different, first);
+
+        let (linear, inserted) = store.insert(image_texture(&[1, 2, 3, 4], TextureUsage::Normal)).unwrap();
+        assert!(inserted);
+        assert_ne!(linear, first);
+        assert_eq!(store.iter().count(), 3);
     }
 }

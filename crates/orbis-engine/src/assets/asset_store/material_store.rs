@@ -34,12 +34,4 @@ impl MaterialStore {
         self.keys.remove(&asset.key);
         Some(asset)
     }
-
-    pub(crate) fn iter(&self) -> impl Iterator<Item = (MaterialId, &MaterialAsset)> {
-        self.materials.iter().map(|(id, asset)| (*id, asset))
-    }
-
-    pub(super) fn into_assets(self) -> Vec<(MaterialId, MaterialAsset)> {
-        self.materials.into_iter().collect()
-    }
 }

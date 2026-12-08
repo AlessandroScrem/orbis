@@ -39,10 +39,6 @@ impl MeshStore {
     pub(crate) fn iter(&self) -> impl Iterator<Item = (MeshId, &MeshAsset)> {
         self.meshes.iter().map(|(id, asset)| (*id, asset))
     }
-
-    pub(super) fn into_assets(self) -> Vec<(MeshId, MeshAsset)> {
-        self.meshes.into_iter().collect()
-    }
 }
 
 #[cfg(test)]

@@ -360,10 +360,6 @@ impl AlphaMode {
             AlphaMode::Blend => (2, 0.0),
         }
     }
-
-    pub fn mask_default() -> Self {
-        AlphaMode::Mask { alpha_cutoff: 0.5 }
-    }
 }
 
 impl Eq for AlphaMode {}

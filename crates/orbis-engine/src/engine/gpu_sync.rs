@@ -155,8 +155,8 @@ pub(crate) fn sync_gpu_assets(
         }
     }
 
-    // Texture assets contain CPU-side descriptions/paths, not GPU objects.
-    // Decode them on a worker; upload the resulting pixels in poll below.
+    // Texture assets contain file descriptors or decoded CPU image data, never GPU objects.
+    // Resolve file-backed textures and forward imported pixels on a worker; upload in poll below.
     // Materials that use a changed texture are rebuilt when its GPU view changes.
     let jobs = texture_created_or_updated
         .into_iter()

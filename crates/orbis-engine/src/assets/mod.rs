@@ -1,6 +1,7 @@
 mod file;
 mod image_decoder;
 mod loaded_scene;
+pub(crate) mod scene_registration;
 mod vertexdata;
 pub(crate) mod asset_store;
 
@@ -13,7 +14,8 @@ pub(crate) mod texture_asset;
 pub(crate) mod texture_upload;
 
 pub(crate) use self::asset_store::AssetStore;
-pub(crate) use self::loaded_scene::{LoadedMaterial, LoadedMaterialId, LoadedMaterialTexture, LoadedMesh, LoadedMeshId, LoadedNode, LoadedScene, LoadedSubMesh, LoadedTexture, LoadedTextureId};
+pub(crate) use self::scene_registration::{register_scene, RegisteredScene};
+pub(crate) use self::loaded_scene::{LoadedMaterial, LoadedMesh, LoadedNode, LoadedScene, LoadedSubMesh, LoadedTexture, TextureInfo};
 pub(crate) use self::asset_store::{IblId, MaterialId, MeshId, ResourceStats, TextureId};
 pub(crate) use self::ibl_asset::IblAsset;
 pub(crate) use self::material_asset::MaterialAsset;
