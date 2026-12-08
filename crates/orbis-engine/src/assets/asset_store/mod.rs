@@ -16,7 +16,7 @@ use std::{collections::{HashMap, HashSet, VecDeque}, path::PathBuf, sync::Arc};
 
 use crate::assets::{
     ibl_asset::IblAsset,
-    loaded_scene::{AlphaMode as LoadedAlphaMode, LoadedMaterial, LoadedScene, LoadedTexture, TextureInfo},
+    loaded_scene::{AlphaMode as LoadedAlphaMode, LoadedMaterial, LoadedNode, LoadedScene, LoadedTexture, TextureInfo},
     material_asset::MaterialAsset,
     material_desc::{AlphaMode, MaterialDesc, MaterialTextureSlot, Sheen, TextureTransform, Transmission, Volume, IOR},
     mesh_asset::{MeshAsset, MeshDesc, MeshSource, SubMesh},
@@ -97,7 +97,7 @@ impl AssetStore {
 
     /// Converts scene-local vector indices into global asset IDs and registers dependencies.
     /// The returned mesh IDs are ordered exactly like LoadedScene::meshes.
-    pub(crate) fn register(&mut self, loaded: LoadedScene) -> Option<(Vec<MeshId>, Vec<crate::assets::loaded_scene::LoadedNode>, String)> {
+    pub(crate) fn register(&mut self, loaded: LoadedScene) -> Option<(Vec<MeshId>, Vec<LoadedNode>, String)> {
         let LoadedScene { meshes, materials, textures, nodes, name } = loaded;
 
         // Validate every local reference before mutating the stores.
