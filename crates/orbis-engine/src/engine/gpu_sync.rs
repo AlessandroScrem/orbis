@@ -50,7 +50,7 @@ impl TextureLoadService {
     fn request(&mut self, jobs: Vec<(TextureId, TextureDesc, Option<Arc<[u8]>>)>) {
         let jobs = jobs
             .into_iter()
-            .map(|(id, desc)| {
+            .map(|(id, desc, cpu_data)| {
                 self.next_generation = self.next_generation.wrapping_add(1);
                 let generation = self.next_generation;
                 self.generations.insert(id, generation);
