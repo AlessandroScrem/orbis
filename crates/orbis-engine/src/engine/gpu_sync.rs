@@ -16,6 +16,7 @@ use crate::renderer::{ImguiRender, MaterialPreviewRenderer};
 use rayon::iter::{IntoParallelIterator, ParallelIterator};
 use std::collections::{HashMap, HashSet};
 use std::sync::mpsc::{self, Receiver, Sender};
+use std::sync::Arc;
 
 type DecodedTexture = (TextureId, u64, Result<TextureData, ()>);
 
@@ -46,7 +47,7 @@ impl TextureLoadService {
         }
     }
 
-    fn request(&mut self, jobs: Vec<(TextureId, TextureDesc)>) {
+    fn request(&mut self, jobs: Vec<(TextureId, TextureDesc, Option<Arc<[u8]>>)>) {
         let jobs = jobs
             .into_iter()
             .map(|(id, desc)| {
@@ -54,7 +55,7 @@ impl TextureLoadService {
                 let generation = self.next_generation;
                 self.generations.insert(id, generation);
                 self.states.insert(id, TextureLoadState::Pending);
-                (id, generation, desc)
+                (id, generation, desc, cpu_data)
             })
             .collect::<Vec<_>>();
 
@@ -66,7 +67,9 @@ impl TextureLoadService {
         std::thread::spawn(move || {
             let decoded = jobs
                 .into_par_iter()
-                .map(|(id, generation, desc)| (id, generation, load_and_decode(desc).ok_or(())))
+                .map(|(id, generation, desc, cpu_data)| {
+                    (id, generation, load_and_decode(desc, cpu_data).ok_or(()))
+                })
                 .collect();
             let _ = sender.send(decoded);
         });
@@ -160,9 +163,13 @@ pub(crate) fn sync_gpu_assets(
     // Materials that use a changed texture are rebuilt when its GPU view changes.
     let jobs = texture_created_or_updated
         .into_iter()
-        .filter_map(|id| asset_store.textures.get(id).map(|asset| (id, asset.desc.clone())))
+        .filter_map(|id| {
+            asset_store.textures.get(id).map(|asset| {
+                (id, asset.desc.clone(), asset.cpu_data.clone())
+            })
+        })
         .collect::<Vec<_>>();
-    for (id, _) in &jobs {
+    for (id, _, _) in &jobs {
         remove_gpu_texture(texture_cache, imgui_render, *id);
         rebuild_materials_using_texture(
             asset_store,
@@ -199,6 +206,7 @@ pub(crate) fn sync_gpu_assets(
                 id,
                 texture,
             );
+            asset_store.release_texture_data(id);
         }
         changed_textures.insert(id);
 
