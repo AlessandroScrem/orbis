@@ -42,7 +42,7 @@ pub enum TextureDesc {
         sampler: SamplerDesc,
         mipmaps: bool,
     },
-    /// Decoded image data. Vec equality/hash compares the full pixel payload,
+    /// Decoded image data. Arc equality/hash compares the full pixel payload,
     /// so the store deduplicates by exact content rather than by a lossy hash.
     Data {
         pixels: Arc<[u8]>,
