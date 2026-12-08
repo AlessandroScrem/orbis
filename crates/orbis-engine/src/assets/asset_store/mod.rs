@@ -125,6 +125,11 @@ impl AssetStore {
             return None;
         }
 
+        // Share one immutable CPU pixel buffer for every use of the same imported image.
+        let texture_pixels = textures.iter().map(|texture| {
+            texture.as_ref().map(|texture| Arc::<[u8]>::from(texture.pixels.clone()))
+        }).collect::<Vec<_>>();
+
         let mut texture_roots = Vec::<TextureId>::new();
         let mut material_roots = Vec::<MaterialId>::new();
         let mut registered_meshes = Vec::<MeshId>::with_capacity(meshes.len());
@@ -162,7 +167,7 @@ impl AssetStore {
             });
 
             if let Some(info) = material.base_texture.as_ref() {
-                if !self.attach_loaded_texture(&mut desc, &textures, info, MaterialTextureSlot::BaseColor, &mut texture_roots) { self.rollback_import(&[], &material_roots, &texture_roots); return None; }
+                if !self.attach_loaded_texture(&mut desc, &textures, &texture_pixels, info, MaterialTextureSlot::BaseColor, &mut texture_roots) { self.rollback_import(&[], &material_roots, &texture_roots); return None; }
             }
             if let Some((info, scale)) = material.normal_texture.as_ref() {
                 desc.normal_scale = *scale;
@@ -228,6 +233,7 @@ impl AssetStore {
         &mut self,
         desc: &mut MaterialDesc,
         textures: &[Option<LoadedTexture>],
+        pixel_data: &[Option<Arc<[u8]>>],
         info: &TextureInfo,
         slot: MaterialTextureSlot,
         roots: &mut Vec<TextureId>,
@@ -236,7 +242,7 @@ impl AssetStore {
         let usage = crate::assets::texture_asset::TextureUsage::from(slot);
         let asset = TextureAsset {
             desc: TextureDesc::Data {
-                pixels: Arc::from(texture.pixels.clone()),
+                pixels: pixel_data.get(info.id as usize)?.as_ref()?.clone(),
                 size: texture.size,
                 format: usage.color_space(),
                 usage,
