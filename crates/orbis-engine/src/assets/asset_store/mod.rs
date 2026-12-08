@@ -2,10 +2,10 @@ mod asset_id;
 mod dependency_graph;
 mod resource_stats;
 
+mod ibl_store;
+mod material_store;
 mod mesh_store;
 mod texture_store;
-mod material_store;
-mod ibl_store;
 
 pub(crate) use self::ibl_store::IblStore;
 pub(crate) use self::material_store::MaterialStore;
@@ -15,15 +15,12 @@ pub(crate) use self::texture_store::TextureStore;
 use std::collections::{HashMap, HashSet, VecDeque};
 
 use crate::assets::{
-    ibl_asset::IblAsset,
-    material_asset::MaterialAsset,
-    material_desc::MaterialDesc,
-    mesh_asset::MeshAsset,
-    texture_asset::TextureAsset,
+    ibl_asset::IblAsset, material_asset::MaterialAsset, material_desc::MaterialDesc,
+    mesh_asset::MeshAsset, texture_asset::TextureAsset,
 };
 
-use self::dependency_graph::DependencyGraph;
 pub(crate) use self::asset_id::{AssetId, AssetIdAllocator, IblId, MaterialId, MeshId, TextureId};
+use self::dependency_graph::DependencyGraph;
 pub(crate) use self::resource_stats::ResourceStats;
 
 #[derive(Debug, Hash, Clone, Copy, PartialEq, Eq)]
@@ -60,47 +57,47 @@ pub(crate) struct AssetStore {
 }
 
 impl AssetStore {
-
     /// Creates an asset and returns one owned reference.
     ///
     /// Reusing an existing asset acquires another reference for the caller.
-    pub(crate) fn create_mesh(&mut self, asset: MeshAsset) -> Option<MeshId> {
-        let (id, created) = self.meshes.insert(asset)?;
+    pub(crate) fn create_mesh(&mut self, asset: MeshAsset) -> MeshId {
+        let (id, created) = self.meshes.insert(asset);
         self.track_mesh_asset(id, created);
-        Some(id)
+        id
     }
 
     /// Creates a texture and returns one owned reference.
     /// Reusing an existing texture acquires another reference for the caller.
-    pub(crate) fn create_texture(&mut self, asset: TextureAsset) -> Option<TextureId> {
-        let (id, created) = self.textures.insert(asset)?;
+    pub(crate) fn create_texture(&mut self, asset: TextureAsset) -> TextureId {
+        let (id, created) = self.textures.insert(asset);
         self.track_texture_asset(id, created);
-        Some(id)
+        id
     }
 
     /// Creates a material and returns one owned reference.
     /// Reusing an existing material acquires another reference for the caller.
-    pub(crate) fn create_material(&mut self, asset: MaterialAsset) -> Option<MaterialId> {
-        let (id, created) = self.materials.insert(asset)?;
+    pub(crate) fn create_material(&mut self, asset: MaterialAsset) -> MaterialId {
+        let (id, created) = self.materials.insert(asset);
         self.track_material_asset(id, created);
-        Some(id)
+        id
     }
 
     /// Creates an IBL and returns one owned reference.
     /// Reusing an existing IBL acquires another reference for the caller.
-    pub(crate) fn create_ibl(&mut self, asset: IblAsset) -> Option<IblId> {
-        let (id, created) = self.ibls.insert(asset)?;
+    pub(crate) fn create_ibl(&mut self, asset: IblAsset) -> IblId {
+        let (id, created) = self.ibls.insert(asset);
         self.track_ibl_asset(id, created);
-        Some(id)
+        id
     }
-
 
     fn track_mesh_asset(&mut self, id: MeshId, created: bool) {
         if !created {
             self.retain(id.into());
             return;
         }
-        let Some(asset) = self.meshes.get(id) else { return; };
+        let Some(asset) = self.meshes.get(id) else {
+            return;
+        };
         let size = asset.estimated_size();
         let dependencies = unique_dependencies(asset.dependencies());
         self.register_asset(id.into(), dependencies);
@@ -112,7 +109,9 @@ impl AssetStore {
             self.retain(id.into());
             return;
         }
-        let Some(asset) = self.textures.get(id) else { return; };
+        let Some(asset) = self.textures.get(id) else {
+            return;
+        };
         let size = asset.estimated_size();
         self.register_asset(id.into(), Vec::new());
         self.stats.textures.add(size);
@@ -123,7 +122,9 @@ impl AssetStore {
             self.retain(id.into());
             return;
         }
-        let Some(asset) = self.materials.get(id) else { return; };
+        let Some(asset) = self.materials.get(id) else {
+            return;
+        };
         let size = asset.estimated_size();
         let dependencies = unique_dependencies(asset.dependencies());
         self.register_asset(id.into(), dependencies);
@@ -135,7 +136,9 @@ impl AssetStore {
             self.retain(id.into());
             return;
         }
-        let Some(asset) = self.ibls.get(id) else { return; };
+        let Some(asset) = self.ibls.get(id) else {
+            return;
+        };
         let size = asset.estimated_size();
         let dependencies = unique_dependencies(asset.dependencies());
         self.register_asset(id.into(), dependencies);
@@ -148,7 +151,10 @@ impl AssetStore {
             self.graph.add(id, dependency);
             self.retain(dependency);
         }
-        self.events.push_back(AssetEvent { id, kind: AssetEventKind::Created });
+        self.events.push_back(AssetEvent {
+            id,
+            kind: AssetEventKind::Created,
+        });
     }
 
     /// Acquires one additional owned reference to an existing asset.
@@ -156,7 +162,9 @@ impl AssetStore {
     pub(crate) fn retain(&mut self, id: AssetId) {
         if self.contains(id) {
             let count = self.ref_counts.entry(id).or_insert(0);
-            *count = count.checked_add(1).expect("asset reference count overflow");
+            *count = count
+                .checked_add(1)
+                .expect("asset reference count overflow");
         }
     }
 
@@ -189,22 +197,31 @@ impl AssetStore {
     /// dependency references with those required by the new descriptor.
     pub(crate) fn update_material(&mut self, id: MaterialId, desc: MaterialDesc) {
         let Some((previous_size, previous_dependencies)) = self.materials.get(id).map(|asset| {
-            (asset.estimated_size(), unique_dependencies(asset.dependencies()))
+            (
+                asset.estimated_size(),
+                unique_dependencies(asset.dependencies()),
+            )
         }) else {
             return;
         };
 
-        let Some(asset) = self.materials.get_mut(id) else { return; };
+        let Some(asset) = self.materials.get_mut(id) else {
+            return;
+        };
         asset.desc = desc;
         let updated_size = asset.estimated_size();
         let updated_dependencies = unique_dependencies(asset.dependencies());
 
-        self.stats.materials.estimated_bytes = self.stats.materials.estimated_bytes
+        self.stats.materials.estimated_bytes = self
+            .stats
+            .materials
+            .estimated_bytes
             .saturating_sub(previous_size)
             .saturating_add(updated_size);
 
         if previous_dependencies != updated_dependencies {
-            self.graph.replace_dependencies(id.into(), &updated_dependencies);
+            self.graph
+                .replace_dependencies(id.into(), &updated_dependencies);
             for dependency in &updated_dependencies {
                 if !previous_dependencies.contains(dependency) {
                     self.retain(*dependency);
@@ -217,7 +234,10 @@ impl AssetStore {
             }
         }
 
-        self.events.push_back(AssetEvent { id: id.into(), kind: AssetEventKind::Updated });
+        self.events.push_back(AssetEvent {
+            id: id.into(),
+            kind: AssetEventKind::Updated,
+        });
     }
 
     /// Returns the materials that directly depend on the given texture.
@@ -249,16 +269,29 @@ impl AssetStore {
     fn remove_recursive(&mut self, id: AssetId) {
         let removed = match id {
             AssetId::Mesh(id) => self.meshes.remove(id).map(|asset| {
-                (asset.estimated_size(), unique_dependencies(asset.dependencies()), 0u8)
+                (
+                    asset.estimated_size(),
+                    unique_dependencies(asset.dependencies()),
+                    0u8,
+                )
             }),
-            AssetId::Texture(id) => self.textures.remove(id).map(|asset| {
-                (asset.estimated_size(), Vec::new(), 1u8)
-            }),
+            AssetId::Texture(id) => self
+                .textures
+                .remove(id)
+                .map(|asset| (asset.estimated_size(), Vec::new(), 1u8)),
             AssetId::Material(id) => self.materials.remove(id).map(|asset| {
-                (asset.estimated_size(), unique_dependencies(asset.dependencies()), 2u8)
+                (
+                    asset.estimated_size(),
+                    unique_dependencies(asset.dependencies()),
+                    2u8,
+                )
             }),
             AssetId::Ibl(id) => self.ibls.remove(id).map(|asset| {
-                (asset.estimated_size(), unique_dependencies(asset.dependencies()), 3u8)
+                (
+                    asset.estimated_size(),
+                    unique_dependencies(asset.dependencies()),
+                    3u8,
+                )
             }),
         };
 
@@ -269,14 +302,25 @@ impl AssetStore {
         };
 
         match kind {
-            0 => { self.stats.meshes.remove(size); }
-            1 => { self.stats.textures.remove(size); }
-            2 => { self.stats.materials.remove(size); }
-            _ => { self.stats.ibls.remove(size); }
+            0 => {
+                self.stats.meshes.remove(size);
+            }
+            1 => {
+                self.stats.textures.remove(size);
+            }
+            2 => {
+                self.stats.materials.remove(size);
+            }
+            _ => {
+                self.stats.ibls.remove(size);
+            }
         }
         self.ref_counts.remove(&id);
         self.graph.remove_asset(id);
-        self.events.push_back(AssetEvent { id, kind: AssetEventKind::Removed });
+        self.events.push_back(AssetEvent {
+            id,
+            kind: AssetEventKind::Removed,
+        });
 
         for dependency in dependencies {
             self.release(dependency);
@@ -286,17 +330,20 @@ impl AssetStore {
 
 fn unique_dependencies(dependencies: Vec<AssetId>) -> Vec<AssetId> {
     let mut seen = HashSet::new();
-    dependencies.into_iter().filter(|id| seen.insert(*id)).collect()
+    dependencies
+        .into_iter()
+        .filter(|id| seen.insert(*id))
+        .collect()
 }
 
 #[cfg(test)]
 mod tests {
     use super::AssetStore;
-    use crate::assets::scene_registration::register_scene;
     use crate::assets::ibl_asset::IblAsset;
     use crate::assets::material_asset::MaterialAsset;
     use crate::assets::material_desc::{MaterialDesc, MaterialTextureSlot};
     use crate::assets::mesh_asset::{MeshAsset, MeshDesc, MeshSource, SubMesh};
+    use crate::assets::scene_registration::register_scene;
     use crate::assets::texture_asset::{SamplerDesc, TextureAsset, TextureDesc, TextureUsage};
     use std::path::PathBuf;
 
@@ -314,8 +361,8 @@ mod tests {
     #[test]
     fn register_maps_scene_indices_and_uses_image_pixels() {
         use crate::assets::loaded_scene::{
-            LoadedMaterial, LoadedMesh, LoadedNode, LoadedScene, LoadedSubMesh,
-            LoadedTexture, TextureInfo,
+            LoadedMaterial, LoadedMesh, LoadedNode, LoadedScene, LoadedSubMesh, LoadedTexture,
+            TextureInfo,
         };
         use crate::ecs::components::TransformComponent;
 
@@ -365,7 +412,10 @@ mod tests {
         let mesh = store.meshes.get(meshes[0]).unwrap();
         let material_id = mesh.desc.submeshes[0].material;
         let material = store.materials.get(material_id).unwrap();
-        let texture_id = material.desc.texture(MaterialTextureSlot::BaseColor).unwrap();
+        let texture_id = material
+            .desc
+            .texture(MaterialTextureSlot::BaseColor)
+            .unwrap();
         let texture = store.textures.get(texture_id).unwrap();
 
         assert!(matches!(
@@ -383,21 +433,32 @@ mod tests {
     #[test]
     fn concrete_stores_register_and_release_dependency_chains() {
         let mut store = AssetStore::default();
-        let (texture, created) = store.textures.insert(texture("albedo.png", TextureUsage::Albedo)).unwrap();
+        let (texture, created) = store
+            .textures
+            .insert(texture("albedo.png", TextureUsage::Albedo));
         store.track_texture_asset(texture, created);
         let mut desc = MaterialDesc::default();
         desc.set_texture(Some(texture), MaterialTextureSlot::BaseColor, 0, None);
-        let material = MaterialAsset { desc, key: "mat".into() };
-        let (material, created) = store.materials.insert(material).unwrap();
+        let material = MaterialAsset {
+            desc,
+            key: "mat".into(),
+        };
+        let (material, created) = store.materials.insert(material);
         store.track_material_asset(material, created);
         let mesh = MeshAsset {
             desc: MeshDesc {
-                submeshes: vec![SubMesh { index_range: 0..3, material }],
+                submeshes: vec![SubMesh {
+                    index_range: 0..3,
+                    material,
+                }],
                 ..MeshDesc::default()
             },
-            mesh_source: MeshSource::File { path: PathBuf::from("scene.gltf"), submesh_index: 0 },
+            mesh_source: MeshSource::File {
+                path: PathBuf::from("scene.gltf"),
+                submesh_index: 0,
+            },
         };
-        let (mesh, created) = store.meshes.insert(mesh).unwrap();
+        let (mesh, created) = store.meshes.insert(mesh);
         store.track_mesh_asset(mesh, created);
 
         store.release(texture.into());
@@ -417,19 +478,21 @@ mod tests {
     #[test]
     fn dependency_only_registration_is_owned_by_parent_assets() {
         let mut store = AssetStore::default();
-        let texture = store
-            .create_texture(texture("albedo.png", TextureUsage::Albedo))
-            .unwrap();
+        let texture = store.create_texture(texture("albedo.png", TextureUsage::Albedo));
 
         let mut desc = MaterialDesc::default();
         desc.set_texture(Some(texture), MaterialTextureSlot::BaseColor, 0, None);
-        let material = store
-            .create_material(MaterialAsset { desc, key: "gltf-material".into() })
-            .unwrap();
+        let material = store.create_material(MaterialAsset {
+            desc,
+            key: "gltf-material".into(),
+        });
 
         let mesh = MeshAsset {
             desc: MeshDesc {
-                submeshes: vec![SubMesh { index_range: 0..3, material }],
+                submeshes: vec![SubMesh {
+                    index_range: 0..3,
+                    material,
+                }],
                 ..MeshDesc::default()
             },
             mesh_source: MeshSource::File {
@@ -437,7 +500,7 @@ mod tests {
                 submesh_index: 0,
             },
         };
-        let mesh = store.create_mesh(mesh).unwrap();
+        let mesh = store.create_mesh(mesh);
 
         assert_eq!(store.ref_counts.get(&mesh.into()), Some(&1));
         assert_eq!(store.ref_counts.get(&material.into()), Some(&2));
@@ -457,10 +520,12 @@ mod tests {
     #[test]
     fn ibl_retains_its_hdr_texture() {
         let mut store = AssetStore::default();
-        let (texture, created) = store.textures.insert(texture("env.hdr", TextureUsage::HDR16)).unwrap();
+        let (texture, created) = store
+            .textures
+            .insert(texture("env.hdr", TextureUsage::HDR16));
         store.track_texture_asset(texture, created);
         let ibl = IblAsset::new(texture, "env.hdr");
-        let (ibl, created) = store.ibls.insert(ibl).unwrap();
+        let (ibl, created) = store.ibls.insert(ibl);
         store.track_ibl_asset(ibl, created);
 
         store.release(texture.into());
@@ -471,13 +536,14 @@ mod tests {
     #[test]
     fn releasing_importer_reference_preserves_dependency_reference() {
         let mut store = AssetStore::default();
-        let texture = store.create_texture(texture("owned.png", TextureUsage::Albedo)).unwrap();
+        let texture = store.create_texture(texture("owned.png", TextureUsage::Albedo));
 
         let mut desc = MaterialDesc::default();
         desc.set_texture(Some(texture), MaterialTextureSlot::BaseColor, 0, None);
-        let material = store
-            .create_material(MaterialAsset { desc, key: "owner".into() })
-            .unwrap();
+        let material = store.create_material(MaterialAsset {
+            desc,
+            key: "owner".into(),
+        });
 
         // Releasing the importer's reference must preserve the material's
         // dependency reference.
@@ -495,21 +561,30 @@ mod tests {
     #[test]
     fn updating_material_reconciles_texture_references() {
         let mut store = AssetStore::default();
-        let (first_texture, created) = store.textures
-            .insert(texture("first.png", TextureUsage::Albedo)).unwrap();
+        let (first_texture, created) = store
+            .textures
+            .insert(texture("first.png", TextureUsage::Albedo));
         store.track_texture_asset(first_texture, created);
-        let (second_texture, created) = store.textures
-            .insert(texture("second.png", TextureUsage::Albedo)).unwrap();
+        let (second_texture, created) = store
+            .textures
+            .insert(texture("second.png", TextureUsage::Albedo));
         store.track_texture_asset(second_texture, created);
 
         let mut initial_desc = MaterialDesc::default();
         initial_desc.set_texture(Some(first_texture), MaterialTextureSlot::BaseColor, 0, None);
-        let (material, created) = store.materials
-            .insert(MaterialAsset { desc: initial_desc, key: "editable".into() }).unwrap();
+        let (material, created) = store.materials.insert(MaterialAsset {
+            desc: initial_desc,
+            key: "editable".into(),
+        });
         store.track_material_asset(material, created);
 
         let mut updated_desc = MaterialDesc::default();
-        updated_desc.set_texture(Some(second_texture), MaterialTextureSlot::BaseColor, 0, None);
+        updated_desc.set_texture(
+            Some(second_texture),
+            MaterialTextureSlot::BaseColor,
+            0,
+            None,
+        );
         store.update_material(material, updated_desc);
 
         store.release(first_texture.into());
@@ -524,5 +599,4 @@ mod tests {
             event.id == material.into() && event.kind == super::AssetEventKind::Updated
         }));
     }
-
 }

@@ -61,11 +61,7 @@ pub fn handle_scene_event(app: &mut App, event: SceneEvent, bus: &mut EventBus) 
         SceneEvent::Open(path) => {
             app.current_scene.clear_scene(&mut app.asset_store);
             app.selected.clear();
-            if app
-                .current_scene
-                .open_scene(&path, bus)
-                .is_ok()
-            {
+            if app.current_scene.open_scene(&path, bus).is_ok() {
                 add_recent_file(app, path);
             }
         }
@@ -175,10 +171,8 @@ pub fn handle_asset_event(app: &mut App, event: AssetEvent, bus: &mut EventBus) 
         AssetEvent::AddIbl(path) => {
             use crate::assets::texture_asset::*;
             let texture_asset = create_texture(path.clone(), TextureUsage::HDR16);
-            let hdr_id = app.asset_store.create_texture(texture_asset)
-                .expect("texture asset ID space exhausted");
-            let _ibl_id = app.asset_store.create_ibl(IblAsset::new(hdr_id, path))
-                .expect("IBL asset ID space exhausted");
+            let hdr_id = app.asset_store.create_texture(texture_asset);
+            let _ibl_id = app.asset_store.create_ibl(IblAsset::new(hdr_id, path));
             app.asset_store.release(hdr_id.into());
             app.editor_ibl_revision = app.editor_ibl_revision.wrapping_add(1);
         }

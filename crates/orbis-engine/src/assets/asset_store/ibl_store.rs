@@ -1,8 +1,8 @@
 use std::collections::HashMap;
 use std::path::PathBuf;
 
-use crate::assets::asset_store::IblId;
 use crate::assets::IblAsset;
+use crate::assets::asset_store::IblId;
 
 #[derive(Default)]
 pub(crate) struct IblStore {
@@ -12,14 +12,14 @@ pub(crate) struct IblStore {
 }
 
 impl IblStore {
-    pub(super) fn insert(&mut self, asset: IblAsset) -> Option<(IblId, bool)> {
+    pub(super) fn insert(&mut self, asset: IblAsset) -> (IblId, bool) {
         if let Some(id) = self.keys.get(&asset.path).copied() {
-            return Some((id, false));
+            return (id, false);
         }
-        let id = self.ids.allocate()?;
+        let id = self.ids.allocate();
         self.keys.insert(asset.path.clone(), id);
         self.ibls.insert(id, asset);
-        Some((id, true))
+        (id, true)
     }
 
     pub(crate) fn get(&self, id: IblId) -> Option<&IblAsset> {

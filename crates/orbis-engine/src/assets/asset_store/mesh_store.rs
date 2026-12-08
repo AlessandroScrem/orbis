@@ -14,16 +14,16 @@ pub(crate) struct MeshStore {
 }
 
 impl MeshStore {
-    pub(super) fn insert(&mut self, asset: MeshAsset) -> Option<(MeshId, bool)> {
+    pub(super) fn insert(&mut self, asset: MeshAsset) -> (MeshId, bool) {
         let key = asset.mesh_source.clone();
         if let Some(id) = self.keys.get(&key).copied() {
-            return Some((id, false));
+            return (id, false);
         }
 
-        let id = self.ids.allocate()?;
+        let id = self.ids.allocate();
         self.meshes.insert(id, asset);
         self.keys.insert(key, id);
-        Some((id, true))
+        (id, true)
     }
 
     pub(crate) fn get(&self, id: MeshId) -> Option<&MeshAsset> {
@@ -60,10 +60,10 @@ mod tests {
     #[test]
     fn mesh_store_deduplicates_by_source_and_removes_key() {
         let mut store = MeshStore::default();
-        let (first, inserted) = store.insert(mesh("scene.gltf", 0)).unwrap();
+        let (first, inserted) = store.insert(mesh("scene.gltf", 0));
         assert!(inserted);
 
-        let (duplicate, inserted) = store.insert(mesh("scene.gltf", 0)).unwrap();
+        let (duplicate, inserted) = store.insert(mesh("scene.gltf", 0));
         assert!(!inserted);
         assert_eq!(duplicate, first);
         assert_eq!(store.iter().count(), 1);
@@ -71,7 +71,7 @@ mod tests {
         assert!(store.remove(first).is_some());
         assert!(store.get(first).is_none());
 
-        let (reinserted, inserted) = store.insert(mesh("scene.gltf", 0)).unwrap();
+        let (reinserted, inserted) = store.insert(mesh("scene.gltf", 0));
         assert!(inserted);
         assert_ne!(reinserted, first);
     }
@@ -79,8 +79,8 @@ mod tests {
     #[test]
     fn mesh_store_keeps_distinct_submeshes_separate() {
         let mut store = MeshStore::default();
-        let (first, _) = store.insert(mesh("scene.gltf", 0)).unwrap();
-        let (second, inserted) = store.insert(mesh("scene.gltf", 1)).unwrap();
+        let (first, _) = store.insert(mesh("scene.gltf", 0));
+        let (second, inserted) = store.insert(mesh("scene.gltf", 1));
 
         assert!(inserted);
         assert_ne!(first, second);

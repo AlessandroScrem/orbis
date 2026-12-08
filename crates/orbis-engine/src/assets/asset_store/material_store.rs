@@ -11,14 +11,14 @@ pub(crate) struct MaterialStore {
 }
 
 impl MaterialStore {
-    pub(super) fn insert(&mut self, asset: MaterialAsset) -> Option<(MaterialId, bool)> {
+    pub(super) fn insert(&mut self, asset: MaterialAsset) -> (MaterialId, bool) {
         if let Some(id) = self.keys.get(&asset.key).copied() {
-            return Some((id, false));
+            return (id, false);
         }
-        let id = self.ids.allocate()?;
+        let id = self.ids.allocate();
         self.keys.insert(asset.key.clone(), id);
         self.materials.insert(id, asset);
-        Some((id, true))
+        (id, true)
     }
 
     pub(crate) fn get(&self, id: MaterialId) -> Option<&MaterialAsset> {

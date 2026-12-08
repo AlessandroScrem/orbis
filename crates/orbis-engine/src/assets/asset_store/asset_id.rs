@@ -18,11 +18,15 @@ impl MeshId {
 }
 
 impl AssetIdValue for MeshId {
-    fn from_raw(value: u32) -> Self { Self(value) }
+    fn from_raw(value: u32) -> Self {
+        Self(value)
+    }
 }
 
 impl From<MeshId> for AssetId {
-    fn from(id: MeshId) -> Self { Self::Mesh(id) }
+    fn from(id: MeshId) -> Self {
+        Self::Mesh(id)
+    }
 }
 
 #[derive(Debug, Default, Clone, Copy, PartialEq, Eq, Hash)]
@@ -40,11 +44,15 @@ impl MaterialId {
 }
 
 impl AssetIdValue for MaterialId {
-    fn from_raw(value: u32) -> Self { Self(value) }
+    fn from_raw(value: u32) -> Self {
+        Self(value)
+    }
 }
 
 impl From<MaterialId> for AssetId {
-    fn from(id: MaterialId) -> Self { Self::Material(id) }
+    fn from(id: MaterialId) -> Self {
+        Self::Material(id)
+    }
 }
 
 #[derive(Debug, Default, Clone, Copy, PartialEq, Eq, Hash)]
@@ -62,11 +70,15 @@ impl TextureId {
 }
 
 impl AssetIdValue for TextureId {
-    fn from_raw(value: u32) -> Self { Self(value) }
+    fn from_raw(value: u32) -> Self {
+        Self(value)
+    }
 }
 
 impl From<TextureId> for AssetId {
-    fn from(id: TextureId) -> Self { Self::Texture(id) }
+    fn from(id: TextureId) -> Self {
+        Self::Texture(id)
+    }
 }
 
 #[derive(Debug, Default, Clone, Copy, PartialEq, Eq, Hash)]
@@ -74,17 +86,25 @@ pub struct IblId(u32);
 
 impl IblId {
     #[cfg(test)]
-    pub const fn new(value: u32) -> Self { Self(value) }
+    pub const fn new(value: u32) -> Self {
+        Self(value)
+    }
     #[cfg(test)]
-    pub const fn raw(self) -> u32 { self.0 }
+    pub const fn raw(self) -> u32 {
+        self.0
+    }
 }
 
 impl AssetIdValue for IblId {
-    fn from_raw(value: u32) -> Self { Self(value) }
+    fn from_raw(value: u32) -> Self {
+        Self(value)
+    }
 }
 
 impl From<IblId> for AssetId {
-    fn from(id: IblId) -> Self { Self::Ibl(id) }
+    fn from(id: IblId) -> Self {
+        Self::Ibl(id)
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -95,35 +115,32 @@ pub enum AssetId {
     Ibl(IblId),
 }
 
-
-
 #[derive(Debug)]
 pub struct AssetIdAllocator<I> {
-    next: Option<u32>,
+    next: u32,
     marker: PhantomData<fn() -> I>,
 }
 
 impl<I> Default for AssetIdAllocator<I> {
     fn default() -> Self {
         Self {
-            next: Some(0),
+            next: 0,
             marker: PhantomData,
         }
     }
 }
 
 impl<I: AssetIdValue> AssetIdAllocator<I> {
-    pub fn allocate(&mut self) -> Option<I> {
-        let value = self.next?;
-        self.next = value.checked_add(1);
-        Some(I::from_raw(value))
+    pub fn allocate(&mut self) -> I {
+        let value = self.next;
+        self.next = value.checked_add(1).expect("asset ID space exhausted");
+        I::from_raw(value)
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::{AssetId, AssetIdAllocator, IblId, MaterialId, MeshId, TextureId};
-    use std::marker::PhantomData;
 
     #[test]
     fn asset_ids_are_type_distinct() {
@@ -153,22 +170,10 @@ mod tests {
         let mut textures = AssetIdAllocator::<TextureId>::default();
         let mut ibls = AssetIdAllocator::<IblId>::default();
 
-        assert_eq!(meshes.allocate().unwrap().raw(), 0);
-        assert_eq!(meshes.allocate().unwrap().raw(), 1);
-        assert_eq!(materials.allocate().unwrap().raw(), 0);
-        assert_eq!(textures.allocate().unwrap().raw(), 0);
-        assert_eq!(ibls.allocate().unwrap().raw(), 0);
-    }
-
-    #[test]
-    fn allocator_reports_exhaustion_without_reusing_ids() {
-        let mut allocator = AssetIdAllocator::<TextureId> {
-            next: Some(u32::MAX),
-            marker: PhantomData,
-        };
-
-        assert_eq!(allocator.allocate().unwrap().raw(), u32::MAX);
-        assert!(allocator.allocate().is_none());
-        assert!(allocator.allocate().is_none());
+        assert_eq!(meshes.allocate().raw(), 0);
+        assert_eq!(meshes.allocate().raw(), 1);
+        assert_eq!(materials.allocate().raw(), 0);
+        assert_eq!(textures.allocate().raw(), 0);
+        assert_eq!(ibls.allocate().raw(), 0);
     }
 }
