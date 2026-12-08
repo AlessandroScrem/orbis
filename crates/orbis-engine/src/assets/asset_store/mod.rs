@@ -239,10 +239,11 @@ impl AssetStore {
         roots: &mut Vec<TextureId>,
     ) -> bool {
         let Some(Some(texture)) = textures.get(info.id as usize) else { return false; };
+        let Some(Some(pixels)) = pixel_data.get(info.id as usize) else { return false; };
         let usage = crate::assets::texture_asset::TextureUsage::from(slot);
         let asset = TextureAsset {
             desc: TextureDesc::Data {
-                pixels: pixel_data.get(info.id as usize)?.as_ref()?.clone(),
+                pixels: pixels.clone(),
                 size: texture.size,
                 format: usage.color_space(),
                 usage,
