@@ -120,6 +120,7 @@ impl AssetStore {
         }
         if meshes.iter().flat_map(|mesh| &mesh.submeshes).any(|submesh| submesh.material >= materials.len())
             || nodes.iter().filter_map(|node| node.mesh).any(|mesh| mesh >= meshes.len())
+            || nodes.iter().flat_map(|node| &node.children).any(|&child| child >= nodes.len())
         {
             return None;
         }
