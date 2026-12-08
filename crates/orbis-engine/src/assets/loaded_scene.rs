@@ -36,15 +36,9 @@ pub(crate) struct LoadedNode {
     pub(crate) children: Vec<usize>,
 }
 
-#[derive(Debug, PartialEq)]
-pub enum Format {
-    R8G8B8A8,
-}
-
 pub(crate) struct LoadedTexture {
     pub pixels: Vec<u8>,
     pub size: (u32, u32),
-    pub format: Format,
 }
 
 #[derive(Default, Clone, Debug)]
