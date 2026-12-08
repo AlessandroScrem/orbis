@@ -39,3 +39,25 @@ pub fn load_and_decode(desc: TextureDesc) -> Option<TextureData> {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::load_and_decode;
+    use crate::assets::texture_asset::{ColorSpace, SamplerDesc, TextureDesc, TextureUsage};
+
+    #[test]
+    fn in_memory_texture_data_is_returned_without_file_io() {
+        let data = load_and_decode(TextureDesc::Data {
+            pixels: std::sync::Arc::from([1_u8, 2, 3, 4]),
+            size: (1, 1),
+            format: ColorSpace::Srgba8,
+            usage: TextureUsage::Albedo,
+            sampler: SamplerDesc::default(),
+            mipmaps: true,
+        }).expect("in-memory texture should decode");
+
+        assert_eq!((data.width, data.height), (1, 1));
+        assert_eq!(data.pixels, vec![1, 2, 3, 4]);
+        assert_eq!(data.format, ColorSpace::Srgba8);
+    }
+}
