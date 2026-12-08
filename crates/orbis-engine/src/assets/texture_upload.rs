@@ -19,7 +19,7 @@ pub fn load_and_decode(desc: TextureDesc) -> Option<TextureData> {
         TextureDesc::Data { pixels, size, format, .. } => Some(TextureData {
             width: size.0,
             height: size.1,
-            pixels,
+            pixels: pixels.to_vec(),
             format,
         }),
         TextureDesc::File { path, usage, .. } => {
