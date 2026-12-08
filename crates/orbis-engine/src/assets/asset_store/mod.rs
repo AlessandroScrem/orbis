@@ -207,7 +207,7 @@ impl AssetStore {
                     bounds: mesh.bounds,
                 },
                 mesh_source: MeshSource::File {
-                    path: PathBuf::from(&name),
+                    path: PathBuf::from(name.as_str()),
                     submesh_index: mesh_index,
                 },
             };
@@ -535,7 +535,7 @@ mod tests {
         assert!(matches!(
             &texture.desc,
             crate::assets::texture_asset::TextureDesc::Data { pixels, size, usage: TextureUsage::Albedo, .. }
-                if pixels.as_ref() == [10, 20, 30, 255] && *size == (1, 1)
+                if pixels.as_ref() == &[10, 20, 30, 255] && *size == (1, 1)
         ));
 
         store.release(meshes[0].into());
