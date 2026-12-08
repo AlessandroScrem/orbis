@@ -74,6 +74,21 @@ impl AssetStore {
         id
     }
 
+    /// Releases the CPU pixel payload after the GPU texture has been created.
+    /// The immutable descriptor remains in the store as the texture identity.
+    pub(crate) fn release_texture_data(&mut self, id: TextureId) {
+        let Some(asset) = self.textures.get_mut(id) else {
+            return;
+        };
+        if let Some(pixels) = asset.cpu_data.take() {
+            self.stats.textures.estimated_bytes = self
+                .stats
+                .textures
+                .estimated_bytes
+                .saturating_sub(pixels.len());
+        }
+    }
+
     /// Creates a material and returns one owned reference.
     /// Reusing an existing material acquires another reference for the caller.
     pub(crate) fn create_material(&mut self, asset: MaterialAsset) -> MaterialId {
