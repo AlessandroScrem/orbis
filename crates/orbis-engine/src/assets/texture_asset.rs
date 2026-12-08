@@ -1,4 +1,4 @@
-use std::{path::PathBuf, sync::Arc};
+use std::{hash::Hasher, path::PathBuf, sync::Arc};
 
 #[derive(Hash, Eq, PartialEq, Clone, Copy, Debug)]
 pub enum TextureUsage {
@@ -42,10 +42,10 @@ pub enum TextureDesc {
         sampler: SamplerDesc,
         mipmaps: bool,
     },
-    /// Decoded image data. Arc equality/hash compares the full pixel payload,
-    /// so the store deduplicates by exact content rather than by a lossy hash.
+    /// Immutable identity for decoded data. Pixel bytes live in TextureAsset,
+    /// not in the store key, so they can be released after GPU upload.
     Data {
-        pixels: Arc<[u8]>,
+        content_hash: u128,
         size: (u32, u32),
         format: ColorSpace,
         usage: TextureUsage,
@@ -77,15 +77,54 @@ impl ColorSpace {
 #[derive(Clone)]
 pub struct TextureAsset {
     pub desc: TextureDesc,
+    /// CPU pixels are kept only until the corresponding GPU texture is built.
+    pub cpu_data: Option<Arc<[u8]>>,
 }
 
 impl TextureAsset {
-    pub(crate) fn estimated_size(&self) -> usize {
-        match &self.desc {
-            TextureDesc::File { .. } => 0,
-            TextureDesc::Data { pixels, .. } => pixels.len(),
+    pub fn from_data(
+        pixels: Arc<[u8]>,
+        size: (u32, u32),
+        format: ColorSpace,
+        usage: TextureUsage,
+        sampler: SamplerDesc,
+        mipmaps: bool,
+    ) -> Self {
+        let content_hash = content_hash(&pixels);
+        Self {
+            desc: TextureDesc::Data {
+                content_hash,
+                size,
+                format,
+                usage,
+                sampler,
+                mipmaps,
+            },
+            cpu_data: Some(pixels),
         }
     }
+
+    pub(crate) fn estimated_size(&self) -> usize {
+        self.cpu_data.as_ref().map_or(0, |pixels| pixels.len())
+    }
+}
+
+/// A 128-bit content fingerprint used as the immutable key for imported images.
+/// Two independent FNV-1a streams make accidental collisions exceedingly unlikely
+/// without retaining the pixel buffer in the key map.
+fn content_hash(bytes: &[u8]) -> u128 {
+    fn fnv1a(bytes: impl Iterator<Item = u8>, offset: u64) -> u64 {
+        let mut hash = offset;
+        for byte in bytes {
+            hash ^= u64::from(byte);
+            hash = hash.wrapping_mul(0x0000_0100_0000_01B3);
+        }
+        hash
+    }
+
+    let forward = fnv1a(bytes.iter().copied(), 0xCBF2_9CE4_8422_2325);
+    let reverse = fnv1a(bytes.iter().rev().copied(), 0x8422_2325_CBF2_9CE4);
+    (u128::from(forward) << 64) | u128::from(reverse)
 }
 
 pub fn create_texture(path: PathBuf, usage: TextureUsage) -> TextureAsset {
@@ -96,6 +135,7 @@ pub fn create_texture(path: PathBuf, usage: TextureUsage) -> TextureAsset {
             sampler: SamplerDesc::default(),
             mipmaps: true,
         },
+        cpu_data: None,
     }
 }
 
@@ -108,6 +148,31 @@ impl TextureAsset {
                 mipmaps: false,
                 sampler: SamplerDesc::default(),
             },
+            cpu_data: None,
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{ColorSpace, SamplerDesc, TextureAsset, TextureDesc, TextureUsage};
+    use std::sync::Arc;
+
+    #[test]
+    fn releasing_cpu_data_does_not_change_texture_identity() {
+        let mut asset = TextureAsset::from_data(
+            Arc::from([1_u8, 2, 3, 4]),
+            (1, 1),
+            ColorSpace::Srgba8,
+            TextureUsage::Albedo,
+            SamplerDesc::default(),
+            true,
+        );
+        let key = asset.desc.clone();
+        asset.cpu_data = None;
+
+        assert_eq!(asset.desc, key);
+        assert!(asset.cpu_data.is_none());
+        assert!(matches!(key, TextureDesc::Data { .. }));
     }
 }
