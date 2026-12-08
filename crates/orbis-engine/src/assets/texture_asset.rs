@@ -1,6 +1,5 @@
 use std::path::PathBuf;
 
-
 #[derive(Hash, Eq, PartialEq, Clone, Copy, Debug)]
 pub enum TextureUsage {
     Albedo,
@@ -19,9 +18,7 @@ impl TextureUsage {
     pub fn color_space(self) -> ColorSpace {
         match self {
             Self::Albedo | Self::Emissive | Self::Transmission => ColorSpace::Srgba8,
-            Self::Normal | Self::Occlusion | Self::MetallicRoughness | Self::Volume => {
-                ColorSpace::Rgba8
-            }
+            Self::Normal | Self::Occlusion | Self::MetallicRoughness | Self::Volume => ColorSpace::Rgba8,
             Self::HDR16 => ColorSpace::Rgbaf16,
             Self::HDR32 => ColorSpace::Rgbaf32,
         }
@@ -45,6 +42,16 @@ pub enum TextureDesc {
         sampler: SamplerDesc,
         mipmaps: bool,
     },
+    /// Decoded image data. Vec equality/hash compares the full pixel payload,
+    /// so the store deduplicates by exact content rather than by a lossy hash.
+    Data {
+        pixels: Vec<u8>,
+        size: (u32, u32),
+        format: ColorSpace,
+        usage: TextureUsage,
+        sampler: SamplerDesc,
+        mipmaps: bool,
+    },
 }
 
 #[derive(Hash, Eq, PartialEq, Clone, Copy, Debug)]
@@ -58,7 +65,6 @@ pub enum ColorSpace {
 }
 
 impl ColorSpace {
-    // pixel size (Bytes)
     pub fn pixel_size(&self) -> u32 {
         match self {
             Self::Rgbaf32 => 16,
@@ -70,35 +76,38 @@ impl ColorSpace {
 
 #[derive(Clone)]
 pub struct TextureAsset {
-    // pub state: TextureState,
     pub desc: TextureDesc,
 }
 
 impl TextureAsset {
     pub(crate) fn estimated_size(&self) -> usize {
-        0
+        match &self.desc {
+            TextureDesc::File { .. } => 0,
+            TextureDesc::Data { pixels, .. } => pixels.len(),
+        }
     }
 }
 
-pub fn create_texture(path: std::path::PathBuf, usage: TextureUsage) -> TextureAsset {
-    let desc = TextureDesc::File {
-        path,
-        usage,
-        sampler: SamplerDesc::default(),
-        mipmaps: true,
-    };
-
-    TextureAsset { desc }
+pub fn create_texture(path: PathBuf, usage: TextureUsage) -> TextureAsset {
+    TextureAsset {
+        desc: TextureDesc::File {
+            path,
+            usage,
+            sampler: SamplerDesc::default(),
+            mipmaps: true,
+        },
+    }
 }
 
 impl TextureAsset {
     pub fn from_file(path: impl Into<PathBuf>, usage: TextureUsage) -> Self {
-        let desc = TextureDesc::File {
-            path: path.into(),
-            usage,
-            mipmaps: false,
-            sampler: SamplerDesc::default(),
-        };
-        Self { desc }
+        Self {
+            desc: TextureDesc::File {
+                path: path.into(),
+                usage,
+                mipmaps: false,
+                sampler: SamplerDesc::default(),
+            },
+        }
     }
 }
