@@ -48,7 +48,7 @@ mod tests {
     #[test]
     fn in_memory_texture_data_is_returned_without_file_io() {
         let data = load_and_decode(TextureDesc::Data {
-            pixels: std::sync::Arc::from([1_u8, 2, 3, 4]),
+            pixels: std::sync::Arc::<[u8]>::from(vec![1_u8, 2, 3, 4]),
             size: (1, 1),
             format: ColorSpace::Srgba8,
             usage: TextureUsage::Albedo,
