@@ -27,7 +27,7 @@ pub fn read_nodes(gltf: &Document, root_name: &str) -> Vec<LoadedNode> {
         nodes.push(LoadedNode {
             name: node.name().unwrap_or("no-name").to_string(),
             local_transform: TransformComponent::from_gltf(&node),
-            mesh: node.mesh().map(|m| crate::assets::LoadedMeshId(m.index() as u32)),
+            mesh: node.mesh().map(|m| m.index()),
             children,
         });
     }
