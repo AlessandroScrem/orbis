@@ -1,4 +1,4 @@
-use std::path::PathBuf;
+use std::{path::PathBuf, sync::Arc};
 
 #[derive(Hash, Eq, PartialEq, Clone, Copy, Debug)]
 pub enum TextureUsage {
@@ -45,7 +45,7 @@ pub enum TextureDesc {
     /// Decoded image data. Vec equality/hash compares the full pixel payload,
     /// so the store deduplicates by exact content rather than by a lossy hash.
     Data {
-        pixels: Vec<u8>,
+        pixels: Arc<[u8]>,
         size: (u32, u32),
         format: ColorSpace,
         usage: TextureUsage,
