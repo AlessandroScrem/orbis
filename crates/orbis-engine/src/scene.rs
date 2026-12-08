@@ -375,7 +375,7 @@ pub(crate) fn demo_cube_scene() -> LoadedScene {
             roughness_factor: 1.0,
             metallic_factor: 1.0,
             base_texture: Some(TextureInfo {
-                id: 0,
+                image_index: 0,
                 tex_coord: 0,
                 transform: None,
             }),
