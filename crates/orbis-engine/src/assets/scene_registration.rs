@@ -18,7 +18,6 @@ pub(crate) struct RegisteredScene {
 
 /// Converts scene-local references into global asset IDs and registers dependencies.
 pub(crate) fn register_scene(asset_store: &mut AssetStore, loaded: LoadedScene) -> Option<RegisteredScene> {
-    pub(crate) fn register_scene(asset_store: &mut AssetStore, loaded: LoadedScene) -> Option<RegisteredScene> {
             let LoadedScene { meshes, materials, textures, nodes, name } = loaded;
     
             // Validate every local reference before mutating the stores. Report the
@@ -191,7 +190,6 @@ pub(crate) fn register_scene(asset_store: &mut AssetStore, loaded: LoadedScene) 
             asset_store.release_many(material_roots.into_iter().map(Into::into));
             asset_store.release_many(texture_roots.into_iter().map(Into::into));
             Some(RegisteredScene { meshes: registered_meshes, nodes, name })
-        }
 }
 
 fn attach_loaded_texture(
