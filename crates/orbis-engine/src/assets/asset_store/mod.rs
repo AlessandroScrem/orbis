@@ -97,7 +97,7 @@ impl AssetStore {
 
     /// Converts scene-local vector indices into global asset IDs and registers dependencies.
     /// The returned mesh IDs are ordered exactly like LoadedScene::meshes.
-    pub(crate) fn register(&mut self, loaded: LoadedScene) -> Option<Vec<MeshId>> {
+    pub(crate) fn register(&mut self, loaded: LoadedScene) -> Option<(Vec<MeshId>, Vec<crate::assets::loaded_scene::LoadedNode>, String)> {
         let LoadedScene { meshes, materials, textures, nodes, name } = loaded;
 
         // Validate every local reference before mutating the stores.
@@ -220,7 +220,7 @@ impl AssetStore {
         // Meshes own materials and materials own textures; release importer's temporary roots.
         self.release_many(material_roots.into_iter().map(Into::into));
         self.release_many(texture_roots.into_iter().map(Into::into));
-        Some(registered_meshes)
+        Some((registered_meshes, nodes, name))
     }
 
     fn attach_loaded_texture(
