@@ -11,7 +11,7 @@ use crate::assets::{
         Volume,
     },
     mesh_asset::{MeshAsset, MeshDesc, MeshSource, SubMesh},
-    texture_asset::{SamplerDesc, TextureAsset, TextureDesc},
+    texture_asset::{SamplerDesc, TextureAsset},
 };
 
 /// The global asset handles and source node data produced by scene registration.
