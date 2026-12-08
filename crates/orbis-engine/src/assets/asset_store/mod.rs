@@ -171,23 +171,23 @@ impl AssetStore {
             }
             if let Some((info, scale)) = material.normal_texture.as_ref() {
                 desc.normal_scale = *scale;
-                if !self.attach_loaded_texture(&mut desc, &textures, info, MaterialTextureSlot::Normal, &mut texture_roots) { self.rollback_import(&[], &material_roots, &texture_roots); return None; }
+                if !self.attach_loaded_texture(&mut desc, &textures, &texture_pixels, info, MaterialTextureSlot::Normal, &mut texture_roots) { self.rollback_import(&[], &material_roots, &texture_roots); return None; }
             }
             if let Some(info) = material.metallic_roughness_texture.as_ref() {
-                if !self.attach_loaded_texture(&mut desc, &textures, info, MaterialTextureSlot::MetallicRoughness, &mut texture_roots) { self.rollback_import(&[], &material_roots, &texture_roots); return None; }
+                if !self.attach_loaded_texture(&mut desc, &textures, &texture_pixels, info, MaterialTextureSlot::MetallicRoughness, &mut texture_roots) { self.rollback_import(&[], &material_roots, &texture_roots); return None; }
             }
             if let Some((info, strength)) = material.occlusion_texture.as_ref() {
                 desc.occlusion_strength = *strength;
-                if !self.attach_loaded_texture(&mut desc, &textures, info, MaterialTextureSlot::Occlusion, &mut texture_roots) { self.rollback_import(&[], &material_roots, &texture_roots); return None; }
+                if !self.attach_loaded_texture(&mut desc, &textures, &texture_pixels, info, MaterialTextureSlot::Occlusion, &mut texture_roots) { self.rollback_import(&[], &material_roots, &texture_roots); return None; }
             }
             if let Some(info) = material.emissive_texture.as_ref() {
-                if !self.attach_loaded_texture(&mut desc, &textures, info, MaterialTextureSlot::Emissive, &mut texture_roots) { self.rollback_import(&[], &material_roots, &texture_roots); return None; }
+                if !self.attach_loaded_texture(&mut desc, &textures, &texture_pixels, info, MaterialTextureSlot::Emissive, &mut texture_roots) { self.rollback_import(&[], &material_roots, &texture_roots); return None; }
             }
             if let Some(info) = material.transmission.as_ref().and_then(|value| value.texture.as_ref()) {
-                if !self.attach_loaded_texture(&mut desc, &textures, info, MaterialTextureSlot::Transmission, &mut texture_roots) { self.rollback_import(&[], &material_roots, &texture_roots); return None; }
+                if !self.attach_loaded_texture(&mut desc, &textures, &texture_pixels, info, MaterialTextureSlot::Transmission, &mut texture_roots) { self.rollback_import(&[], &material_roots, &texture_roots); return None; }
             }
             if let Some(info) = material.volume.as_ref().and_then(|value| value.thickness_texture.as_ref()) {
-                if !self.attach_loaded_texture(&mut desc, &textures, info, MaterialTextureSlot::Volume, &mut texture_roots) { self.rollback_import(&[], &material_roots, &texture_roots); return None; }
+                if !self.attach_loaded_texture(&mut desc, &textures, &texture_pixels, info, MaterialTextureSlot::Volume, &mut texture_roots) { self.rollback_import(&[], &material_roots, &texture_roots); return None; }
             }
 
             let key = format!("{}:{}", name, material_index);
