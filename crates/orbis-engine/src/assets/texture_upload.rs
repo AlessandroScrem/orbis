@@ -16,12 +16,19 @@ pub struct TextureData {
 
 pub fn load_and_decode(desc: TextureDesc) -> Option<TextureData> {
     match desc {
-        TextureDesc::Data { pixels, size, format, .. } => Some(TextureData {
-            width: size.0,
-            height: size.1,
-            pixels: pixels.to_vec(),
-            format,
-        }),
+        TextureDesc::Data { pixels, size, format, .. } => {
+            let expected = size.0.checked_mul(size.1)?
+                .checked_mul(format.pixel_size())? as usize;
+            if pixels.len() != expected {
+                return None;
+            }
+            Some(TextureData {
+                width: size.0,
+                height: size.1,
+                pixels: pixels.to_vec(),
+                format,
+            })
+        },
         TextureDesc::File { path, usage, .. } => {
             let color_space = usage.color_space();
             trace!("read texture {:?}", path.as_path());
