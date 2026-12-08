@@ -8,7 +8,7 @@ use crate::{
     app::domain::events::{DomainEvent, SceneEvent},
     assets::{
         AssetStore, Format, LoadedMaterial, LoadedMesh, LoadedNode, LoadedScene, LoadedSubMesh, LoadedTexture,
-        TextureInfo, MeshVertexData, scene_registration::{register_scene, RegisteredScene},
+        TextureInfo, MeshVertexData, register_scene, RegisteredScene,
         gltf_loader::load_gltf,
     },
     ecs::components::*,
