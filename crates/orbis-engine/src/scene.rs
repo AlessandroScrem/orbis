@@ -7,7 +7,7 @@ use crate::{
     Globals,
     app::domain::events::{DomainEvent, SceneEvent},
     assets::{
-        AssetStore, Format, LoadedMaterial, LoadedMesh, LoadedNode, LoadedScene, LoadedSubMesh, LoadedTexture,
+        AssetStore, LoadedMaterial, LoadedMesh, LoadedNode, LoadedScene, LoadedSubMesh, LoadedTexture,
         TextureInfo, MeshVertexData, register_scene, RegisteredScene,
         gltf_loader::load_gltf,
     },
@@ -367,7 +367,6 @@ pub(crate) fn demo_cube_scene() -> LoadedScene {
         textures: vec![Some(LoadedTexture {
             pixels: texture_pixels,
             size: texture_size,
-            format: Format::R8G8B8A8,
         })],
         materials: vec![LoadedMaterial {
             name: "Demo cube material".into(),
