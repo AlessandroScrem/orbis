@@ -73,7 +73,7 @@ pub struct TextureTransform {
 #[derive(Default, Debug, Clone)]
 pub struct TextureInfo {
     /// Index into LoadedScene::textures (glTF image index).
-    pub id: u32,
+    pub image_index: usize,
     pub transform: Option<TextureTransform>,
     pub tex_coord: u32,
 }
