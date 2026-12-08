@@ -43,12 +43,14 @@ pub fn read_meshes(
             extract_indices(&reader, &mut indices, vertex_start as u32);
             extract_vertices(&reader, &mut vertices, &indices[index_start..indices.len()])?;
 
+            // Explicit material indices occupy 0..materials.len(). The glTF
+            // default material is represented by the synthetic entry appended
+            // by read_materials, at index materials.len().
             let material = LoadedMaterialId(
                 primitive
                     .material()
                     .index()
-                    .map(|index| index as u32)
-                    .unwrap_or(0) as u32,
+                    .unwrap_or_else(|| gltf.materials().len()) as u32,
             );
 
             let index_range = index_start as u32..indices.len() as u32;
