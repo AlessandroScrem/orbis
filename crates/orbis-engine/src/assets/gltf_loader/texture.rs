@@ -11,7 +11,7 @@ impl ToOrbisFormat for gltf::image::Format {
     fn to_orbis_format(self) -> Format {
         match self {
             gltf::image::Format::R8G8B8A8 => Format::R8G8B8A8,
-            gltf::image::Format::R8G8B8 => Format::R8G8B8,
+            gltf::image::Format::R8G8B8 => Format::R8G8B8A8,
             _ => panic!("Unsupported texture format"),
         }
     }
