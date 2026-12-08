@@ -124,5 +124,8 @@ mod tests {
         assert!(load_gltf_internal(path, &mut scene).is_ok());
         assert_eq!(scene.meshes.len(), 1);
         assert!(!scene.nodes.is_empty());
+        assert!(!scene.textures.is_empty(), "glTF images should be loaded into the scene payload");
+        assert!(scene.textures.iter().all(|texture| texture.is_some()));
+        assert!(scene.materials.iter().any(|material| material.base_texture.is_some()));
     }
 }
