@@ -17,12 +17,6 @@ use crate::assets::
     LoadedScene 
 ;
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-struct GltfMaterialId(u32);
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-struct GltfTextureId(u32);
-
 impl From<std::io::Error> for ImportError {
     fn from(e: std::io::Error) -> Self {
         ImportError::Io(e)
