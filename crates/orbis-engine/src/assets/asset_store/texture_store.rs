@@ -86,8 +86,9 @@ mod tests {
         let mut store = TextureStore::default();
         let (albedo, _) = store.insert(texture("shared.png")).unwrap();
         let mut normal = texture("shared.png");
-        let TextureDesc::File { usage, .. } = &mut normal.desc;
-        *usage = TextureUsage::Normal;
+        if let TextureDesc::File { usage, .. } = &mut normal.desc {
+            *usage = TextureUsage::Normal;
+        }
 
         let (normal, inserted) = store.insert(normal).unwrap();
 
@@ -96,3 +97,36 @@ mod tests {
         assert_eq!(store.iter().count(), 2);
     }
 }
+    fn image_texture(pixels: &[u8], usage: TextureUsage) -> TextureAsset {
+        TextureAsset {
+            desc: TextureDesc::Data {
+                pixels: std::sync::Arc::from(pixels),
+                size: (1, 1),
+                format: usage.color_space(),
+                usage,
+                sampler: SamplerDesc::default(),
+                mipmaps: true,
+            },
+        }
+    }
+
+    #[test]
+    fn texture_store_deduplicates_decoded_images_by_content() {
+        let mut store = TextureStore::default();
+        let (first, inserted) = store.insert(image_texture(&[1, 2, 3, 4], TextureUsage::Albedo)).unwrap();
+        assert!(inserted);
+
+        let (same, inserted) = store.insert(image_texture(&[1, 2, 3, 4], TextureUsage::Albedo)).unwrap();
+        assert!(!inserted);
+        assert_eq!(same, first);
+
+        let (different, inserted) = store.insert(image_texture(&[4, 3, 2, 1], TextureUsage::Albedo)).unwrap();
+        assert!(inserted);
+        assert_ne!(different, first);
+
+        let (linear, inserted) = store.insert(image_texture(&[1, 2, 3, 4], TextureUsage::Normal)).unwrap();
+        assert!(inserted);
+        assert_ne!(linear, first);
+        assert_eq!(store.iter().count(), 3);
+    }
+
