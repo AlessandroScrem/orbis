@@ -370,6 +370,7 @@ mod tests {
                 sampler: SamplerDesc::default(),
                 mipmaps: true,
             },
+            cpu_data: None,
         }
     }
 
