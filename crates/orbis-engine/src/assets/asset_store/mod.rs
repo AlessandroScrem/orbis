@@ -436,9 +436,16 @@ mod tests {
 
         assert!(matches!(
             &texture.desc,
-            crate::assets::texture_asset::TextureDesc::Data { pixels, size, usage: TextureUsage::Albedo, .. }
-                if pixels.as_ref() == &[10, 20, 30, 255] && *size == (1, 1)
+            crate::assets::texture_asset::TextureDesc::Data {
+                size,
+                usage: TextureUsage::Albedo,
+                ..
+            } if *size == (1, 1)
         ));
+        assert_eq!(
+            texture.cpu_data.as_deref(),
+            Some(&[10, 20, 30, 255][..])
+        );
 
         store.release(meshes[0].into());
         assert!(store.meshes.get(meshes[0]).is_none());
