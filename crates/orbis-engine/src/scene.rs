@@ -9,6 +9,7 @@ use crate::{
     assets::{
         AssetStore, Format, LoadedMaterial, LoadedNode, LoadedScene, LoadedSubMesh, LoadedTexture,
         TextureInfo, MeshVertexData,
+        material_desc::MaterialTextureSlot,
         gltf_loader::load_gltf,
     },
     ecs::components::*,
