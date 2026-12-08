@@ -60,6 +60,24 @@ pub fn read_materials(gltf: &gltf::Document) -> Vec<LoadedMaterial> {
             emissive_texture: gltf_material.emissive_texture().map(|info| info.into()),
         });
     }
+
+    // glTF primitives without an explicit material use the specification's
+    // default material. Give it a stable scene-local index after explicit ones.
+    let needs_default = gltf
+        .meshes()
+        .flat_map(|mesh| mesh.primitives())
+        .any(|primitive| primitive.material().index().is_none());
+
+    if needs_default {
+        materials.push(LoadedMaterial {
+            name: "__gltf_default_material__".into(),
+            base_color_factor: [1.0; 4],
+            roughness_factor: 1.0,
+            metallic_factor: 1.0,
+            ..LoadedMaterial::default()
+        });
+    }
+
     materials
 }
 
