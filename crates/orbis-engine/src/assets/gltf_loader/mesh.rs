@@ -2,7 +2,7 @@ use crate::BoundingBox;
 use crate::error::ImportError;
 
 use crate::assets::{
-    LoadedMaterialId, LoadedMesh, LoadedMeshId, LoadedSubMesh, vertexdata::MeshVertexData,
+    LoadedMesh, LoadedSubMesh, vertexdata::MeshVertexData,
 };
 
 pub fn read_meshes(
@@ -46,17 +46,15 @@ pub fn read_meshes(
             // Explicit material indices occupy 0..materials.len(). The glTF
             // default material is represented by the synthetic entry appended
             // by read_materials, at index materials.len().
-            let material = LoadedMaterialId(
-                primitive
-                    .material()
-                    .index()
-                    .unwrap_or_else(|| gltf.materials().len()) as u32,
-            );
+            let material = primitive
+                .material()
+                .index()
+                .unwrap_or_else(|| gltf.materials().len());
 
             let index_range = index_start as u32..indices.len() as u32;
 
             log::info!(
-                "glTF mesh_id {}: primitive '{}': {} vertices, {} indices, material_id: {:?}",
+                "glTF mesh_id {}: primitive '{}': {} vertices, {} indices, material_index: {:?}",
                 g_mesh.index(),
                 format!("{:?}_{}", g_mesh.name(), primitive.index()),
                 vertices.len(),
@@ -78,7 +76,6 @@ pub fn read_meshes(
             .unwrap_or_else(|| format!("Mesh {}", g_mesh.index()));
         meshes.push(LoadedMesh {
             name,
-            id: LoadedMeshId(g_mesh.index() as u32),
             vertices,
             indices,
             submeshes,
