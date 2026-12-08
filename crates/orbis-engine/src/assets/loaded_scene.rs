@@ -1,13 +1,10 @@
 use crate::{
     BoundingBox,
-    assets::{
-        material_desc::{MaterialDesc, MaterialTextureSlot},
-        vertexdata::MeshVertexData,
-    },
+    assets::vertexdata::MeshVertexData,
     ecs::components::TransformComponent,
 };
 
-/// Raw CPU data produced by an importer. All references are local to this scene.
+/// Raw CPU data produced by an importer. References are vector indices local to this scene.
 #[derive(Default)]
 pub(crate) struct LoadedScene {
     pub(crate) meshes: Vec<LoadedMesh>,
@@ -17,17 +14,7 @@ pub(crate) struct LoadedScene {
     pub(crate) name: String,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub(crate) struct LoadedMeshId(pub(crate) u32);
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub(crate) struct LoadedMaterialId(pub(crate) u32);
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub(crate) struct LoadedTextureId(pub(crate) u32);
-
 pub(crate) struct LoadedMesh {
-    pub(crate) id: LoadedMeshId,
     pub(crate) vertices: Vec<MeshVertexData>,
     pub(crate) indices: Vec<u32>,
     pub(crate) submeshes: Vec<LoadedSubMesh>,
@@ -37,23 +24,21 @@ pub(crate) struct LoadedMesh {
 
 pub(crate) struct LoadedSubMesh {
     pub(crate) index_range: std::ops::Range<u32>,
-    pub(crate) material: LoadedMaterialId,
+    pub(crate) material: usize,
 }
-
 
 /// Format-independent node in the imported scene hierarchy.
 #[derive(Debug, Clone)]
 pub(crate) struct LoadedNode {
     pub(crate) name: String,
     pub(crate) local_transform: TransformComponent,
-    pub(crate) mesh: Option<LoadedMeshId>,
+    pub(crate) mesh: Option<usize>,
     pub(crate) children: Vec<usize>,
 }
 
 #[derive(Debug, PartialEq)]
 pub enum Format {
     R8G8B8A8,
-    R8G8B8,
 }
 
 pub(crate) struct LoadedTexture {
@@ -62,22 +47,18 @@ pub(crate) struct LoadedTexture {
     pub format: Format,
 }
 
-
 #[derive(Default, Clone, Debug)]
 pub enum AlphaMode {
     #[default]
     Opaque,
     Blend,
-    Mask {
-        alpha_cutoff: f32,
-    },
+    Mask { alpha_cutoff: f32 },
 }
 
 #[derive(Debug, Clone, serde::Deserialize)]
 pub struct SheenExt {
     #[serde(rename = "sheenColorFactor")]
     pub color_factor: Option<[f32; 3]>,
-
     #[serde(rename = "sheenRoughnessFactor")]
     pub roughness_factor: Option<f32>,
 }
@@ -91,6 +72,7 @@ pub struct TextureTransform {
 
 #[derive(Default, Debug, Clone)]
 pub struct TextureInfo {
+    /// Index into LoadedScene::textures (glTF image index).
     pub id: u32,
     pub transform: Option<TextureTransform>,
     pub tex_coord: u32,
@@ -128,6 +110,3 @@ pub struct LoadedMaterial {
     pub occlusion_texture: Option<(TextureInfo, f32)>,
     pub emissive_texture: Option<TextureInfo>,
 }
-
-
-
