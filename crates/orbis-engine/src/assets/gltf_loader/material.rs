@@ -116,7 +116,7 @@ fn parse_occlusion_texture(
 
     (
         TextureInfo {
-            id,
+            image_index,
             tex_coord,
             transform,
         },
