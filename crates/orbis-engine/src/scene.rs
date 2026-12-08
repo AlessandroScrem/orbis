@@ -7,9 +7,8 @@ use crate::{
     Globals,
     app::domain::events::{DomainEvent, SceneEvent},
     assets::{
-        AssetStore, Format, LoadedMaterial, LoadedNode, LoadedScene, LoadedSubMesh, LoadedTexture,
+        AssetStore, Format, LoadedMaterial, LoadedMesh, LoadedNode, LoadedScene, LoadedSubMesh, LoadedTexture,
         TextureInfo, MeshVertexData,
-        material_desc::MaterialTextureSlot,
         gltf_loader::load_gltf,
     },
     ecs::components::*,
@@ -413,6 +412,7 @@ pub(crate) fn spawn_demo_cube(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::assets::material_desc::MaterialTextureSlot;
     use crate::{
         ecs::components::{MeshComponent, SceneComponent, TagComponent},
     };
