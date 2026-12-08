@@ -189,7 +189,7 @@ pub fn spawn_scene(
     root_transform: TransformComponent,
 ) {
     let Some((mesh_ids, nodes, name)) = asset_store.register(loaded) else {
-        log::error!("Failed to register loaded scene: invalid local references or asset ID exhaustion");
+        log::error!("Failed to register loaded scene; see the preceding AssetStore validation or allocation error");
         return;
     };
 
