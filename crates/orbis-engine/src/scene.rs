@@ -8,7 +8,7 @@ use crate::{
     app::domain::events::{DomainEvent, SceneEvent},
     assets::{
         AssetStore, Format, LoadedMaterial, LoadedMesh, LoadedNode, LoadedScene, LoadedSubMesh, LoadedTexture,
-        TextureInfo, MeshVertexData,
+        TextureInfo, MeshVertexData, scene_registration::{register_scene, RegisteredScene},
         gltf_loader::load_gltf,
     },
     ecs::components::*,
@@ -188,10 +188,11 @@ pub fn spawn_scene(
     asset_store: &mut AssetStore,
     root_transform: TransformComponent,
 ) {
-    let Some((mesh_ids, nodes, name)) = asset_store.register(loaded) else {
-        log::error!("Failed to register loaded scene; see the preceding AssetStore validation or allocation error");
+    let Some(registered) = register_scene(asset_store, loaded) else {
+        log::error!("Failed to register loaded scene; see the preceding validation or asset allocation error");
         return;
     };
+    let RegisteredScene { meshes: mesh_ids, nodes, name } = registered;
 
     let mut mesh_node_indices = Vec::new();
     if !nodes.is_empty() {
