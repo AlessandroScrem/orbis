@@ -17,8 +17,8 @@ pub enum TextureUsage {
 impl TextureUsage {
     pub fn color_space(self) -> ColorSpace {
         match self {
-            Self::Albedo | Self::Emissive | Self::Transmission => ColorSpace::Srgba8,
-            Self::Normal | Self::Occlusion | Self::MetallicRoughness | Self::Volume => ColorSpace::Rgba8,
+            Self::Albedo | Self::Emissive => ColorSpace::Srgba8,
+            Self::Normal | Self::Occlusion | Self::MetallicRoughness | Self::Transmission | Self::Volume => ColorSpace::Rgba8,
             Self::HDR16 => ColorSpace::Rgbaf16,
             Self::HDR32 => ColorSpace::Rgbaf32,
         }
