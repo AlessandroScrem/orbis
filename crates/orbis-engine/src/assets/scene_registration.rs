@@ -1,4 +1,4 @@
-use std::{path::PathBuf, sync::Arc};
+use std::path::PathBuf;
 
 use crate::assets::{
     asset_store::{AssetStore, MaterialId, MeshId, TextureId},
@@ -143,7 +143,7 @@ pub(crate) fn register_scene(
         .map(|texture| {
             texture
                 .as_ref()
-                .map(|texture| Arc::<[u8]>::from(texture.pixels.clone()))
+                .map(|texture| texture.pixels.clone())
         })
         .collect::<Vec<_>>();
 
@@ -342,7 +342,7 @@ fn attach_loaded_texture(
     asset_store: &mut AssetStore,
     desc: &mut MaterialDesc,
     textures: &[Option<LoadedTexture>],
-    pixel_data: &[Option<Arc<[u8]>>],
+    pixel_data: &[Option<Vec<u8>>],
     info: &TextureInfo,
     slot: MaterialTextureSlot,
     roots: &mut Vec<TextureId>,
