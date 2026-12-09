@@ -16,7 +16,6 @@ use crate::renderer::{ImguiRender, MaterialPreviewRenderer};
 use rayon::iter::{IntoParallelIterator, ParallelIterator};
 use std::collections::{HashMap, HashSet};
 use std::sync::mpsc::{self, Receiver, Sender};
-use std::sync::Arc;
 
 type DecodedTexture = (TextureId, u64, Result<TextureData, ()>);
 
@@ -47,7 +46,7 @@ impl TextureLoadService {
         }
     }
 
-    fn request(&mut self, jobs: Vec<(TextureId, TextureDesc, Option<Arc<[u8]>>)>) {
+    fn request(&mut self, jobs: Vec<(TextureId, TextureDesc, Option<Vec<u8>>)>) {
         let jobs = jobs
             .into_iter()
             .map(|(id, desc, cpu_data)| {
