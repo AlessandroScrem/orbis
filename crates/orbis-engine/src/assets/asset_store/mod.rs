@@ -74,19 +74,29 @@ impl AssetStore {
         id
     }
 
-    /// Releases the CPU pixel payload after the GPU texture has been created.
+    /// Transfers the CPU pixel payload to the asynchronous GPU upload job.
     /// The immutable descriptor remains in the store as the texture identity.
-    pub(crate) fn release_texture_data(&mut self, id: TextureId) {
+    pub(crate) fn take_texture_data(&mut self, id: TextureId) -> Option<Vec<u8>> {
+        let pixels = self.textures.get_mut(id)?.cpu_data.take()?;
+        self.stats.textures.estimated_bytes = self.stats.textures.estimated_bytes.saturating_sub(pixels.len());
+        Some(pixels)
+    }
+
+    /// Restores CPU pixels when an in-memory texture cannot be decoded/uploaded.
+    pub(crate) fn restore_texture_data(&mut self, id: TextureId, pixels: Vec<u8>) {
         let Some(asset) = self.textures.get_mut(id) else {
             return;
         };
-        if let Some(pixels) = asset.cpu_data.take() {
-            self.stats.textures.estimated_bytes = self
-                .stats
-                .textures
-                .estimated_bytes
-                .saturating_sub(pixels.len());
+        if asset.cpu_data.is_none() {
+            self.stats.textures.estimated_bytes =
+                self.stats.textures.estimated_bytes.saturating_add(pixels.len());
+            asset.cpu_data = Some(pixels);
         }
+    }
+
+    /// Releases the CPU pixel payload after the GPU texture has been created.
+    pub(crate) fn release_texture_data(&mut self, id: TextureId) {
+        let _ = self.take_texture_data(id);
     }
 
     /// Creates a material and returns one owned reference.

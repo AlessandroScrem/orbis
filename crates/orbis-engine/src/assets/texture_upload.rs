@@ -17,16 +17,23 @@ pub struct TextureData {
 pub fn load_and_decode(
     desc: TextureDesc,
     cpu_data: Option<Vec<u8>>,
-) -> Option<TextureData> {
+) -> Result<TextureData, Option<Vec<u8>>> {
     match desc {
         TextureDesc::Data { size, format, .. } => {
-            let pixels = cpu_data?;
-            let expected = size.0.checked_mul(size.1)?
-                .checked_mul(format.pixel_size())? as usize;
+            let Some(pixels) = cpu_data else {
+                return Err(None);
+            };
+            let Some(expected) = size.0
+                .checked_mul(size.1)
+                .and_then(|pixels| pixels.checked_mul(format.pixel_size()))
+                .map(|size| size as usize)
+            else {
+                return Err(Some(pixels));
+            };
             if pixels.len() != expected {
-                return None;
+                return Err(Some(pixels));
             }
-            Some(TextureData {
+            Ok(TextureData {
                 width: size.0,
                 height: size.1,
                 pixels,
@@ -36,17 +43,20 @@ pub fn load_and_decode(
         TextureDesc::File { path, usage, .. } => {
             let color_space = usage.color_space();
             trace!("read texture {:?}", path.as_path());
-            let buffer = file::read_bytes(path).ok()?;
+            let buffer = file::read_bytes(path).map_err(|_| None)?;
 
-            let (pixels, width, height) = match color_space {
-                ColorSpace::Rgba8 | ColorSpace::Srgba8 => decode_stb_image_rgaba8(&buffer).ok()?,
-                ColorSpace::Rgbaf16 => decode_stb_image_rgbaf16(&buffer).ok()?,
-                ColorSpace::Rgbaf32 => decode_image_rgbaf32(&buffer).ok()?,
+            let decoded = match color_space {
+                ColorSpace::Rgba8 | ColorSpace::Srgba8 => decode_stb_image_rgaba8(&buffer).ok(),
+                ColorSpace::Rgbaf16 => decode_stb_image_rgbaf16(&buffer).ok(),
+                ColorSpace::Rgbaf32 => decode_image_rgbaf32(&buffer).ok(),
                 ColorSpace::Rg32ui => unimplemented!(),
                 ColorSpace::Depth32f => unimplemented!(),
             };
+            let Some((pixels, width, height)) = decoded else {
+                return Err(None);
+            };
 
-            Some(TextureData { format: color_space, width, height, pixels })
+            Ok(TextureData { format: color_space, width, height, pixels })
         }
     }
 }
@@ -66,7 +76,7 @@ mod tests {
             SamplerDesc::default(),
             true,
         );
-        let data = load_and_decode(asset.desc.clone(), asset.cpu_data.clone()).expect("in-memory texture should decode");
+        let data = load_and_decode(asset.desc.clone(), asset.cpu_data).expect("in-memory texture should decode");
 
         assert_eq!((data.width, data.height), (1, 1));
         assert_eq!(data.pixels, vec![1, 2, 3, 4]);
@@ -83,6 +93,6 @@ mod tests {
             SamplerDesc::default(),
             true,
         );
-        assert!(load_and_decode(asset.desc.clone(), None).is_none());
+        assert!(matches!(load_and_decode(asset.desc.clone(), None), Err(None)));
     }
 }
