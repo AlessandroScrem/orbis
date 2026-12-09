@@ -76,7 +76,7 @@ mod tests {
     #[test]
     fn in_memory_texture_without_cpu_payload_cannot_be_uploaded() {
         let asset = TextureAsset::from_data(
-            Arc::from([1_u8, 2, 3, 4]),
+            vec![1_u8, 2, 3, 4],
             (1, 1),
             ColorSpace::Srgba8,
             TextureUsage::Albedo,
