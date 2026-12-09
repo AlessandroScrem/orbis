@@ -94,11 +94,6 @@ impl AssetStore {
         }
     }
 
-    /// Releases the CPU pixel payload after the GPU texture has been created.
-    pub(crate) fn release_texture_data(&mut self, id: TextureId) {
-        let _ = self.take_texture_data(id);
-    }
-
     /// Creates a material and returns one owned reference.
     /// Reusing an existing material acquires another reference for the caller.
     pub(crate) fn create_material(&mut self, asset: MaterialAsset) -> MaterialId {
@@ -382,6 +377,32 @@ mod tests {
             },
             cpu_data: None,
         }
+    }
+ 
+    #[test]
+    fn taking_texture_pixels_transfers_ownership_and_can_restore_on_failure() {
+        let mut store = AssetStore::default();
+        let usage = TextureUsage::Albedo;
+        let id = store.create_texture(TextureAsset::from_data(
+            vec![1, 2, 3, 4],
+            (1, 1),
+            usage.color_space(),
+            usage,
+            SamplerDesc::default(),
+            true,
+        ));
+
+        assert_eq!(store.stats.textures.estimated_bytes, 4);
+        let pixels = store.take_texture_data(id).unwrap();
+        assert!(store.textures.get(id).unwrap().cpu_data.is_none());
+        assert_eq!(store.stats.textures.estimated_bytes, 0);
+
+        store.restore_texture_data(id, pixels);
+        assert_eq!(
+            store.textures.get(id).unwrap().cpu_data.as_deref(),
+            Some(&[1, 2, 3, 4][..])
+        );
+        assert_eq!(store.stats.textures.estimated_bytes, 4);
     }
 
     #[test]
