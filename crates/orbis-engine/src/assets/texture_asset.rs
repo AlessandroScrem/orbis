@@ -1,4 +1,4 @@
-use std::{path::PathBuf, sync::Arc};
+use std::path::PathBuf;
 
 #[derive(Hash, Eq, PartialEq, Clone, Copy, Debug)]
 pub enum TextureUsage {
@@ -78,12 +78,12 @@ impl ColorSpace {
 pub struct TextureAsset {
     pub desc: TextureDesc,
     /// CPU pixels are kept only until the corresponding GPU texture is built.
-    pub cpu_data: Option<Arc<[u8]>>,
+    pub cpu_data: Option<Vec<u8>>,
 }
 
 impl TextureAsset {
     pub fn from_data(
-        pixels: Arc<[u8]>,
+        pixels: Vec<u8>,
         size: (u32, u32),
         format: ColorSpace,
         usage: TextureUsage,
@@ -156,12 +156,11 @@ impl TextureAsset {
 #[cfg(test)]
 mod tests {
     use super::{ColorSpace, SamplerDesc, TextureAsset, TextureDesc, TextureUsage};
-    use std::sync::Arc;
 
     #[test]
     fn releasing_cpu_data_does_not_change_texture_identity() {
         let mut asset = TextureAsset::from_data(
-            Arc::from([1_u8, 2, 3, 4]),
+            vec![1_u8, 2, 3, 4],
             (1, 1),
             ColorSpace::Srgba8,
             TextureUsage::Albedo,
