@@ -16,7 +16,7 @@ pub struct TextureData {
 
 pub fn load_and_decode(
     desc: TextureDesc,
-    cpu_data: Option<std::sync::Arc<[u8]>>,
+    cpu_data: Option<Vec<u8>>,
 ) -> Option<TextureData> {
     match desc {
         TextureDesc::Data { size, format, .. } => {
@@ -29,7 +29,7 @@ pub fn load_and_decode(
             Some(TextureData {
                 width: size.0,
                 height: size.1,
-                pixels: pixels.to_vec(),
+                pixels,
                 format,
             })
         }
@@ -55,12 +55,11 @@ pub fn load_and_decode(
 mod tests {
     use super::load_and_decode;
     use crate::assets::texture_asset::{ColorSpace, SamplerDesc, TextureAsset, TextureUsage};
-    use std::sync::Arc;
 
     #[test]
     fn in_memory_texture_data_is_returned_without_file_io() {
         let asset = TextureAsset::from_data(
-            Arc::from([1_u8, 2, 3, 4]),
+            vec![1_u8, 2, 3, 4],
             (1, 1),
             ColorSpace::Srgba8,
             TextureUsage::Albedo,
