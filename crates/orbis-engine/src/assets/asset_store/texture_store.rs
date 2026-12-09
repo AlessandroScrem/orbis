@@ -52,7 +52,6 @@ mod tests {
     use super::TextureStore;
     use crate::assets::texture_asset::{ColorSpace, SamplerDesc, TextureAsset, TextureUsage};
     use std::path::PathBuf;
-    use std::sync::Arc;
 
     fn texture(path: &str, usage: TextureUsage) -> TextureAsset {
         TextureAsset {
@@ -68,7 +67,7 @@ mod tests {
 
     fn image_texture(pixels: &[u8], usage: TextureUsage) -> TextureAsset {
         TextureAsset::from_data(
-            Arc::from(pixels),
+            pixels.to_vec(),
             (1, 1),
             usage.color_space(),
             usage,
