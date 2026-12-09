@@ -50,7 +50,7 @@ impl TextureStore {
 #[cfg(test)]
 mod tests {
     use super::TextureStore;
-    use crate::assets::texture_asset::{ColorSpace, SamplerDesc, TextureAsset, TextureUsage};
+    use crate::assets::texture_asset::{SamplerDesc, TextureAsset, TextureUsage};
     use std::path::PathBuf;
 
     fn texture(path: &str, usage: TextureUsage) -> TextureAsset {

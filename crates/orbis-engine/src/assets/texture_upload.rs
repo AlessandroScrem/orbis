@@ -68,7 +68,7 @@ mod tests {
 
     #[test]
     fn in_memory_texture_data_is_returned_without_file_io() {
-        let asset = TextureAsset::from_data(
+        let mut asset = TextureAsset::from_data(
             vec![1_u8, 2, 3, 4],
             (1, 1),
             ColorSpace::Srgba8,
@@ -76,7 +76,8 @@ mod tests {
             SamplerDesc::default(),
             true,
         );
-        let data = load_and_decode(asset.desc.clone(), asset.cpu_data).expect("in-memory texture should decode");
+        let cpu_data = asset.cpu_data.take();
+        let data = load_and_decode(asset.desc.clone(), cpu_data).expect("in-memory texture should decode");
 
         assert_eq!((data.width, data.height), (1, 1));
         assert_eq!(data.pixels, vec![1, 2, 3, 4]);
