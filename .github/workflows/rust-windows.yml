@@ -5,12 +5,18 @@ on:
     branches:
       - master
   pull_request:
+    types:
+      - opened
+      - synchronize
+      - reopened
+      - labeled
 
 env:
   CARGO_TERM_COLOR: always
 
 jobs:
   build:
+    if: github.event_name == 'push' || github.event.pull_request.base.ref == 'master' || contains(github.event.pull_request.labels.*.name, 'full-ci')
     runs-on: windows-latest
 
     steps:
