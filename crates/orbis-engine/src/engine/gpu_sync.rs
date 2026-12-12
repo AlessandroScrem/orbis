@@ -9,7 +9,7 @@ use crate::engine::RuntimeEvent;
 use crate::engine::core::EventBus;
 use crate::gpu::texture::GpuTextureBuilder;
 use crate::gpu::{
-    BindgroupLayoutKind, GpuCache, GpuContext, GpuManager, GpuMaterial, GpuMaterialCache, GpuMesh,
+    BindgroupLayoutKind, GpuCache, GpuContext, GpuManager, GpuMaterial, GpuMesh,
     GpuTextureCache, IblManager,
 };
 use crate::renderer::{ImguiRender, MaterialPreviewRenderer};
@@ -32,6 +32,7 @@ pub(crate) struct TextureLoadService {
     generations: HashMap<TextureId, u64>,
     states: HashMap<TextureId, TextureLoadState>,
     next_generation: u64,
+    pending_materials: HashSet<crate::assets::MaterialId>,
 }
 
 impl TextureLoadService {
@@ -43,6 +44,7 @@ impl TextureLoadService {
             generations: HashMap::new(),
             states: HashMap::new(),
             next_generation: 0,
+            pending_materials: HashSet::new(),
         }
     }
 
@@ -50,7 +52,7 @@ impl TextureLoadService {
         let jobs = jobs
             .into_iter()
             .map(|(id, desc, cpu_data)| {
-                self.next_generation = self.next_generation.wrapping_add(1);
+                self.next_generation = self.next_generation.checked_add(1).expect("texture load generation space exhausted");
                 let generation = self.next_generation;
                 self.generations.insert(id, generation);
                 self.states.insert(id, TextureLoadState::Pending);
@@ -113,11 +115,41 @@ impl TextureLoadService {
     }
 }
 
+/// Changes collected from the CPU asset store for one synchronization cycle.
+#[derive(Default)]
+struct AssetChanges {
+    textures: TextureAssetChanges,
+    materials: MaterialAssetChanges,
+    meshes: MeshAssetChanges,
+    ibls_removed: Vec<IblId>,
+}
+
+#[derive(Default)]
+struct TextureAssetChanges {
+    created_or_updated: Vec<TextureId>,
+    removed: Vec<TextureId>,
+}
+
+#[derive(Default)]
+struct MaterialAssetChanges {
+    created_or_updated: Vec<crate::assets::MaterialId>,
+    removed: Vec<crate::assets::MaterialId>,
+}
+
+#[derive(Default)]
+struct MeshAssetChanges {
+    created_or_updated: Vec<crate::assets::MeshId>,
+    removed: Vec<crate::assets::MeshId>,
+}
+
+#[derive(Default)]
+struct TextureChanges {
+    resolved: HashSet<TextureId>,
+}
+
+/// Mirrors live CPU assets into GPU resources. The phases are deliberately
+/// ordered: textures resolve first, then dependent materials, meshes and IBLs.
 #[allow(clippy::too_many_arguments)]
-/// Mirrors live CPU assets from AssetStore into the GPU caches.
-/// Creation/update/removal events drive GPU resource creation and destruction;
-/// texture decoding is asynchronous, while mesh and material GPU objects are
-/// built from their CPU descriptors once their corresponding events are handled.
 pub(crate) fn sync_gpu_assets(
     asset_store: &mut AssetStore,
     bus: &mut EventBus,
@@ -130,77 +162,112 @@ pub(crate) fn sync_gpu_assets(
     hdr_vec: &mut Vec<(TextureId, IblId)>,
     material_preview_renderer: &mut MaterialPreviewRenderer,
 ) {
-    let texture_cache = &mut gpu_cache.textures;
-    let material_cache = &mut gpu_cache.material;
-    let mesh_cache = &mut gpu_cache.mesh;
+    let changes = collect_asset_changes(asset_store);
 
-    let mut texture_created_or_updated = Vec::new();
-    let mut texture_removed = Vec::new();
-    let mut material_created_or_updated = Vec::new();
-    let mut material_removed = Vec::new();
-    let mut mesh_created_or_updated = Vec::new();
-    let mut mesh_removed = Vec::new();
-    let mut ibl_removed = Vec::new();
+    let texture_changes = sync_textures(
+        asset_store,
+        gpu_context,
+        &mut gpu_cache.textures,
+        texture_loader,
+        imgui_render,
+        changes.textures,
+    );
 
-    // AssetStore owns CPU asset lifetime. This queue is the bridge that keeps
-    // GPU caches in sync without making the CPU stores depend on wgpu.
+    sync_materials(
+        asset_store,
+        gpu_context,
+        &gpu_cache.textures,
+        &mut gpu_cache.material,
+        texture_loader,
+        gpu_manager,
+        changes.materials,
+        &texture_changes,
+    );
+
+    sync_meshes(
+        asset_store,
+        gpu_context,
+        &mut gpu_cache.mesh,
+        changes.meshes,
+    );
+
+    sync_environments(
+        asset_store,
+        bus,
+        gpu_context,
+        &gpu_cache.textures,
+        ibl_manager,
+        hdr_vec,
+        material_preview_renderer,
+        changes.ibls_removed,
+        &texture_changes,
+    );
+}
+
+/// Drains the event queue and groups changes by asset type.
+fn collect_asset_changes(asset_store: &mut AssetStore) -> AssetChanges {
+    let mut changes = AssetChanges::default();
+
     for event in asset_store.drain_events() {
         match (event.id, event.kind) {
             (AssetId::Texture(id), AssetEventKind::Created | AssetEventKind::Updated) => {
-                texture_created_or_updated.push(id)
+                changes.textures.created_or_updated.push(id);
             }
-            (AssetId::Texture(id), AssetEventKind::Removed) => texture_removed.push(id),
+            (AssetId::Texture(id), AssetEventKind::Removed) => {
+                changes.textures.removed.push(id);
+            }
             (AssetId::Material(id), AssetEventKind::Created | AssetEventKind::Updated) => {
-                material_created_or_updated.push(id)
+                changes.materials.created_or_updated.push(id);
             }
-            (AssetId::Material(id), AssetEventKind::Removed) => material_removed.push(id),
+            (AssetId::Material(id), AssetEventKind::Removed) => {
+                changes.materials.removed.push(id);
+            }
             (AssetId::Mesh(id), AssetEventKind::Created | AssetEventKind::Updated) => {
-                mesh_created_or_updated.push(id)
+                changes.meshes.created_or_updated.push(id);
             }
-            (AssetId::Mesh(id), AssetEventKind::Removed) => mesh_removed.push(id),
-            (AssetId::Ibl(id), AssetEventKind::Removed) => ibl_removed.push(id),
+            (AssetId::Mesh(id), AssetEventKind::Removed) => {
+                changes.meshes.removed.push(id);
+            }
+            (AssetId::Ibl(id), AssetEventKind::Removed) => {
+                changes.ibls_removed.push(id);
+            }
             (AssetId::Ibl(_), AssetEventKind::Created | AssetEventKind::Updated) => {}
         }
     }
 
-    // Texture assets contain file descriptors or decoded CPU image data, never GPU objects.
-    // Resolve file-backed textures and forward imported pixels on a worker; upload in poll below.
-    // Materials that use a changed texture are rebuilt when its GPU view changes.
-    let jobs = texture_created_or_updated
-        .into_iter()
-        .filter_map(|id| {
-            let desc = asset_store.textures.get(id)?.desc.clone();
-            let cpu_data = asset_store.take_texture_data(id);
-            Some((id, desc, cpu_data))
-        })
-        .collect::<Vec<_>>();
-    for (id, _, _) in &jobs {
-        remove_gpu_texture(texture_cache, imgui_render, *id);
-        rebuild_materials_using_texture(
-            asset_store,
-            texture_cache,
-            material_cache,
-            gpu_context,
-            gpu_manager,
-            *id,
-        );
+    changes
+}
+
+/// Starts pending texture decodes, uploads completed results and reports which
+/// textures reached a terminal state during this cycle.
+fn sync_textures(
+    asset_store: &mut AssetStore,
+    gpu_context: &GpuContext,
+    texture_cache: &mut GpuTextureCache,
+    texture_loader: &mut TextureLoadService,
+    imgui_render: &mut ImguiRender,
+    changes: TextureAssetChanges,
+) -> TextureChanges {
+    let mut jobs = Vec::new();
+
+    for id in changes.created_or_updated {
+        let Some(desc) = asset_store.textures.get(id).map(|asset| asset.desc.clone()) else {
+            continue;
+        };
+
+        let cpu_data = asset_store.take_texture_data(id);
+        remove_gpu_texture(texture_cache, imgui_render, id);
+        jobs.push((id, desc, cpu_data));
     }
+
+    for id in changes.removed {
+        texture_loader.invalidate(id);
+        remove_gpu_texture(texture_cache, imgui_render, id);
+    }
+
     texture_loader.request(jobs);
 
-    for texture_id in texture_removed {
-        texture_loader.invalidate(texture_id);
-        remove_gpu_texture(texture_cache, imgui_render, texture_id);
-        rebuild_materials_using_texture(
-            asset_store,
-            texture_cache,
-            material_cache,
-            gpu_context,
-            gpu_manager,
-            texture_id,
-        );
-    }
-
-    let mut changed_textures = HashSet::new();
+    let mut resolved = HashSet::new();
     for (id, result) in texture_loader.poll() {
         match result {
             Ok(data) => {
@@ -216,38 +283,104 @@ pub(crate) fn sync_gpu_assets(
             Err(Some(cpu_data)) => asset_store.restore_texture_data(id, cpu_data),
             Err(None) => {}
         }
-        changed_textures.insert(id);
+        resolved.insert(id);
+    }
 
-        let dependent_materials = asset_store.materials_using_texture(id);
-        for material_id in dependent_materials {
-            if let Some(material) = asset_store.materials.get(material_id) {
-                let layout = gpu_manager.get_bindgroup_layout(BindgroupLayoutKind::Material);
-                material_cache.insert(
-                    material_id,
-                    GpuMaterial::new(texture_cache, &material.desc, &gpu_context.device, layout),
-                );
-            }
+    TextureChanges { resolved }
+}
+
+/// Builds each affected material at most once. Materials remain pending until
+/// every referenced texture has either uploaded successfully or failed.
+fn sync_materials(
+    asset_store: &AssetStore,
+    gpu_context: &GpuContext,
+    texture_cache: &GpuTextureCache,
+    material_cache: &mut crate::gpu::GpuMaterialCache,
+    texture_loader: &mut TextureLoadService,
+    gpu_manager: &GpuManager,
+    changes: MaterialAssetChanges,
+    texture_changes: &TextureChanges,
+) {
+    let mut candidates = std::mem::take(&mut texture_loader.pending_materials);
+
+    for id in changes.removed {
+        material_cache.remove(id);
+        candidates.remove(&id);
+    }
+
+    candidates.extend(changes.created_or_updated);
+
+    for texture_id in &texture_changes.resolved {
+        candidates.extend(asset_store.materials_using_texture(*texture_id));
+    }
+
+    let layout = gpu_manager.get_bindgroup_layout(BindgroupLayoutKind::Material);
+    for material_id in candidates {
+        let Some(material) = asset_store.materials.get(material_id) else {
+            continue;
+        };
+
+        if !texture_loader.is_material_ready(&material.desc) {
+            texture_loader.pending_materials.insert(material_id);
+            continue;
+        }
+
+        material_cache.insert(
+            material_id,
+            GpuMaterial::new(texture_cache, &material.desc, &gpu_context.device, layout),
+        );
+    }
+}
+
+/// Mirrors mesh descriptors into the GPU mesh cache.
+fn sync_meshes(
+    asset_store: &AssetStore,
+    gpu_context: &GpuContext,
+    mesh_cache: &mut crate::gpu::GpuMeshCache,
+    changes: MeshAssetChanges,
+) {
+    for id in changes.created_or_updated {
+        if let Some(mesh) = asset_store.meshes.get(id) {
+            mesh_cache.insert(
+                id,
+                GpuMesh::new(&gpu_context.device, &mesh.desc.vertices, &mesh.desc.indices),
+            );
         }
     }
 
-    let mut removed_ibl_asset = false;
-    for ibl_id in ibl_removed {
-        ibl_manager.remove(ibl_id);
-        hdr_vec.retain(|(_, existing_id)| *existing_id != ibl_id);
-        removed_ibl_asset = true;
+    for id in changes.removed {
+        mesh_cache.remove(id);
     }
-    if removed_ibl_asset {
+}
+
+/// Reconciles IBL GPU resources against the live CPU assets and HDR textures.
+fn sync_environments(
+    asset_store: &AssetStore,
+    bus: &mut EventBus,
+    gpu_context: &GpuContext,
+    texture_cache: &GpuTextureCache,
+    ibl_manager: &mut IblManager,
+    hdr_vec: &mut Vec<(TextureId, IblId)>,
+    material_preview_renderer: &mut MaterialPreviewRenderer,
+    removed_ibls: Vec<IblId>,
+    texture_changes: &TextureChanges,
+) {
+    if !removed_ibls.is_empty() {
+        for id in removed_ibls {
+            ibl_manager.remove(id);
+            hdr_vec.retain(|(_, existing_id)| *existing_id != id);
+        }
         select_fallback_ibl(hdr_vec, bus);
     }
 
-    // Create or refresh environments once their HDR texture is available.
     for (id, asset) in asset_store.ibls.iter() {
         let current_hdr = hdr_vec
             .iter()
             .find(|(_, ibl_id)| *ibl_id == id)
             .map(|(hdr_id, _)| *hdr_id);
         let needs_refresh =
-            current_hdr != Some(asset.hrd_id) || changed_textures.contains(&asset.hrd_id);
+            current_hdr != Some(asset.hrd_id) || texture_changes.resolved.contains(&asset.hrd_id);
+
         if !needs_refresh {
             continue;
         }
@@ -255,40 +388,15 @@ pub(crate) fn sync_gpu_assets(
         let Some(hdr) = texture_cache.get(asset.hrd_id) else {
             continue;
         };
+
         let gpu_ibl = ibl_manager.create(hdr, &gpu_context.as_ref());
         ibl_manager.insert(id, gpu_ibl);
         hdr_vec.retain(|(_, ibl_id)| *ibl_id != id);
         hdr_vec.push((asset.hrd_id, id));
+
         material_preview_renderer.invalidate_environment();
         bus.send_domain(Selection(SelectIbl(id)));
         bus.send_runtime(RuntimeEvent::UpdateIblMaps(id));
-    }
-
-    for material_id in material_created_or_updated {
-        if let Some(material) = asset_store.materials.get(material_id) {
-            let layout = gpu_manager.get_bindgroup_layout(BindgroupLayoutKind::Material);
-            material_cache.insert(
-                material_id,
-                GpuMaterial::new(texture_cache, &material.desc, &gpu_context.device, layout),
-            );
-        }
-    }
-    for material_id in material_removed {
-        material_cache.remove(material_id);
-    }
-
-    // MeshComponent stores only MeshId. The renderer resolves that ID through
-    // this cache, so a live CPU mesh event creates (or refreshes) its GPU mesh.
-    for mesh_id in mesh_created_or_updated {
-        if let Some(mesh) = asset_store.meshes.get(mesh_id) {
-            mesh_cache.insert(
-                mesh_id,
-                GpuMesh::new(&gpu_context.device, &mesh.desc.vertices, &mesh.desc.indices),
-            );
-        }
-    }
-    for mesh_id in mesh_removed {
-        mesh_cache.remove(mesh_id);
     }
 }
 
