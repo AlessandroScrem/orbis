@@ -191,7 +191,11 @@ impl FrameBuilder {
                     .get(submesh.material)
                     .is_some_and(|material| {
                         gpu_cache.material.get(&submesh.material).is_some()
-                            && texture_loader.is_material_ready(&material.desc)
+                            && material
+                                .desc
+                                .get_textures()
+                                .iter()
+                                .all(|id| texture_loader.is_resolved(*id))
                     })
             });
             if !materials_ready {
