@@ -140,7 +140,6 @@ pub(crate) fn sync_gpu_assets(
 
     let texture_changes = sync_textures(
         asset_store,
-        gpu_context,
         &gpu_context.as_ref(),
         &mut gpu_cache.textures,
         texture_loader,
