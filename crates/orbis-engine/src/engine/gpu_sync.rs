@@ -82,16 +82,12 @@ impl TextureLoadService {
         self.states.insert(id, TextureLoadState::Failed);
     }
 
-    pub(crate) fn is_material_ready(
-        &self,
-        desc: &crate::assets::material_desc::MaterialDesc,
-    ) -> bool {
-        desc.get_textures().iter().all(|id| {
-            matches!(
-                self.states.get(id),
-                Some(TextureLoadState::Ready | TextureLoadState::Failed)
-            )
-        })
+    /// Returns whether this texture has finished loading, successfully or not.
+    fn is_resolved(&self, id: TextureId) -> bool {
+        matches!(
+            self.states.get(&id),
+            Some(TextureLoadState::Ready | TextureLoadState::Failed)
+        )
     }
 
     fn poll(&mut self) -> Vec<(TextureId, Result<TextureData, Option<Vec<u8>>>)> {
@@ -290,6 +286,17 @@ fn sync_textures(
     TextureChanges { resolved }
 }
 
+/// A material can be built when every referenced texture has reached a
+/// terminal load state. Failed textures use the GPU cache fallback.
+fn are_material_textures_ready(
+    desc: &crate::assets::material_desc::MaterialDesc,
+    texture_loader: &TextureLoadService,
+) -> bool {
+    desc.get_textures()
+        .iter()
+        .all(|id| texture_loader.is_resolved(*id))
+}
+
 /// Builds each affected material at most once. Materials remain pending until
 /// every referenced texture has either uploaded successfully or failed.
 fn sync_materials(
@@ -320,7 +327,7 @@ fn sync_materials(
             continue;
         };
 
-        if !texture_loader.is_material_ready(&material.desc) {
+        if !are_material_textures_ready(&material.desc, texture_loader) {
             continue;
         }
 
@@ -437,22 +444,29 @@ mod tests {
     use crate::assets::texture_asset::ColorSpace;
 
     #[test]
-    fn material_waits_for_textures_and_accepts_failed_texture_fallback() {
+    fn material_waits_until_all_textures_are_resolved() {
         let mut loader = TextureLoadService::new();
-        let id = TextureId::new(0);
+        let base_color = TextureId::new(0);
+        let normal = TextureId::new(1);
         let mut material = MaterialDesc::default();
-        material.set_texture(Some(id), MaterialTextureSlot::BaseColor, 0, None);
+        material.set_texture(Some(base_color), MaterialTextureSlot::BaseColor, 0, None);
+        material.set_texture(Some(normal), MaterialTextureSlot::Normal, 0, None);
 
-        assert!(!loader.is_material_ready(&material));
+        assert!(!super::are_material_textures_ready(&material, &loader));
 
-        loader.states.insert(id, super::TextureLoadState::Pending);
-        assert!(!loader.is_material_ready(&material));
+        loader
+            .states
+            .insert(base_color, super::TextureLoadState::Ready);
+        loader
+            .states
+            .insert(normal, super::TextureLoadState::Pending);
+        assert!(!super::are_material_textures_ready(&material, &loader));
 
-        loader.states.insert(id, super::TextureLoadState::Ready);
-        assert!(loader.is_material_ready(&material));
-
-        loader.states.insert(id, super::TextureLoadState::Failed);
-        assert!(loader.is_material_ready(&material));
+        // A failed texture is terminal too: GPU material creation will use its fallback.
+        loader
+            .states
+            .insert(normal, super::TextureLoadState::Failed);
+        assert!(super::are_material_textures_ready(&material, &loader));
     }
 
     #[test]
