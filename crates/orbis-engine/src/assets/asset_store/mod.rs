@@ -406,6 +406,34 @@ mod tests {
     }
 
     #[test]
+    fn register_invalid_scene_does_not_mutate_asset_store() {
+        use crate::assets::loaded_scene::{LoadedMaterial, LoadedScene, TextureInfo};
+
+        let mut store = AssetStore::default();
+
+        let scene = LoadedScene {
+            name: "invalid-scene.gltf".into(),
+            materials: vec![LoadedMaterial {
+                name: "invalid-material".into(),
+                base_texture: Some(TextureInfo {
+                    image_index: 0,
+                    ..TextureInfo::default()
+                }),
+                ..LoadedMaterial::default()
+            }],
+            ..LoadedScene::default()
+        };
+
+        assert!(register_scene(&mut store, scene).is_none());
+
+        assert!(store.ref_counts.is_empty());
+        assert_eq!(store.stats.meshes.count, 0);
+        assert_eq!(store.stats.materials.count, 0);
+        assert_eq!(store.stats.textures.count, 0);
+        assert!(store.drain_events().is_empty());
+    }
+
+    #[test]
     fn register_maps_scene_indices_and_uses_image_pixels() {
         use crate::assets::loaded_scene::{
             LoadedMaterial, LoadedMesh, LoadedNode, LoadedScene, LoadedSubMesh, LoadedTexture,
