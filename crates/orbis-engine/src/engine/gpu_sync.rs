@@ -71,11 +71,15 @@ impl TextureLoadService {
         self.generations.remove(&id);
     }
 
+    fn is_current(&self, id: TextureId, generation: u64) -> bool {
+        self.generations.get(&id) == Some(&generation)
+    }
+
     fn poll(&mut self) -> Vec<(TextureId, Result<TextureData, Option<Vec<u8>>>)> {
         let mut ready = Vec::new();
         while let Ok(batch) = self.receiver.try_recv() {
             for (id, generation, result) in batch {
-                if self.generations.get(&id) != Some(&generation) {
+                if !self.is_current(id, generation) {
                     continue;
                 }
                 ready.push((id, result));
@@ -329,12 +333,32 @@ fn sync_environments(
     removed_ibls: Vec<IblId>,
     texture_changes: &TextureChanges,
 ) {
-    if !removed_ibls.is_empty() {
-        for id in removed_ibls {
-            ibl_manager.remove(id);
-            hdr_vec.retain(|(_, existing_id)| *existing_id != id);
-        }
+    let mut ibl_removed = !removed_ibls.is_empty();
+
+    for id in removed_ibls {
+        ibl_manager.remove(id);
+        hdr_vec.retain(|(_, existing_id)| *existing_id != id);
+    }
+
+    // A changed HDR texture may have been removed or may still be decoding.
+    // Do not keep an IBL bound to a GPU texture that no longer exists.
+    let unavailable_ibls = hdr_vec
+        .iter()
+        .filter_map(|(hdr_id, ibl_id)| {
+            (texture_changes.changed.contains(hdr_id) && texture_cache.get(*hdr_id).is_none())
+                .then_some(*ibl_id)
+        })
+        .collect::<Vec<_>>();
+
+    for id in unavailable_ibls {
+        ibl_manager.remove(id);
+        hdr_vec.retain(|(_, existing_id)| *existing_id != id);
+        ibl_removed = true;
+    }
+
+    if ibl_removed {
         select_fallback_ibl(hdr_vec, bus);
+        material_preview_renderer.invalidate_environment();
     }
 
     for (id, asset) in asset_store.ibls.iter() {
@@ -418,6 +442,19 @@ mod tests {
 
         assert!(loader.poll().is_empty());
         assert!(!loader.generations.contains_key(&id));
+    }
+
+    #[test]
+    fn recreated_texture_rejects_result_from_previous_generation() {
+        let mut loader = TextureLoadService::new();
+        let id = TextureId::new(0);
+
+        loader.generations.insert(id, 10);
+        loader.invalidate(id);
+        loader.generations.insert(id, 11);
+
+        assert!(!loader.is_current(id, 10));
+        assert!(loader.is_current(id, 11));
     }
 
     #[test]
