@@ -120,14 +120,6 @@ pub(crate) fn register_scene(
             attenuation_color: value.attenuation_color,
         });
 
-
-
-
-
-
-
-
-
         if let Some((_, scale)) = material.normal_texture.as_ref() {
             desc.normal_scale = *scale;
         }
@@ -139,7 +131,7 @@ pub(crate) fn register_scene(
                 Some(texture.id),
                 texture.slot,
                 texture.tex_coord,
-                texture.transform.clone(),
+                texture.transform,
             );
         }
 
