@@ -23,7 +23,8 @@ pub fn load_and_decode(
             let Some(pixels) = cpu_data else {
                 return Err(None);
             };
-            let Some(expected) = size.0
+            let Some(expected) = size
+                .0
                 .checked_mul(size.1)
                 .and_then(|pixels| pixels.checked_mul(format.pixel_size()))
                 .map(|size| size as usize)
@@ -56,7 +57,12 @@ pub fn load_and_decode(
                 return Err(None);
             };
 
-            Ok(TextureData { format: color_space, width, height, pixels })
+            Ok(TextureData {
+                format: color_space,
+                width,
+                height,
+                pixels,
+            })
         }
     }
 }
@@ -77,7 +83,8 @@ mod tests {
             true,
         );
         let cpu_data = asset.cpu_data.take();
-        let data = load_and_decode(asset.desc.clone(), cpu_data).expect("in-memory texture should decode");
+        let data =
+            load_and_decode(asset.desc.clone(), cpu_data).expect("in-memory texture should decode");
 
         assert_eq!((data.width, data.height), (1, 1));
         assert_eq!(data.pixels, vec![1, 2, 3, 4]);
@@ -94,6 +101,9 @@ mod tests {
             SamplerDesc::default(),
             true,
         );
-        assert!(matches!(load_and_decode(asset.desc.clone(), None), Err(None)));
+        assert!(matches!(
+            load_and_decode(asset.desc.clone(), None),
+            Err(None)
+        ));
     }
 }

@@ -1,5 +1,5 @@
-use crate::assets::TextureId;
 use crate::asset_path;
+use crate::assets::TextureId;
 use crate::gpu::*;
 use crate::prelude::*;
 use crate::ui::{UiTextureKey, UiTextures};
@@ -107,7 +107,11 @@ impl ImGuiTextureRegistry {
         self.textures.get(&key).copied()
     }
 
-    pub fn ui_textures(&self, shadow_map: UiTextureKey, material_preview: UiTextureKey) -> UiTextures {
+    pub fn ui_textures(
+        &self,
+        shadow_map: UiTextureKey,
+        material_preview: UiTextureKey,
+    ) -> UiTextures {
         UiTextures::new(
             self.asset_textures.clone(),
             self.textures.get(&shadow_map).copied(),
@@ -115,7 +119,6 @@ impl ImGuiTextureRegistry {
         )
     }
 }
-
 
 pub struct ImguiRender {
     pub renderer: imgui_wgpu::Renderer,

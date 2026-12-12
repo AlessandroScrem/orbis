@@ -5,14 +5,14 @@ mod properties;
 mod properties_material;
 mod properties_transform;
 mod settings;
+mod texture_key;
 mod tools;
 mod traits;
-mod texture_key;
 mod ui_commands;
 mod ui_layer;
 
-pub(crate) use traits::UiTextures;
 pub(crate) use texture_key::UiTextureKey;
+pub(crate) use traits::UiTextures;
 pub(crate) use ui_layer::{UiContext, UiLayer};
 
 use entity_list::EntityListUi;

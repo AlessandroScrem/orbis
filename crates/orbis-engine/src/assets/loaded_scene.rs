@@ -1,8 +1,4 @@
-use crate::{
-    BoundingBox,
-    assets::vertexdata::MeshVertexData,
-    ecs::components::TransformComponent,
-};
+use crate::{BoundingBox, assets::vertexdata::MeshVertexData, ecs::components::TransformComponent};
 
 /// Raw CPU data produced by an importer. References are vector indices local to this scene.
 #[derive(Default)]
@@ -46,7 +42,9 @@ pub enum AlphaMode {
     #[default]
     Opaque,
     Blend,
-    Mask { alpha_cutoff: f32 },
+    Mask {
+        alpha_cutoff: f32,
+    },
 }
 
 #[derive(Debug, Clone, serde::Deserialize)]

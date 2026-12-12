@@ -1,4 +1,7 @@
-use std::{fs, path::{Path, PathBuf}};
+use std::{
+    fs,
+    path::{Path, PathBuf},
+};
 
 use legion::*;
 use serde::{Deserialize, Serialize};
@@ -7,9 +10,9 @@ use crate::{
     Globals,
     app::domain::events::{DomainEvent, SceneEvent},
     assets::{
-        AssetStore, LoadedMaterial, LoadedMesh, LoadedNode, LoadedScene, LoadedSubMesh, LoadedTexture,
-        TextureInfo, MeshVertexData, register_scene, RegisteredScene,
-        gltf_loader::load_gltf,
+        AssetStore, LoadedMaterial, LoadedMesh, LoadedNode, LoadedScene, LoadedSubMesh,
+        LoadedTexture, MeshVertexData, RegisteredScene, TextureInfo, gltf_loader::load_gltf,
+        register_scene,
     },
     ecs::components::*,
     engine::{RuntimeEvent, core::EventBus},
@@ -139,7 +142,9 @@ impl Scene {
             let pathname = std::path::PathBuf::from(&scene.path);
             let root_transform = scene.transform.clone();
             if scene.path == "demo-cube" {
-                bus.send_domain(DomainEvent::Scene(SceneEvent::CreateDemoCube(root_transform)));
+                bus.send_domain(DomainEvent::Scene(SceneEvent::CreateDemoCube(
+                    root_transform,
+                )));
             } else if let Some(loaded) = load_gltf(pathname) {
                 bus.send_domain(DomainEvent::Scene(SceneEvent::AddComponent(
                     loaded,
@@ -189,10 +194,16 @@ pub fn spawn_scene(
     root_transform: TransformComponent,
 ) {
     let Some(registered) = register_scene(asset_store, loaded) else {
-        log::error!("Failed to register loaded scene; see the preceding validation or asset allocation error");
+        log::error!(
+            "Failed to register loaded scene; see the preceding validation or asset allocation error"
+        );
         return;
     };
-    let RegisteredScene { meshes: mesh_ids, nodes, name } = registered;
+    let RegisteredScene {
+        meshes: mesh_ids,
+        nodes,
+        name,
+    } = registered;
 
     let mut mesh_node_indices = Vec::new();
     if !nodes.is_empty() {
@@ -208,7 +219,9 @@ pub fn spawn_scene(
             node.local_transform.clone()
         };
         let entity = world.push((
-            TagComponent { name: node.name.clone() },
+            TagComponent {
+                name: node.name.clone(),
+            },
             transform,
             HierarchyComponent::default(),
             GlobalModelComponent::default(),
@@ -246,9 +259,13 @@ pub fn spawn_scene(
 
     for node_idx in mesh_node_indices.iter() {
         let node = &nodes[*node_idx];
-        let Some(parent) = node_to_entity[*node_idx] else { continue; };
+        let Some(parent) = node_to_entity[*node_idx] else {
+            continue;
+        };
         for &child_idx in &node.children {
-            let Some(child) = node_to_entity.get(child_idx).copied().flatten() else { continue; };
+            let Some(child) = node_to_entity.get(child_idx).copied().flatten() else {
+                continue;
+            };
             if let Ok(mut entry) = world.entry_mut(parent)
                 && let Ok(h) = entry.get_component_mut::<HierarchyComponent>()
             {
@@ -263,7 +280,6 @@ pub fn spawn_scene(
     }
 }
 
-
 /// Builds the built-in textured cube payload. References are vector indices local to this scene.
 /// AssetStore assigns global IDs when the scene is spawned.
 pub(crate) fn demo_cube_scene() -> LoadedScene {
@@ -271,54 +287,67 @@ pub(crate) fn demo_cube_scene() -> LoadedScene {
     // the face normals and produce incorrect smooth shading.
     let faces: [([[f32; 3]; 4], [f32; 3]); 6] = [
         // -Z
-        ([
-            [-1.0, -1.0, -1.0],
-            [-1.0,  1.0, -1.0],
-            [ 1.0,  1.0, -1.0],
-            [ 1.0, -1.0, -1.0],
-        ], [0.0, 0.0, -1.0]),
+        (
+            [
+                [-1.0, -1.0, -1.0],
+                [-1.0, 1.0, -1.0],
+                [1.0, 1.0, -1.0],
+                [1.0, -1.0, -1.0],
+            ],
+            [0.0, 0.0, -1.0],
+        ),
         // +Z
-        ([
-            [-1.0, -1.0,  1.0],
-            [ 1.0, -1.0,  1.0],
-            [ 1.0,  1.0,  1.0],
-            [-1.0,  1.0,  1.0],
-        ], [0.0, 0.0, 1.0]),
+        (
+            [
+                [-1.0, -1.0, 1.0],
+                [1.0, -1.0, 1.0],
+                [1.0, 1.0, 1.0],
+                [-1.0, 1.0, 1.0],
+            ],
+            [0.0, 0.0, 1.0],
+        ),
         // -Y
-        ([
-            [-1.0, -1.0, -1.0],
-            [ 1.0, -1.0, -1.0],
-            [ 1.0, -1.0,  1.0],
-            [-1.0, -1.0,  1.0],
-        ], [0.0, -1.0, 0.0]),
+        (
+            [
+                [-1.0, -1.0, -1.0],
+                [1.0, -1.0, -1.0],
+                [1.0, -1.0, 1.0],
+                [-1.0, -1.0, 1.0],
+            ],
+            [0.0, -1.0, 0.0],
+        ),
         // +Y
-        ([
-            [-1.0,  1.0, -1.0],
-            [-1.0,  1.0,  1.0],
-            [ 1.0,  1.0,  1.0],
-            [ 1.0,  1.0, -1.0],
-        ], [0.0, 1.0, 0.0]),
+        (
+            [
+                [-1.0, 1.0, -1.0],
+                [-1.0, 1.0, 1.0],
+                [1.0, 1.0, 1.0],
+                [1.0, 1.0, -1.0],
+            ],
+            [0.0, 1.0, 0.0],
+        ),
         // -X
-        ([
-            [-1.0, -1.0, -1.0],
-            [-1.0, -1.0,  1.0],
-            [-1.0,  1.0,  1.0],
-            [-1.0,  1.0, -1.0],
-        ], [-1.0, 0.0, 0.0]),
+        (
+            [
+                [-1.0, -1.0, -1.0],
+                [-1.0, -1.0, 1.0],
+                [-1.0, 1.0, 1.0],
+                [-1.0, 1.0, -1.0],
+            ],
+            [-1.0, 0.0, 0.0],
+        ),
         // +X
-        ([
-            [ 1.0, -1.0, -1.0],
-            [ 1.0,  1.0, -1.0],
-            [ 1.0,  1.0,  1.0],
-            [ 1.0, -1.0,  1.0],
-        ], [1.0, 0.0, 0.0]),
+        (
+            [
+                [1.0, -1.0, -1.0],
+                [1.0, 1.0, -1.0],
+                [1.0, 1.0, 1.0],
+                [1.0, -1.0, 1.0],
+            ],
+            [1.0, 0.0, 0.0],
+        ),
     ];
-    let face_uvs = [
-        [0.0, 0.0],
-        [1.0, 0.0],
-        [1.0, 1.0],
-        [0.0, 1.0],
-    ];
+    let face_uvs = [[0.0, 0.0], [1.0, 0.0], [1.0, 1.0], [0.0, 1.0]];
     let mut vertices = Vec::with_capacity(24);
     let mut indices = Vec::with_capacity(36);
 
@@ -345,14 +374,11 @@ pub(crate) fn demo_cube_scene() -> LoadedScene {
         }
 
         let base = (face_index * 4) as u32;
-        indices.extend_from_slice(&[
-            base, base + 1, base + 2,
-            base, base + 2, base + 3,
-        ]);
+        indices.extend_from_slice(&[base, base + 1, base + 2, base, base + 2, base + 3]);
     }
 
-    let texture_path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("assets/cube/Cube_BaseColor.png");
+    let texture_path =
+        PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("assets/cube/Cube_BaseColor.png");
     let image = image::open(&texture_path)
         .expect("demo cube base-color image must be available")
         .into_rgba8();
@@ -396,7 +422,6 @@ pub(crate) fn demo_cube_scene() -> LoadedScene {
     }
 }
 
-
 /// Adds the built-in demo cube to the current scene.
 pub(crate) fn spawn_demo_cube(
     world: &mut legion::World,
@@ -410,10 +435,7 @@ pub(crate) fn spawn_demo_cube(
 mod tests {
     use super::*;
     use crate::assets::material_desc::MaterialTextureSlot;
-    use crate::{
-        ecs::components::{MeshComponent, SceneComponent, TagComponent},
-    };
-
+    use crate::ecs::components::{MeshComponent, SceneComponent, TagComponent};
 
     #[test]
     fn spawn_scene_registers_cube_mesh_material_texture_and_ecs_entity() {
@@ -430,7 +452,9 @@ mod tests {
         assert_eq!(tag.name, "Demo Cube");
         assert_eq!(scene.path, "demo-cube");
 
-        let mesh = asset_store.meshes.get(mesh_component.handle)
+        let mesh = asset_store
+            .meshes
+            .get(mesh_component.handle)
             .expect("spawned entity mesh must be registered");
         assert_eq!(mesh.desc.vertices.len(), 24);
         assert_eq!(mesh.desc.indices.len(), 36);
@@ -445,15 +469,24 @@ mod tests {
         assert_eq!(mesh.desc.submeshes.len(), 1);
 
         let material_id = mesh.desc.submeshes[0].material;
-        let material = asset_store.materials.get(material_id)
+        let material = asset_store
+            .materials
+            .get(material_id)
             .expect("cube material must be registered");
-        let texture_id = material.desc.texture(MaterialTextureSlot::BaseColor)
+        let texture_id = material
+            .desc
+            .texture(MaterialTextureSlot::BaseColor)
             .expect("cube base-color texture must be attached");
-        let texture = asset_store.textures.get(texture_id)
+        let texture = asset_store
+            .textures
+            .get(texture_id)
             .expect("cube texture must be registered");
         assert!(matches!(
             &texture.desc,
-            crate::assets::texture_asset::TextureDesc::Data { usage: crate::assets::texture_asset::TextureUsage::Albedo, .. }
+            crate::assets::texture_asset::TextureDesc::Data {
+                usage: crate::assets::texture_asset::TextureUsage::Albedo,
+                ..
+            }
         ));
 
         assert_eq!(asset_store.meshes.iter().count(), 1);
@@ -476,8 +509,13 @@ mod tests {
             query.iter(&scene.world).next().unwrap().handle
         };
         let material_id = asset_store.meshes.get(mesh_id).unwrap().desc.submeshes[0].material;
-        let texture_id = asset_store.materials.get(material_id).unwrap()
-            .desc.texture(MaterialTextureSlot::BaseColor).unwrap();
+        let texture_id = asset_store
+            .materials
+            .get(material_id)
+            .unwrap()
+            .desc
+            .texture(MaterialTextureSlot::BaseColor)
+            .unwrap();
 
         assert!(asset_store.meshes.get(mesh_id).is_some());
         assert!(asset_store.materials.get(material_id).is_some());

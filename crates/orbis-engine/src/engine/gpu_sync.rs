@@ -1,7 +1,7 @@
 use crate::app::domain::events::DomainEvent::Selection;
 use crate::app::domain::events::SelectionEvent::SelectIbl;
-use crate::assets::asset_store::{AssetEventKind, AssetId};
 use crate::assets::AssetStore;
+use crate::assets::asset_store::{AssetEventKind, AssetId};
 use crate::assets::texture_asset::TextureDesc;
 use crate::assets::texture_upload::{TextureData, load_and_decode};
 use crate::assets::{IblId, TextureId};
@@ -146,11 +146,17 @@ pub(crate) fn sync_gpu_assets(
     // GPU caches in sync without making the CPU stores depend on wgpu.
     for event in asset_store.drain_events() {
         match (event.id, event.kind) {
-            (AssetId::Texture(id), AssetEventKind::Created | AssetEventKind::Updated) => texture_created_or_updated.push(id),
+            (AssetId::Texture(id), AssetEventKind::Created | AssetEventKind::Updated) => {
+                texture_created_or_updated.push(id)
+            }
             (AssetId::Texture(id), AssetEventKind::Removed) => texture_removed.push(id),
-            (AssetId::Material(id), AssetEventKind::Created | AssetEventKind::Updated) => material_created_or_updated.push(id),
+            (AssetId::Material(id), AssetEventKind::Created | AssetEventKind::Updated) => {
+                material_created_or_updated.push(id)
+            }
             (AssetId::Material(id), AssetEventKind::Removed) => material_removed.push(id),
-            (AssetId::Mesh(id), AssetEventKind::Created | AssetEventKind::Updated) => mesh_created_or_updated.push(id),
+            (AssetId::Mesh(id), AssetEventKind::Created | AssetEventKind::Updated) => {
+                mesh_created_or_updated.push(id)
+            }
             (AssetId::Mesh(id), AssetEventKind::Removed) => mesh_removed.push(id),
             (AssetId::Ibl(id), AssetEventKind::Removed) => ibl_removed.push(id),
             (AssetId::Ibl(_), AssetEventKind::Created | AssetEventKind::Updated) => {}
@@ -277,11 +283,7 @@ pub(crate) fn sync_gpu_assets(
         if let Some(mesh) = asset_store.meshes.get(mesh_id) {
             mesh_cache.insert(
                 mesh_id,
-                GpuMesh::new(
-                    &gpu_context.device,
-                    &mesh.desc.vertices,
-                    &mesh.desc.indices,
-                ),
+                GpuMesh::new(&gpu_context.device, &mesh.desc.vertices, &mesh.desc.indices),
             );
         }
     }
@@ -331,14 +333,15 @@ fn register_gpu_texture(
     let texture = cache
         .get(id)
         .expect("registered GPU texture must be available");
-    imgui.registry.add_asset(&mut imgui.renderer, device, id, texture);
+    imgui
+        .registry
+        .add_asset(&mut imgui.renderer, device, id, texture);
 }
 
 fn remove_gpu_texture(cache: &mut GpuTextureCache, imgui: &mut ImguiRender, id: TextureId) {
     cache.remove(id);
     imgui.registry.remove_asset(&mut imgui.renderer, id);
 }
-
 
 #[cfg(test)]
 mod tests {
@@ -423,4 +426,3 @@ mod tests {
         );
     }
 }
-

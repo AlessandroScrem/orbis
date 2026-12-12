@@ -1,9 +1,7 @@
 use crate::BoundingBox;
 use crate::error::ImportError;
 
-use crate::assets::{
-    LoadedMesh, LoadedSubMesh, vertexdata::MeshVertexData,
-};
+use crate::assets::{LoadedMesh, LoadedSubMesh, vertexdata::MeshVertexData};
 
 pub fn read_meshes(
     gltf: &gltf::Document,
@@ -238,8 +236,6 @@ fn extract_bbox(mesh: &gltf::Mesh) -> BoundingBox {
     }
     bounding_box
 }
-
-
 
 #[allow(unused)]
 fn get_primitive_mode(mode: gltf::mesh::Mode) -> wgpu::PrimitiveTopology {

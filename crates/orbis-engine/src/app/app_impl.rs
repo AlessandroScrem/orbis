@@ -3,8 +3,8 @@ use crate::app::Settings;
 use crate::app::application::AppRenderData;
 use crate::app::domain::events::SelectionEvent::SelectIbl;
 use crate::app::domain::events::{AssetEvent, DomainEvent, SceneEvent};
-use crate::assets::TextureAsset;
 use crate::assets::AssetStore;
+use crate::assets::TextureAsset;
 use crate::assets::ibl_asset::IblAsset;
 
 use crate::engine::core::EventBus;
@@ -24,8 +24,7 @@ impl Application for App {
         let hdr_texture_asset =
             TextureAsset::from_file(HDRPATH, crate::assets::texture_asset::TextureUsage::HDR16);
         let hdr_id = self.asset_store.create_texture(hdr_texture_asset);
-        let ibl_id = self.asset_store.create_ibl(IblAsset::new(hdr_id, HDRPATH))
-;
+        let ibl_id = self.asset_store.create_ibl(IblAsset::new(hdr_id, HDRPATH));
         self.asset_store.release(hdr_id.into());
         bus.send_domain(DomainEvent::Selection(SelectIbl(ibl_id)));
         debug!("App initialized in {} ms", timer.elapsed().as_millis());

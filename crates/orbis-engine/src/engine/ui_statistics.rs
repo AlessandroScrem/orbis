@@ -1,5 +1,5 @@
-use crate::assets::ResourceStats;
 use crate::assets::AssetStore;
+use crate::assets::ResourceStats;
 use crate::editor::{EditorResourceStatsData, EditorStatisticsData, ResourceStatsData};
 use crate::engine::editor::EditorService;
 use crate::gpu::{GpuCache, HasGpuStats, IblManager, ShadowManager};

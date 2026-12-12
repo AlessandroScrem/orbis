@@ -44,7 +44,11 @@ pub struct MeshAsset {
 
 impl MeshAsset {
     pub(crate) fn dependencies(&self) -> Vec<AssetId> {
-        self.desc.get_materials().into_iter().map(Into::into).collect()
+        self.desc
+            .get_materials()
+            .into_iter()
+            .map(Into::into)
+            .collect()
     }
 
     pub(crate) fn estimated_size(&self) -> usize {

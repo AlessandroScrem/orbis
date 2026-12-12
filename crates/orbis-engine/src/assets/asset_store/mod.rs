@@ -78,7 +78,11 @@ impl AssetStore {
     /// The immutable descriptor remains in the store as the texture identity.
     pub(crate) fn take_texture_data(&mut self, id: TextureId) -> Option<Vec<u8>> {
         let pixels = self.textures.get_mut(id)?.cpu_data.take()?;
-        self.stats.textures.estimated_bytes = self.stats.textures.estimated_bytes.saturating_sub(pixels.len());
+        self.stats.textures.estimated_bytes = self
+            .stats
+            .textures
+            .estimated_bytes
+            .saturating_sub(pixels.len());
         Some(pixels)
     }
 
@@ -88,8 +92,11 @@ impl AssetStore {
             return;
         };
         if asset.cpu_data.is_none() {
-            self.stats.textures.estimated_bytes =
-                self.stats.textures.estimated_bytes.saturating_add(pixels.len());
+            self.stats.textures.estimated_bytes = self
+                .stats
+                .textures
+                .estimated_bytes
+                .saturating_add(pixels.len());
             asset.cpu_data = Some(pixels);
         }
     }
@@ -378,7 +385,7 @@ mod tests {
             cpu_data: None,
         }
     }
- 
+
     #[test]
     fn taking_texture_pixels_transfers_ownership_and_can_restore_on_failure() {
         let mut store = AssetStore::default();
@@ -501,10 +508,7 @@ mod tests {
                 ..
             } if *size == (1, 1)
         ));
-        assert_eq!(
-            texture.cpu_data.as_deref(),
-            Some(&[10, 20, 30, 255][..])
-        );
+        assert_eq!(texture.cpu_data.as_deref(), Some(&[10, 20, 30, 255][..]));
 
         store.release(meshes[0].into());
         assert!(store.meshes.get(meshes[0]).is_none());

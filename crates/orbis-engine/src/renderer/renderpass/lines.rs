@@ -3,12 +3,10 @@ use crate::gpu::BufferKind;
 
 pub struct LinesPass {}
 
-const FIELDS: &[ResourceUse] = &[
-    ResourceUse {
-        resource: RenderResource::HDR,
-        access: ResourceAccess::ReadWrite,
-    }
-];
+const FIELDS: &[ResourceUse] = &[ResourceUse {
+    resource: RenderResource::HDR,
+    access: ResourceAccess::ReadWrite,
+}];
 
 impl RenderPass for LinesPass {
     fn name(&self) -> &'static str {

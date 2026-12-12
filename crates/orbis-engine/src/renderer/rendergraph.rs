@@ -225,7 +225,10 @@ impl RenderGraph {
     // -------------------------
     // Build dependencies (with resource info)
     // -------------------------
-    fn build_dependencies(&self, resources: &HashMap<RenderResource, ResourceNode>) -> Vec<Vec<Edge>> {
+    fn build_dependencies(
+        &self,
+        resources: &HashMap<RenderResource, ResourceNode>,
+    ) -> Vec<Vec<Edge>> {
         let mut deps = vec![Vec::new(); self.passes.len()];
 
         for res in resources.values() {
@@ -542,7 +545,7 @@ mod tests {
 
         dependencies[dependent]
             .iter()
-            .any(|edge| edge.to == prerequisite && edge.resource == resource &&  edge.kind == kind)
+            .any(|edge| edge.to == prerequisite && edge.resource == resource && edge.kind == kind)
     }
 
     #[test]
@@ -912,7 +915,6 @@ mod tests {
             .unwrap();
         assert_eq!((ldr.first_use, ldr.last_use), (1, 1));
     }
-
 
     #[test]
     fn read_write_without_any_writer_is_reported_as_an_error() {

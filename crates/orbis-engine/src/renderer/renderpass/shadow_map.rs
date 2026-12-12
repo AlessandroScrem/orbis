@@ -17,7 +17,7 @@ impl RenderPass for ShadowPass {
     }
 
     fn resources(&self) -> &[ResourceUse] {
-       FIELDS
+        FIELDS
     }
 
     fn execute(

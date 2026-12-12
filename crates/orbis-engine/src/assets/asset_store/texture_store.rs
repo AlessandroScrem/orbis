@@ -116,7 +116,8 @@ mod tests {
         assert!(!inserted);
         assert_eq!(same, first);
 
-        let (different, inserted) = store.insert(image_texture(&[4, 3, 2, 1], TextureUsage::Albedo));
+        let (different, inserted) =
+            store.insert(image_texture(&[4, 3, 2, 1], TextureUsage::Albedo));
         assert!(inserted);
         assert_ne!(different, first);
 

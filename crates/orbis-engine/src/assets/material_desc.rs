@@ -232,7 +232,9 @@ impl MaterialDesc {
     ) -> bool {
         for slot in &mut self.texture_set.slot {
             if let Some(id) = slot.texture {
-                let Some(mapped) = map(id) else { return false; };
+                let Some(mapped) = map(id) else {
+                    return false;
+                };
                 slot.texture = Some(mapped);
             }
         }

@@ -120,5 +120,4 @@ mod tests {
         graph.remove_asset(mesh);
         assert!(graph.dependencies_of(mesh).is_empty());
     }
-
 }

@@ -13,9 +13,7 @@ use std::{path::Path, time::Instant};
 use crate::error::ImportError;
 use crate::prelude::*;
 
-use crate::assets::
-    LoadedScene 
-;
+use crate::assets::LoadedScene;
 
 impl From<std::io::Error> for ImportError {
     fn from(e: std::io::Error) -> Self {
@@ -28,7 +26,6 @@ impl From<gltf::Error> for ImportError {
         ImportError::Gltf(e)
     }
 }
-
 
 // Public wrapper keeps importer errors at the file-loading boundary.
 pub fn load_gltf<P: AsRef<Path>>(path: P) -> Option<LoadedScene> {
@@ -47,7 +44,11 @@ pub fn load_gltf<P: AsRef<Path>>(path: P) -> Option<LoadedScene> {
 
 // Decode glTF into raw CPU vectors. No AssetStore or global asset IDs are used here.
 fn load_gltf_internal<P: AsRef<Path>>(path: P, scene: &mut LoadedScene) -> Result<(), ImportError> {
-    let filename = path.as_ref().file_name().and_then(|s| s.to_str()).unwrap_or("__gltf_root__");
+    let filename = path
+        .as_ref()
+        .file_name()
+        .and_then(|s| s.to_str())
+        .unwrap_or("__gltf_root__");
     let timer = Instant::now();
     let (gltf, buffers, images) = gltf::import(path.as_ref())?;
 
@@ -60,8 +61,6 @@ fn load_gltf_internal<P: AsRef<Path>>(path: P, scene: &mut LoadedScene) -> Resul
 
     Ok(())
 }
-
-
 
 #[allow(dead_code)]
 fn print_gltf_document(document: &gltf::Document) {
@@ -103,9 +102,6 @@ fn print_gltf_document(document: &gltf::Document) {
     });
 }
 
-
-
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -118,8 +114,16 @@ mod tests {
         assert!(load_gltf_internal(path, &mut scene).is_ok());
         assert_eq!(scene.meshes.len(), 1);
         assert!(!scene.nodes.is_empty());
-        assert!(!scene.textures.is_empty(), "glTF images should be loaded into the scene payload");
+        assert!(
+            !scene.textures.is_empty(),
+            "glTF images should be loaded into the scene payload"
+        );
         assert!(scene.textures.iter().all(|texture| texture.is_some()));
-        assert!(scene.materials.iter().any(|material| material.base_texture.is_some()));
+        assert!(
+            scene
+                .materials
+                .iter()
+                .any(|material| material.base_texture.is_some())
+        );
     }
 }

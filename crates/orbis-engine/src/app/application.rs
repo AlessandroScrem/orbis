@@ -1,6 +1,6 @@
 use crate::assets::AssetStore;
-use crate::engine::editor::EditorBackend;
 use crate::engine::core::EventBus;
+use crate::engine::editor::EditorBackend;
 use crate::renderer::render_objects::RenderObjects;
 use legion::Entity;
 use std::path::PathBuf;

@@ -139,7 +139,9 @@ impl SceneRenderer {
                     RenderResource::OPAQUE => FramebufferKind::OpaqueWithMips,
                     RenderResource::ENTITY => FramebufferKind::EntityId,
                     RenderResource::DEPTH => FramebufferKind::Depth,
-                    RenderResource::LDR | RenderResource::PICKBUFFER | RenderResource::SHADOWMAP => {
+                    RenderResource::LDR
+                    | RenderResource::PICKBUFFER
+                    | RenderResource::SHADOWMAP => {
                         return None;
                     }
                 };

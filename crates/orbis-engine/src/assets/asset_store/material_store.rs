@@ -1,7 +1,7 @@
 use std::collections::HashMap;
 
-use crate::assets::asset_store::MaterialId;
 use crate::assets::MaterialAsset;
+use crate::assets::asset_store::MaterialId;
 
 #[derive(Default)]
 pub(crate) struct MaterialStore {

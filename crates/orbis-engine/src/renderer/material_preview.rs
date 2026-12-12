@@ -1,9 +1,9 @@
-use crate::ui::UiTextureKey;
 use crate::assets::texture_asset::ColorSpace;
 use crate::assets::{MaterialId, VertexInstance};
 use crate::gpu::pipeline_manager::{PipelineKind, PipelineManager};
 use crate::gpu::{BindgroupKind, BindgroupLayoutKind, GpuCache, GpuContext, GpuManager, GpuMesh};
 use crate::math::{Deg, Mat4, Point3f, Vec3, perspective};
+use crate::ui::UiTextureKey;
 use cgmath::SquareMatrix;
 use wgpu::util::DeviceExt;
 
@@ -295,7 +295,7 @@ impl MaterialPreviewRenderer {
         lights.lights[0].color = [1.0, 1.0, 1.0];
         lights.lights[0].position = [2.0, 2.0, 3.0];
         lights.lights[0].directional = 0;
-        lights.lights[0].cast_shadow = 0;       
+        lights.lights[0].cast_shadow = 0;
 
         let instance = VertexInstance::new(Mat4::identity(), 0);
         gpu_context

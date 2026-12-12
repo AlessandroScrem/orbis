@@ -39,7 +39,11 @@ fn image_bytes(data: &gltf::image::Data, index: usize) -> Option<LoadedTexture> 
                 .map(DynamicImage::ImageRgba8)
         }
         format => {
-            log::warn!("Unsupported glTF image format at index {}: {:?}", index, format);
+            log::warn!(
+                "Unsupported glTF image format at index {}: {:?}",
+                index,
+                format
+            );
             return None;
         }
     }?;
@@ -69,10 +73,7 @@ mod tests {
         let texture = image_bytes(&data, 0).expect("R8 image should load");
 
         assert_eq!(texture.size, (2, 1));
-        assert_eq!(texture.pixels, vec![
-            0, 0, 0, 255,
-            255, 255, 255, 255,
-        ]);
+        assert_eq!(texture.pixels, vec![0, 0, 0, 255, 255, 255, 255, 255,]);
     }
 
     #[test]

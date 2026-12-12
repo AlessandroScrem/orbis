@@ -10,7 +10,7 @@ const FIELDS: &[ResourceUse] = &[
     ResourceUse {
         resource: RenderResource::LDR,
         access: ResourceAccess::Write,
-    }
+    },
 ];
 
 impl RenderPass for LinearizePass {
@@ -54,4 +54,3 @@ impl RenderPass for LinearizePass {
         renderpass.draw(0..3, 0..1);
     }
 }
-

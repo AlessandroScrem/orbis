@@ -260,13 +260,8 @@ impl EquirectangularToCubemap {
         let mip_level_count = utils::mip_levels(cube_size);
 
         // create dest: HDR cubemap texture
-        let target_texture = utils::create_cube_texture(
-            device,
-            "Hdr_Cube",
-            cube_size,
-            mip_level_count,
-            dest_format,
-        );
+        let target_texture =
+            utils::create_cube_texture(device, "Hdr_Cube", cube_size, mip_level_count, dest_format);
 
         render_cubemap_with_resources::<EquirectResources>(
             device,

@@ -47,11 +47,7 @@ pub struct GpuMesh {
 }
 
 impl GpuMesh {
-    pub fn new(
-        device: &wgpu::Device,
-        vertices: &[MeshVertexData],
-        indices: &[u32],
-    ) -> GpuMesh {
+    pub fn new(device: &wgpu::Device, vertices: &[MeshVertexData], indices: &[u32]) -> GpuMesh {
         let vertexbuffer = device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
             label: Some("Mesh Vertex Buffer"),
             contents: bytemuck::cast_slice(vertices),
@@ -65,8 +61,7 @@ impl GpuMesh {
         });
 
         let indexcount = indices.len() as u32;
-        let estimated_size =
-            std::mem::size_of_val(vertices) + std::mem::size_of_val(indices);
+        let estimated_size = std::mem::size_of_val(vertices) + std::mem::size_of_val(indices);
 
         GpuMesh {
             vertexbuffer,

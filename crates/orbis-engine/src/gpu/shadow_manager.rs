@@ -1,7 +1,6 @@
 use wgpu::{BindGroup, BindGroupLayout, Buffer, Device, RenderPipeline, util::DeviceExt};
 
 use crate::{
-    ui::UiTextureKey,
     assets::{
         self,
         texture_asset::{ColorSpace, SamplerDesc},
@@ -11,6 +10,7 @@ use crate::{
         GpuTextureUsage, HasGpuStats, pipeline_manager::PipelineExt,
     },
     renderer::uniform::LightUniform,
+    ui::UiTextureKey,
 };
 
 const MAX_SHADOWS: usize = 64;

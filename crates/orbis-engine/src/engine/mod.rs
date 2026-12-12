@@ -1,5 +1,5 @@
-pub(crate) mod editor;
 pub(crate) mod core;
+pub(crate) mod editor;
 pub(crate) mod events;
 pub(crate) mod frame_preparation;
 pub(crate) mod gpu_sync;

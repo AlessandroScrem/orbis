@@ -5,9 +5,7 @@ use legion::Entity;
 use super::*;
 
 use crate::assets::AssetStore;
-use crate::assets::{
-    LinesVertexData, MaterialId, MeshId, VertexInstance,
-};
+use crate::assets::{LinesVertexData, MaterialId, MeshId, VertexInstance};
 
 use crate::engine::gpu_sync::TextureLoadService;
 use crate::globals::Globals;
@@ -189,7 +187,8 @@ impl FrameBuilder {
             };
             let materials_ready = mesh.desc.submeshes.iter().all(|submesh| {
                 assets
-                    .materials.get(submesh.material)
+                    .materials
+                    .get(submesh.material)
                     .is_some_and(|material| {
                         gpu_cache.material.get(&submesh.material).is_some()
                             && texture_loader.is_material_ready(&material.desc)

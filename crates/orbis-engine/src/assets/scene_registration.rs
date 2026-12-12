@@ -34,14 +34,19 @@ pub(crate) fn register_scene(
     asset_store: &mut AssetStore,
     loaded: LoadedScene,
 ) -> Option<RegisteredScene> {
-    let LoadedScene { meshes, materials, textures, nodes, name } = loaded;
+    let LoadedScene {
+        meshes,
+        materials,
+        textures,
+        nodes,
+        name,
+    } = loaded;
 
     if !validate_scene(&meshes, &materials, &textures, &nodes) {
         return None;
     }
 
-    let (material_textures, texture_roots) =
-        register_textures(asset_store, &textures, &materials);
+    let (material_textures, texture_roots) = register_textures(asset_store, &textures, &materials);
     let material_ids = register_materials(asset_store, materials, &material_textures, &name);
     let mesh_ids = register_meshes(asset_store, meshes, &material_ids, &name);
 
@@ -49,7 +54,11 @@ pub(crate) fn register_scene(
     asset_store.release_many(material_ids.into_iter().map(Into::into));
     asset_store.release_many(texture_roots.into_iter().map(Into::into));
 
-    Some(RegisteredScene { meshes: mesh_ids, nodes, name })
+    Some(RegisteredScene {
+        meshes: mesh_ids,
+        nodes,
+        name,
+    })
 }
 
 /// Registers the texture variants required by material slots.
@@ -92,7 +101,6 @@ fn register_textures(
         }
         material_textures.push(registered);
     }
-
 
     (material_textures, texture_roots)
 }
@@ -163,7 +171,6 @@ fn register_materials(
         material_roots.push(id);
     }
 
-
     material_roots
 }
 
@@ -202,13 +209,10 @@ fn register_meshes(
         registered_meshes.push(id);
     }
 
-
     registered_meshes
 }
 
-fn material_texture_infos(
-    material: &LoadedMaterial,
-) -> Vec<(&TextureInfo, MaterialTextureSlot)> {
+fn material_texture_infos(material: &LoadedMaterial) -> Vec<(&TextureInfo, MaterialTextureSlot)> {
     let mut infos = Vec::new();
     if let Some(info) = material.base_texture.as_ref() {
         infos.push((info, MaterialTextureSlot::BaseColor));
@@ -352,4 +356,3 @@ fn validate_scene(
 
     true
 }
-

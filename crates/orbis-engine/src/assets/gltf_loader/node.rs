@@ -2,8 +2,6 @@ use gltf::Document;
 
 use crate::{assets::LoadedNode, ecs::components::TransformComponent};
 
-
-
 pub fn read_nodes(gltf: &Document, root_name: &str) -> Vec<LoadedNode> {
     let mut nodes = Vec::new();
 
