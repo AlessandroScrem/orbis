@@ -420,7 +420,9 @@ fn remove_gpu_texture(cache: &mut GpuTextureCache, imgui: &mut ImguiRender, id: 
 
 #[cfg(test)]
 mod tests {
-    use super::{collect_asset_changes, sync_textures, DecodedTexture, ImguiRender, TextureLoadService};
+    use super::{
+        collect_asset_changes, sync_textures, DecodedTexture, ImguiRender, TextureLoadService,
+    };
     use crate::assets::TextureId;
     use crate::assets::texture_asset::ColorSpace;
 
@@ -544,16 +546,7 @@ mod tests {
 
         asset_store.release(texture_id.into());
         let changes = collect_asset_changes(&mut asset_store);
-        assert!(changes.textures.removed.contains(&texture_id));
-        assert_eq!(
-            changes
-                .textures
-                .removed
-                .iter()
-                .filter(|id| **id == texture_id)
-                .count(),
-            1
-        );
+        assert_eq!(changes.textures.removed, vec![texture_id]);
         sync_textures(
             &mut asset_store,
             &gpu,
