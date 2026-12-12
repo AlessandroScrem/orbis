@@ -141,6 +141,7 @@ pub(crate) fn sync_gpu_assets(
     let texture_changes = sync_textures(
         asset_store,
         gpu_context,
+        &gpu_context.as_ref(),
         &mut gpu_cache.textures,
         texture_loader,
         imgui_render,
@@ -215,7 +216,7 @@ fn collect_asset_changes(asset_store: &mut AssetStore) -> AssetChanges {
 /// texture IDs whose GPU bindings may have changed during this cycle.
 fn sync_textures(
     asset_store: &mut AssetStore,
-    gpu_context: &GpuContext,
+    gpu_context: &crate::gpu::GpuContextRef<'_>,
     texture_cache: &mut GpuTextureCache,
     texture_loader: &mut TextureLoadService,
     imgui_render: &mut ImguiRender,
@@ -246,7 +247,7 @@ fn sync_textures(
     for (id, result) in texture_loader.poll() {
         match result {
             Ok(data) => {
-                let texture = GpuTextureBuilder::from_cpu(data).build(&gpu_context.as_ref());
+                let texture = GpuTextureBuilder::from_cpu(data).build(gpu_context);
                 register_gpu_texture(
                     texture_cache,
                     imgui_render,
@@ -475,11 +476,30 @@ mod tests {
     }
 
     #[test]
-    fn texture_load_service_decodes_asset_store_payload_asynchronously() {
+    fn sync_textures_uploads_and_removes_asset_store_textures() {
+        use crate::assets::asset_store::AssetEventKind;
         use crate::assets::texture_asset::{SamplerDesc, TextureAsset, TextureUsage};
         use crate::assets::AssetStore;
+        use crate::gpu::GpuTextureCache;
+        use crate::renderer::imgui_renderer::ImGuiTextureRegistry;
         use std::time::{Duration, Instant};
 
+        let gpu = crate::test_utils::get_gpu_context_test();
+        let mut imgui_context = imgui::Context::create();
+        let renderer = imgui_wgpu::Renderer::new(
+            &mut imgui_context,
+            gpu.device,
+            gpu.queue,
+            imgui_wgpu::RendererConfig {
+                texture_format: wgpu::TextureFormat::Rgba8Unorm,
+                ..Default::default()
+            },
+        );
+        let mut imgui_render = ImguiRender {
+            renderer,
+            registry: ImGuiTextureRegistry::new(),
+        };
+        let mut texture_cache = GpuTextureCache::new(&gpu);
         let mut asset_store = AssetStore::default();
         let texture_id = asset_store.create_texture(TextureAsset::from_data(
             vec![10, 20, 30, 255],
@@ -489,48 +509,66 @@ mod tests {
             SamplerDesc::default(),
             false,
         ));
-        let desc = asset_store
-            .textures
-            .get(texture_id)
-            .expect("created texture should exist")
-            .desc
-            .clone();
-        let cpu_data = asset_store.take_texture_data(texture_id);
+        let mut loader = TextureLoadService::new();
 
-        assert!(cpu_data.is_some());
-        assert!(
-            asset_store
-                .textures
-                .get(texture_id)
-                .expect("texture should remain registered")
-                .cpu_data
-                .is_none()
+        let changes = collect_asset_changes(&mut asset_store);
+        assert!(changes
+            .textures
+            .created_or_updated
+            .contains(&texture_id));
+        sync_textures(
+            &mut asset_store,
+            &gpu,
+            &mut texture_cache,
+            &mut loader,
+            &mut imgui_render,
+            changes.textures,
         );
 
-        let mut loader = TextureLoadService::new();
-        loader.request(vec![(texture_id, desc, cpu_data)]);
-
         let deadline = Instant::now() + Duration::from_secs(5);
-        let decoded = loop {
-            let results = loader.poll();
-            if !results.is_empty() {
-                break results;
-            }
+        while texture_cache.get(texture_id).is_none() {
             assert!(
                 Instant::now() < deadline,
-                "asynchronous texture decode did not complete"
+                "GPU texture upload did not complete"
+            );
+            sync_textures(
+                &mut asset_store,
+                &gpu,
+                &mut texture_cache,
+                &mut loader,
+                &mut imgui_render,
+                super::TextureAssetChanges::default(),
             );
             std::thread::yield_now();
-        };
+        }
 
-        assert_eq!(decoded.len(), 1);
-        let (decoded_id, result) = decoded.into_iter().next().unwrap();
-        assert_eq!(decoded_id, texture_id);
-        let data = result.expect("valid in-memory texture should decode");
-        assert_eq!((data.width, data.height), (1, 1));
-        assert_eq!(data.pixels, vec![10, 20, 30, 255]);
-        assert_eq!(data.format, ColorSpace::Rgba8);
-        assert!(loader.is_current(texture_id, 1));
+        assert!(texture_cache.get(texture_id).is_some());
+
+        asset_store.release(texture_id.into());
+        let changes = collect_asset_changes(&mut asset_store);
+        assert!(changes.textures.removed.contains(&texture_id));
+        assert_eq!(
+            changes
+                .textures
+                .removed
+                .iter()
+                .filter(|id| **id == texture_id)
+                .count(),
+            1
+        );
+        sync_textures(
+            &mut asset_store,
+            &gpu,
+            &mut texture_cache,
+            &mut loader,
+            &mut imgui_render,
+            changes.textures,
+        );
+
+        assert!(texture_cache.get(texture_id).is_none());
+        assert!(asset_store.drain_events().iter().all(|event| {
+            event.kind != AssetEventKind::Removed || event.id != texture_id.into()
+        }));
     }
 
     #[test]
