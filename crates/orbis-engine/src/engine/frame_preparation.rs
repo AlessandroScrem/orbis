@@ -19,12 +19,7 @@ pub(crate) fn prepare_frame_data(
         globals,
         selected,
     } = render_data;
-    let frame = FrameBuilder::prepare(
-        render_objects,
-        asset_store,
-        globals,
-        gpu_cache,
-    );
+    let frame = FrameBuilder::prepare(render_objects, asset_store, globals, gpu_cache);
     let config = gpu_surface.get_config();
     let camera_uniform = CameraUniform::from_camera_size(camera, (config.width, config.height));
     let global_uniform =

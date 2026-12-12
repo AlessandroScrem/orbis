@@ -104,12 +104,7 @@ impl FrameBuilder {
         let mut frame = FrameBuilder::default();
 
         // create batches & instances for meshes
-        Self::prepare_meshes(
-            &objects.meshes,
-            assets,
-            gpu_cache,
-            &mut frame,
-        );
+        Self::prepare_meshes(&objects.meshes, assets, gpu_cache, &mut frame);
 
         // create uniform for lights
         Self::prepare_light_uniform(&objects.lights, &mut frame, globals.light_enable);

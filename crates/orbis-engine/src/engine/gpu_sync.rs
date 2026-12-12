@@ -9,8 +9,8 @@ use crate::engine::RuntimeEvent;
 use crate::engine::core::EventBus;
 use crate::gpu::texture::GpuTextureBuilder;
 use crate::gpu::{
-    BindgroupLayoutKind, GpuCache, GpuContext, GpuManager, GpuMaterial, GpuMesh,
-    GpuTextureCache, IblManager,
+    BindgroupLayoutKind, GpuCache, GpuContext, GpuManager, GpuMaterial, GpuMesh, GpuTextureCache,
+    IblManager,
 };
 use crate::renderer::{ImguiRender, MaterialPreviewRenderer};
 use rayon::iter::{IntoParallelIterator, ParallelIterator};
@@ -415,11 +415,7 @@ fn register_gpu_texture(
     }
 }
 
-fn remove_gpu_texture(
-    cache: &mut GpuTextureCache,
-    imgui: Option<&mut ImguiRender>,
-    id: TextureId,
-) {
+fn remove_gpu_texture(cache: &mut GpuTextureCache, imgui: Option<&mut ImguiRender>, id: TextureId) {
     cache.remove(id);
     if let Some(imgui) = imgui {
         imgui.registry.remove_asset(&mut imgui.renderer, id);
@@ -428,7 +424,7 @@ fn remove_gpu_texture(
 
 #[cfg(test)]
 mod tests {
-    use super::{collect_asset_changes, sync_textures, DecodedTexture, TextureLoadService};
+    use super::{DecodedTexture, TextureLoadService, collect_asset_changes, sync_textures};
     use crate::assets::TextureId;
     use crate::assets::texture_asset::ColorSpace;
 
@@ -484,8 +480,8 @@ mod tests {
 
     #[test]
     fn sync_textures_uploads_and_removes_asset_store_textures() {
-        use crate::assets::texture_asset::{SamplerDesc, TextureAsset, TextureUsage};
         use crate::assets::AssetStore;
+        use crate::assets::texture_asset::{SamplerDesc, TextureAsset, TextureUsage};
         use crate::gpu::GpuTextureCache;
         use std::time::{Duration, Instant};
 
@@ -503,10 +499,7 @@ mod tests {
         let mut loader = TextureLoadService::new();
 
         let changes = collect_asset_changes(&mut asset_store);
-        assert!(changes
-            .textures
-            .created_or_updated
-            .contains(&texture_id));
+        assert!(changes.textures.created_or_updated.contains(&texture_id));
         sync_textures(
             &mut asset_store,
             &gpu,
