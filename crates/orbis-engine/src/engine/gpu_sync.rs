@@ -17,7 +17,7 @@ use rayon::iter::{IntoParallelIterator, ParallelIterator};
 use std::collections::{HashMap, HashSet};
 use std::sync::mpsc::{self, Receiver, Sender};
 
-type DecodedTexture = (TextureId, u64, Result<TextureData, ()>);
+type DecodedTexture = (TextureId, u64, Result<TextureData, Option<Vec<u8>>>);
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum TextureLoadState {
@@ -46,15 +46,15 @@ impl TextureLoadService {
         }
     }
 
-    fn request(&mut self, jobs: Vec<(TextureId, TextureDesc)>) {
+    fn request(&mut self, jobs: Vec<(TextureId, TextureDesc, Option<Vec<u8>>)>) {
         let jobs = jobs
             .into_iter()
-            .map(|(id, desc)| {
+            .map(|(id, desc, cpu_data)| {
                 self.next_generation = self.next_generation.wrapping_add(1);
                 let generation = self.next_generation;
                 self.generations.insert(id, generation);
                 self.states.insert(id, TextureLoadState::Pending);
-                (id, generation, desc)
+                (id, generation, desc, cpu_data)
             })
             .collect::<Vec<_>>();
 
@@ -66,7 +66,9 @@ impl TextureLoadService {
         std::thread::spawn(move || {
             let decoded = jobs
                 .into_par_iter()
-                .map(|(id, generation, desc)| (id, generation, load_and_decode(desc).ok_or(())))
+                .map(|(id, generation, desc, cpu_data)| {
+                    (id, generation, load_and_decode(desc, cpu_data))
+                })
                 .collect();
             let _ = sender.send(decoded);
         });
@@ -89,7 +91,7 @@ impl TextureLoadService {
         })
     }
 
-    fn poll(&mut self) -> Vec<(TextureId, Result<TextureData, ()>)> {
+    fn poll(&mut self) -> Vec<(TextureId, Result<TextureData, Option<Vec<u8>>>)> {
         let mut ready = Vec::new();
         while let Ok(batch) = self.receiver.try_recv() {
             for (id, generation, result) in batch {
@@ -160,9 +162,13 @@ pub(crate) fn sync_gpu_assets(
     // Materials that use a changed texture are rebuilt when its GPU view changes.
     let jobs = texture_created_or_updated
         .into_iter()
-        .filter_map(|id| asset_store.textures.get(id).map(|asset| (id, asset.desc.clone())))
+        .filter_map(|id| {
+            let desc = asset_store.textures.get(id)?.desc.clone();
+            let cpu_data = asset_store.take_texture_data(id);
+            Some((id, desc, cpu_data))
+        })
         .collect::<Vec<_>>();
-    for (id, _) in &jobs {
+    for (id, _, _) in &jobs {
         remove_gpu_texture(texture_cache, imgui_render, *id);
         rebuild_materials_using_texture(
             asset_store,
@@ -190,15 +196,19 @@ pub(crate) fn sync_gpu_assets(
 
     let mut changed_textures = HashSet::new();
     for (id, result) in texture_loader.poll() {
-        if let Ok(data) = result {
-            let texture = GpuTextureBuilder::from_cpu(data).build(&gpu_context.as_ref());
-            register_gpu_texture(
-                texture_cache,
-                imgui_render,
-                &gpu_context.device,
-                id,
-                texture,
-            );
+        match result {
+            Ok(data) => {
+                let texture = GpuTextureBuilder::from_cpu(data).build(&gpu_context.as_ref());
+                register_gpu_texture(
+                    texture_cache,
+                    imgui_render,
+                    &gpu_context.device,
+                    id,
+                    texture,
+                );
+            }
+            Err(Some(cpu_data)) => asset_store.restore_texture_data(id, cpu_data),
+            Err(None) => {}
         }
         changed_textures.insert(id);
 
@@ -405,7 +415,7 @@ mod tests {
             Some(&super::TextureLoadState::Ready)
         );
 
-        loader.sender.send(vec![(id, 2, Err(()))]).unwrap();
+        loader.sender.send(vec![(id, 2, Err(None))]).unwrap();
         assert_eq!(loader.poll().len(), 1);
         assert_eq!(
             loader.states.get(&id),

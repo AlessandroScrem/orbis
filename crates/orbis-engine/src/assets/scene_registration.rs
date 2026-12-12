@@ -1,4 +1,4 @@
-use std::{path::PathBuf, sync::Arc};
+use std::path::PathBuf;
 
 use crate::assets::{
     asset_store::{AssetStore, MaterialId, MeshId, TextureId},
@@ -11,7 +11,7 @@ use crate::assets::{
         Volume,
     },
     mesh_asset::{MeshAsset, MeshDesc, MeshSource, SubMesh},
-    texture_asset::{SamplerDesc, TextureAsset, TextureDesc},
+    texture_asset::{SamplerDesc, TextureAsset},
 };
 
 /// The global asset handles and source node data produced by scene registration.
@@ -143,7 +143,7 @@ pub(crate) fn register_scene(
         .map(|texture| {
             texture
                 .as_ref()
-                .map(|texture| Arc::<[u8]>::from(texture.pixels.clone()))
+                .map(|texture| texture.pixels.clone())
         })
         .collect::<Vec<_>>();
 
@@ -342,7 +342,7 @@ fn attach_loaded_texture(
     asset_store: &mut AssetStore,
     desc: &mut MaterialDesc,
     textures: &[Option<LoadedTexture>],
-    pixel_data: &[Option<Arc<[u8]>>],
+    pixel_data: &[Option<Vec<u8>>],
     info: &TextureInfo,
     slot: MaterialTextureSlot,
     roots: &mut Vec<TextureId>,
@@ -354,16 +354,14 @@ fn attach_loaded_texture(
         return false;
     };
     let usage = crate::assets::texture_asset::TextureUsage::from(slot);
-    let asset = TextureAsset {
-        desc: TextureDesc::Data {
-            pixels: pixels.clone(),
-            size: texture.size,
-            format: usage.color_space(),
-            usage,
-            sampler: SamplerDesc::default(),
-            mipmaps: true,
-        },
-    };
+    let asset = TextureAsset::from_data(
+        pixels.clone(),
+        texture.size,
+        usage.color_space(),
+        usage,
+        SamplerDesc::default(),
+        true,
+    );
 
     let id = asset_store.create_texture(asset);
 
