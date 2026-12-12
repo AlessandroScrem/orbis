@@ -42,12 +42,11 @@ pub(crate) fn register_scene(
 
     let (material_textures, texture_roots) =
         register_textures(asset_store, &textures, &materials);
-    let (material_ids, material_roots) =
-        register_materials(asset_store, materials, &material_textures, &name);
+    let material_ids = register_materials(asset_store, materials, &material_textures, &name);
     let mesh_ids = register_meshes(asset_store, meshes, &material_ids, &name);
 
     // Meshes own materials and materials own textures; release importer's temporary roots.
-    asset_store.release_many(material_roots.into_iter().map(Into::into));
+    asset_store.release_many(material_ids.into_iter().map(Into::into));
     asset_store.release_many(texture_roots.into_iter().map(Into::into));
 
     Some(RegisteredScene { meshes: mesh_ids, nodes, name })
@@ -104,7 +103,7 @@ fn register_materials(
     materials: Vec<LoadedMaterial>,
     material_textures: &[Vec<RegisteredTexture>],
     scene_name: &str,
-) -> (Vec<MaterialId>, Vec<MaterialId>) {
+) -> Vec<MaterialId> {
     let mut material_roots = Vec::<MaterialId>::with_capacity(materials.len());
 
     for (material_index, material) in materials.into_iter().enumerate() {
@@ -165,7 +164,7 @@ fn register_materials(
     }
 
 
-    (material_roots.clone(), material_roots)
+    material_roots
 }
 
 /// Registers meshes, replacing local material indices with global material IDs.
@@ -354,13 +353,3 @@ fn validate_scene(
     true
 }
 
-fn rollback_import(
-    asset_store: &mut AssetStore,
-    meshes: &[MeshId],
-    materials: &[MaterialId],
-    textures: &[TextureId],
-) {
-    asset_store.release_many(meshes.iter().copied().map(Into::into));
-    asset_store.release_many(materials.iter().copied().map(Into::into));
-    asset_store.release_many(textures.iter().copied().map(Into::into));
-}
