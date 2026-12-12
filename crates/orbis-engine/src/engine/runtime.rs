@@ -269,7 +269,6 @@ impl Runtime {
                 &self.gpu_context,
                 &self.gpu_surface,
                 &self.gpu_cache,
-                &self.texture_loader,
                 &self.gpu_manager,
             );
             let mut context = SceneRenderContext {
