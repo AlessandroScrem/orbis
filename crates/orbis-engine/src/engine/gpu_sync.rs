@@ -207,8 +207,8 @@ fn collect_asset_changes(asset_store: &mut AssetStore) -> AssetChanges {
     changes
 }
 
-/// Starts pending texture decodes, uploads completed results and reports which
-/// textures reached a terminal state during this cycle.
+/// Starts pending texture decodes, uploads completed results and tracks
+/// texture IDs whose GPU bindings may have changed during this cycle.
 fn sync_textures(
     asset_store: &mut AssetStore,
     gpu_context: &GpuContext,
@@ -405,7 +405,6 @@ mod tests {
         let mut loader = TextureLoadService::new();
         let id = TextureId::new(0);
         loader.generations.insert(id, 7);
-        loader.states.insert(id, super::TextureLoadState::Pending);
 
         let data = crate::assets::texture_upload::TextureData {
             width: 1,
@@ -418,10 +417,6 @@ mod tests {
         loader.invalidate(id);
 
         assert!(loader.poll().is_empty());
-        assert_eq!(
-            loader.states.get(&id),
-            Some(&super::TextureLoadState::Failed)
-        );
         assert!(!loader.generations.contains_key(&id));
     }
 
@@ -444,16 +439,8 @@ mod tests {
         let current: Vec<DecodedTexture> = vec![(id, 2, Ok(data))];
         loader.sender.send(current).unwrap();
         assert_eq!(loader.poll().len(), 1);
-        assert_eq!(
-            loader.states.get(&id),
-            Some(&super::TextureLoadState::Ready)
-        );
 
         loader.sender.send(vec![(id, 2, Err(None))]).unwrap();
         assert_eq!(loader.poll().len(), 1);
-        assert_eq!(
-            loader.states.get(&id),
-            Some(&super::TextureLoadState::Failed)
-        );
     }
 }
