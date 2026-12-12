@@ -110,9 +110,8 @@ fn remove_meshes_from_all(asset_store: &mut AssetStore, entity: Entity, world: &
         world.remove(e);
     }
 
-    // remove mesh from asset
-    // asset will remove dependency : (material, textures)
-    // TODO: check if mesh is shared by others before removing
+    // Releasing this entity's mesh reference preserves assets still used elsewhere.
+    // The last release recursively removes the mesh and its dependencies.
     for mesh_id in mesh_ids {
         asset_store.release(mesh_id.into());
     }
