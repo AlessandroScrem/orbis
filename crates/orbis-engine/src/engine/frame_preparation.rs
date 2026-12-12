@@ -1,6 +1,5 @@
 use crate::app::application::AppRenderData;
 use crate::ecs::entity_id::EntityRawU64;
-use crate::engine::gpu_sync::TextureLoadService;
 use crate::gpu::{BufferKind, GpuCache, GpuContext, GpuManager, GpuSurface};
 use crate::renderer::FrameData;
 use crate::renderer::framebuilder::{FrameBuilder, FrameTasks};
@@ -11,7 +10,6 @@ pub(crate) fn prepare_frame_data(
     gpu_context: &GpuContext,
     gpu_surface: &GpuSurface,
     gpu_cache: &GpuCache,
-    texture_loader: &TextureLoadService,
     gpu_manager: &GpuManager,
 ) -> FrameData {
     let AppRenderData {
@@ -26,7 +24,6 @@ pub(crate) fn prepare_frame_data(
         asset_store,
         globals,
         gpu_cache,
-        texture_loader,
     );
     let config = gpu_surface.get_config();
     let camera_uniform = CameraUniform::from_camera_size(camera, (config.width, config.height));
