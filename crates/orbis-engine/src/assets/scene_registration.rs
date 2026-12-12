@@ -62,7 +62,7 @@ fn register_textures(
     let mut texture_roots = Vec::<TextureId>::new();
     let mut material_textures = Vec::<Vec<RegisteredTexture>>::with_capacity(materials.len());
 
-    for material in &materials {
+    for material in materials {
         let mut registered = Vec::new();
         for (info, slot) in material_texture_infos(material) {
             let Some(Some(texture)) = textures.get(info.image_index) else {
