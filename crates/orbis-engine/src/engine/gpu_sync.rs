@@ -83,7 +83,7 @@ impl TextureLoadService {
     }
 
     /// Returns whether this texture has finished loading, successfully or not.
-    fn is_resolved(&self, id: TextureId) -> bool {
+    pub(crate) fn is_resolved(&self, id: TextureId) -> bool {
         matches!(
             self.states.get(&id),
             Some(TextureLoadState::Ready | TextureLoadState::Failed)
