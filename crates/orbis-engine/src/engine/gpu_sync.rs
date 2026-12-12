@@ -475,6 +475,65 @@ mod tests {
     }
 
     #[test]
+    fn texture_load_service_decodes_asset_store_payload_asynchronously() {
+        use crate::assets::texture_asset::{SamplerDesc, TextureAsset, TextureUsage};
+        use crate::assets::AssetStore;
+        use std::time::{Duration, Instant};
+
+        let mut asset_store = AssetStore::default();
+        let texture_id = asset_store.create_texture(TextureAsset::from_data(
+            vec![10, 20, 30, 255],
+            (1, 1),
+            ColorSpace::Rgba8,
+            TextureUsage::Normal,
+            SamplerDesc::default(),
+            false,
+        ));
+        let desc = asset_store
+            .textures
+            .get(texture_id)
+            .expect("created texture should exist")
+            .desc
+            .clone();
+        let cpu_data = asset_store.take_texture_data(texture_id);
+
+        assert!(cpu_data.is_some());
+        assert!(
+            asset_store
+                .textures
+                .get(texture_id)
+                .expect("texture should remain registered")
+                .cpu_data
+                .is_none()
+        );
+
+        let mut loader = TextureLoadService::new();
+        loader.request(vec![(texture_id, desc, cpu_data)]);
+
+        let deadline = Instant::now() + Duration::from_secs(5);
+        let decoded = loop {
+            let results = loader.poll();
+            if !results.is_empty() {
+                break results;
+            }
+            assert!(
+                Instant::now() < deadline,
+                "asynchronous texture decode did not complete"
+            );
+            std::thread::yield_now();
+        };
+
+        assert_eq!(decoded.len(), 1);
+        let (decoded_id, result) = decoded.into_iter().next().unwrap();
+        assert_eq!(decoded_id, texture_id);
+        let data = result.expect("valid in-memory texture should decode");
+        assert_eq!((data.width, data.height), (1, 1));
+        assert_eq!(data.pixels, vec![10, 20, 30, 255]);
+        assert_eq!(data.format, ColorSpace::Rgba8);
+        assert!(loader.is_current(texture_id, 1));
+    }
+
+    #[test]
     fn stale_texture_load_results_are_discarded() {
         let mut loader = TextureLoadService::new();
         let id = TextureId::new(0);
