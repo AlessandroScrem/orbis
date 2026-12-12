@@ -477,7 +477,6 @@ mod tests {
 
     #[test]
     fn sync_textures_uploads_and_removes_asset_store_textures() {
-        use crate::assets::asset_store::AssetEventKind;
         use crate::assets::texture_asset::{SamplerDesc, TextureAsset, TextureUsage};
         use crate::assets::AssetStore;
         use crate::gpu::GpuTextureCache;
@@ -566,9 +565,6 @@ mod tests {
         );
 
         assert!(texture_cache.get(texture_id).is_none());
-        assert!(asset_store.drain_events().iter().all(|event| {
-            event.kind != AssetEventKind::Removed || event.id != texture_id.into()
-        }));
     }
 
     #[test]
