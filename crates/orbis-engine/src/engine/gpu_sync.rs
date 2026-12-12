@@ -420,7 +420,7 @@ fn remove_gpu_texture(cache: &mut GpuTextureCache, imgui: &mut ImguiRender, id: 
 
 #[cfg(test)]
 mod tests {
-    use super::{DecodedTexture, TextureLoadService};
+    use super::{collect_asset_changes, sync_textures, DecodedTexture, ImguiRender, TextureLoadService};
     use crate::assets::TextureId;
     use crate::assets::texture_asset::ColorSpace;
 
