@@ -408,27 +408,6 @@ fn select_fallback_ibl(hdr_vec: &[(TextureId, IblId)], bus: &mut EventBus) {
     }
 }
 
-fn rebuild_materials_using_texture(
-    asset_store: &AssetStore,
-    texture_cache: &GpuTextureCache,
-    material_cache: &mut GpuMaterialCache,
-    gpu_context: &GpuContext,
-    gpu_manager: &GpuManager,
-    texture_id: TextureId,
-) {
-    let dependent_materials = asset_store.materials_using_texture(texture_id);
-
-    let layout = gpu_manager.get_bindgroup_layout(BindgroupLayoutKind::Material);
-    for material_id in dependent_materials {
-        if let Some(material) = asset_store.materials.get(material_id) {
-            material_cache.insert(
-                material_id,
-                GpuMaterial::new(texture_cache, &material.desc, &gpu_context.device, layout),
-            );
-        }
-    }
-}
-
 fn register_gpu_texture(
     cache: &mut GpuTextureCache,
     imgui: &mut ImguiRender,
