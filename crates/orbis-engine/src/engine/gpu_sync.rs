@@ -238,7 +238,7 @@ fn sync_textures(
     for id in changes.removed {
         changed.insert(id);
         texture_loader.invalidate(id);
-        remove_gpu_texture(texture_cache, imgui_render, id);
+        remove_gpu_texture(texture_cache, imgui_render.as_deref_mut(), id);
     }
 
     texture_loader.request(jobs);
