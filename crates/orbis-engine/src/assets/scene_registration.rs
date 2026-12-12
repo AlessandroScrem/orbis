@@ -3,7 +3,8 @@ use std::path::PathBuf;
 use crate::assets::{
     asset_store::{AssetStore, MaterialId, MeshId, TextureId},
     loaded_scene::{
-        AlphaMode as LoadedAlphaMode, LoadedNode, LoadedScene, LoadedTexture, TextureInfo,
+        AlphaMode as LoadedAlphaMode, LoadedMaterial, LoadedMesh, LoadedNode, LoadedScene,
+        LoadedTexture, TextureInfo,
     },
     material_asset::MaterialAsset,
     material_desc::{
@@ -255,11 +256,10 @@ fn attach_loaded_texture(
     true
 }
 
-
 /// Validates all scene-local references before asset registration mutates the stores.
 fn validate_scene(
-    meshes: &[crate::assets::loaded_scene::LoadedMesh],
-    materials: &[crate::assets::loaded_scene::LoadedMaterial],
+    meshes: &[LoadedMesh],
+    materials: &[LoadedMaterial],
     textures: &[Option<LoadedTexture>],
     nodes: &[LoadedNode],
 ) -> bool {
@@ -363,7 +363,6 @@ fn validate_scene(
             }
         }
     }
-
 
     true
 }
