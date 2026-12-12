@@ -7,7 +7,6 @@ use super::*;
 use crate::assets::AssetStore;
 use crate::assets::{LinesVertexData, MaterialId, MeshId, VertexInstance};
 
-use crate::engine::gpu_sync::TextureLoadService;
 use crate::globals::Globals;
 use crate::gpu::GpuCache;
 
@@ -101,7 +100,6 @@ impl FrameBuilder {
         assets: &AssetStore,
         globals: &Globals,
         gpu_cache: &GpuCache,
-        texture_loader: &TextureLoadService,
     ) -> Self {
         let mut frame = FrameBuilder::default();
 
@@ -110,7 +108,6 @@ impl FrameBuilder {
             &objects.meshes,
             assets,
             gpu_cache,
-            texture_loader,
             &mut frame,
         );
 
@@ -169,16 +166,13 @@ impl FrameBuilder {
         meshes: &[MeshRenderObject],
         assets: &AssetStore,
         gpu_cache: &GpuCache,
-        texture_loader: &TextureLoadService,
         frame: &mut FrameBuilder,
     ) {
         let mut opaque: HashMap<BatchKey, Vec<VertexInstance>> = HashMap::new();
         let mut transmission: HashMap<BatchKey, Vec<VertexInstance>> = HashMap::new();
 
         for object in meshes {
-            // Publish a whole object only when its mesh and every submesh material
-            // are ready. Failed textures count as resolved because their material
-            // bind groups use the built-in white fallback.
+            // Publish an object when its mesh and GPU materials are available.
             if gpu_cache.mesh.get(&object.mesh).is_none() {
                 continue;
             }
@@ -189,14 +183,7 @@ impl FrameBuilder {
                 assets
                     .materials
                     .get(submesh.material)
-                    .is_some_and(|material| {
-                        gpu_cache.material.get(&submesh.material).is_some()
-                            && material
-                                .desc
-                                .get_textures()
-                                .iter()
-                                .all(|id| texture_loader.is_resolved(*id))
-                    })
+                    .is_some_and(|_| gpu_cache.material.get(&submesh.material).is_some())
             });
             if !materials_ready {
                 continue;
