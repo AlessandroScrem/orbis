@@ -445,15 +445,32 @@ mod tests {
     }
 
     #[test]
-    fn recreated_texture_rejects_result_from_previous_generation() {
+    fn recreated_texture_accepts_only_the_new_generation_result() {
         let mut loader = TextureLoadService::new();
         let id = TextureId::new(0);
+        let texture_data = || crate::assets::texture_upload::TextureData {
+            width: 1,
+            height: 1,
+            pixels: vec![0; 4],
+            format: ColorSpace::Rgba8,
+        };
 
         loader.generations.insert(id, 10);
+        loader
+            .sender
+            .send(vec![(id, 10, Ok(texture_data()))])
+            .unwrap();
+
         loader.invalidate(id);
         loader.generations.insert(id, 11);
+        loader
+            .sender
+            .send(vec![(id, 11, Ok(texture_data()))])
+            .unwrap();
 
-        assert!(!loader.is_current(id, 10));
+        let results = loader.poll();
+        assert_eq!(results.len(), 1);
+        assert_eq!(results[0].0, id);
         assert!(loader.is_current(id, 11));
     }
 
