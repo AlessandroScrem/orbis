@@ -428,9 +428,7 @@ fn remove_gpu_texture(
 
 #[cfg(test)]
 mod tests {
-    use super::{
-        collect_asset_changes, sync_textures, DecodedTexture, TextureLoadService,
-    };
+    use super::{collect_asset_changes, sync_textures, DecodedTexture, TextureLoadService};
     use crate::assets::TextureId;
     use crate::assets::texture_asset::ColorSpace;
 
@@ -545,7 +543,7 @@ mod tests {
             &gpu,
             &mut texture_cache,
             &mut loader,
-            &mut imgui_render,
+            None,
             changes.textures,
         );
 
