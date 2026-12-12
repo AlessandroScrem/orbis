@@ -32,7 +32,6 @@ pub(crate) struct TextureLoadService {
     generations: HashMap<TextureId, u64>,
     states: HashMap<TextureId, TextureLoadState>,
     next_generation: u64,
-    pending_materials: HashSet<crate::assets::MaterialId>,
 }
 
 impl TextureLoadService {
@@ -44,7 +43,6 @@ impl TextureLoadService {
             generations: HashMap::new(),
             states: HashMap::new(),
             next_generation: 0,
-            pending_materials: HashSet::new(),
         }
     }
 
@@ -52,7 +50,10 @@ impl TextureLoadService {
         let jobs = jobs
             .into_iter()
             .map(|(id, desc, cpu_data)| {
-                self.next_generation = self.next_generation.checked_add(1).expect("texture load generation space exhausted");
+                self.next_generation = self
+                    .next_generation
+                    .checked_add(1)
+                    .expect("texture load generation space exhausted");
                 let generation = self.next_generation;
                 self.generations.insert(id, generation);
                 self.states.insert(id, TextureLoadState::Pending);
@@ -301,7 +302,7 @@ fn sync_materials(
     changes: MaterialAssetChanges,
     texture_changes: &TextureChanges,
 ) {
-    let mut candidates = std::mem::take(&mut texture_loader.pending_materials);
+    let mut candidates = HashSet::new();
 
     for id in changes.removed {
         material_cache.remove(id);
@@ -321,7 +322,6 @@ fn sync_materials(
         };
 
         if !texture_loader.is_material_ready(&material.desc) {
-            texture_loader.pending_materials.insert(material_id);
             continue;
         }
 
