@@ -22,6 +22,13 @@ pub(crate) struct RegisteredScene {
     pub name: String,
 }
 
+struct RegisteredTexture {
+    slot: MaterialTextureSlot,
+    id: TextureId,
+    tex_coord: u32,
+    transform: Option<TextureTransform>,
+}
+
 /// Converts scene-local references into global asset IDs and registers dependencies.
 pub(crate) fn register_scene(
     asset_store: &mut AssetStore,
@@ -42,6 +49,40 @@ pub(crate) fn register_scene(
     let mut texture_roots = Vec::<TextureId>::new();
     let mut material_roots = Vec::<MaterialId>::new();
     let mut registered_meshes = Vec::<MeshId>::with_capacity(meshes.len());
+
+    // Register all textures first and keep their global IDs per material slot.
+    let mut material_textures = Vec::<Vec<RegisteredTexture>>::with_capacity(materials.len());
+    for material in &materials {
+        let mut registered = Vec::new();
+        for (info, slot) in material_texture_infos(material) {
+            let Some(Some(texture)) = textures.get(info.image_index) else {
+                rollback_import(asset_store, &[], &[], &texture_roots);
+                return None;
+            };
+            let usage = crate::assets::texture_asset::TextureUsage::from(slot);
+            let asset = TextureAsset::from_data(
+                texture.pixels.clone(),
+                texture.size,
+                usage.color_space(),
+                usage,
+                SamplerDesc::default(),
+                true,
+            );
+            let id = asset_store.create_texture(asset);
+            texture_roots.push(id);
+            registered.push(RegisteredTexture {
+                slot,
+                id,
+                tex_coord: info.tex_coord,
+                transform: info.transform.as_ref().map(|value| TextureTransform {
+                    offset: value.offset,
+                    rotation: value.rotation,
+                    scale: value.scale,
+                }),
+            });
+        }
+        material_textures.push(registered);
+    }
 
     for (material_index, material) in materials.into_iter().enumerate() {
         let mut desc = MaterialDesc::default();
@@ -79,106 +120,27 @@ pub(crate) fn register_scene(
             attenuation_color: value.attenuation_color,
         });
 
-        if let Some(info) = material.base_texture.as_ref() {
-            if !attach_loaded_texture(
-                asset_store,
-                &mut desc,
-                &textures,
-                info,
-                MaterialTextureSlot::BaseColor,
-                &mut texture_roots,
-            ) {
-                rollback_import(asset_store, &[], &material_roots, &texture_roots);
-                return None;
-            }
-        }
-        if let Some((info, scale)) = material.normal_texture.as_ref() {
+
+
+
+
+
+
+
+
+        if let Some((_, scale)) = material.normal_texture.as_ref() {
             desc.normal_scale = *scale;
-            if !attach_loaded_texture(
-                asset_store,
-                &mut desc,
-                &textures,
-                info,
-                MaterialTextureSlot::Normal,
-                &mut texture_roots,
-            ) {
-                rollback_import(asset_store, &[], &material_roots, &texture_roots);
-                return None;
-            }
         }
-        if let Some(info) = material.metallic_roughness_texture.as_ref() {
-            if !attach_loaded_texture(
-                asset_store,
-                &mut desc,
-                &textures,
-                info,
-                MaterialTextureSlot::MetallicRoughness,
-                &mut texture_roots,
-            ) {
-                rollback_import(asset_store, &[], &material_roots, &texture_roots);
-                return None;
-            }
-        }
-        if let Some((info, strength)) = material.occlusion_texture.as_ref() {
+        if let Some((_, strength)) = material.occlusion_texture.as_ref() {
             desc.occlusion_strength = *strength;
-            if !attach_loaded_texture(
-                asset_store,
-                &mut desc,
-                &textures,
-                info,
-                MaterialTextureSlot::Occlusion,
-                &mut texture_roots,
-            ) {
-                rollback_import(asset_store, &[], &material_roots, &texture_roots);
-                return None;
-            }
         }
-        if let Some(info) = material.emissive_texture.as_ref() {
-            if !attach_loaded_texture(
-                asset_store,
-                &mut desc,
-                &textures,
-                info,
-                MaterialTextureSlot::Emissive,
-                &mut texture_roots,
-            ) {
-                rollback_import(asset_store, &[], &material_roots, &texture_roots);
-                return None;
-            }
-        }
-        if let Some(info) = material
-            .transmission
-            .as_ref()
-            .and_then(|value| value.texture.as_ref())
-        {
-            if !attach_loaded_texture(
-                asset_store,
-                &mut desc,
-                &textures,
-                info,
-                MaterialTextureSlot::Transmission,
-                &mut texture_roots,
-            ) {
-                rollback_import(asset_store, &[], &material_roots, &texture_roots);
-                return None;
-            }
-        }
-        if let Some(info) = material
-            .volume
-            .as_ref()
-            .and_then(|value| value.thickness_texture.as_ref())
-        {
-            if !attach_loaded_texture(
-                asset_store,
-                &mut desc,
-                &textures,
-                info,
-                MaterialTextureSlot::Volume,
-                &mut texture_roots,
-            ) {
-                rollback_import(asset_store, &[], &material_roots, &texture_roots);
-                return None;
-            }
+        for texture in &material_textures[material_index] {
+            desc.set_texture(
+                Some(texture.id),
+                texture.slot,
+                texture.tex_coord,
+                texture.transform.clone(),
+            );
         }
 
         let key = format!("{}:{}", name, material_index);
@@ -223,37 +185,40 @@ pub(crate) fn register_scene(
     })
 }
 
-fn attach_loaded_texture(
-    asset_store: &mut AssetStore,
-    desc: &mut MaterialDesc,
-    textures: &[Option<LoadedTexture>],
-    info: &TextureInfo,
-    slot: MaterialTextureSlot,
-    roots: &mut Vec<TextureId>,
-) -> bool {
-    let Some(Some(texture)) = textures.get(info.image_index) else {
-        return false;
-    };
-    let usage = crate::assets::texture_asset::TextureUsage::from(slot);
-    let asset = TextureAsset::from_data(
-        texture.pixels.clone(),
-        texture.size,
-        usage.color_space(),
-        usage,
-        SamplerDesc::default(),
-        true,
-    );
-
-    let id = asset_store.create_texture(asset);
-
-    roots.push(id);
-    let transform = info.transform.as_ref().map(|value| TextureTransform {
-        offset: value.offset,
-        rotation: value.rotation,
-        scale: value.scale,
-    });
-    desc.set_texture(Some(id), slot, info.tex_coord, transform);
-    true
+fn material_texture_infos(
+    material: &LoadedMaterial,
+) -> Vec<(&TextureInfo, MaterialTextureSlot)> {
+    let mut infos = Vec::new();
+    if let Some(info) = material.base_texture.as_ref() {
+        infos.push((info, MaterialTextureSlot::BaseColor));
+    }
+    if let Some((info, _)) = material.normal_texture.as_ref() {
+        infos.push((info, MaterialTextureSlot::Normal));
+    }
+    if let Some(info) = material.metallic_roughness_texture.as_ref() {
+        infos.push((info, MaterialTextureSlot::MetallicRoughness));
+    }
+    if let Some((info, _)) = material.occlusion_texture.as_ref() {
+        infos.push((info, MaterialTextureSlot::Occlusion));
+    }
+    if let Some(info) = material.emissive_texture.as_ref() {
+        infos.push((info, MaterialTextureSlot::Emissive));
+    }
+    if let Some(info) = material
+        .transmission
+        .as_ref()
+        .and_then(|value| value.texture.as_ref())
+    {
+        infos.push((info, MaterialTextureSlot::Transmission));
+    }
+    if let Some(info) = material
+        .volume
+        .as_ref()
+        .and_then(|value| value.thickness_texture.as_ref())
+    {
+        infos.push((info, MaterialTextureSlot::Volume));
+    }
+    infos
 }
 
 /// Validates all scene-local references before asset registration mutates the stores.
