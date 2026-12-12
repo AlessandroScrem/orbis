@@ -19,18 +19,10 @@ use std::sync::mpsc::{self, Receiver, Sender};
 
 type DecodedTexture = (TextureId, u64, Result<TextureData, Option<Vec<u8>>>);
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum TextureLoadState {
-    Pending,
-    Ready,
-    Failed,
-}
-
 pub(crate) struct TextureLoadService {
     sender: Sender<Vec<DecodedTexture>>,
     receiver: Receiver<Vec<DecodedTexture>>,
     generations: HashMap<TextureId, u64>,
-    states: HashMap<TextureId, TextureLoadState>,
     next_generation: u64,
 }
 
@@ -41,7 +33,6 @@ impl TextureLoadService {
             sender,
             receiver,
             generations: HashMap::new(),
-            states: HashMap::new(),
             next_generation: 0,
         }
     }
@@ -56,7 +47,6 @@ impl TextureLoadService {
                     .expect("texture load generation space exhausted");
                 let generation = self.next_generation;
                 self.generations.insert(id, generation);
-                self.states.insert(id, TextureLoadState::Pending);
                 (id, generation, desc, cpu_data)
             })
             .collect::<Vec<_>>();
@@ -79,15 +69,6 @@ impl TextureLoadService {
 
     fn invalidate(&mut self, id: TextureId) {
         self.generations.remove(&id);
-        self.states.insert(id, TextureLoadState::Failed);
-    }
-
-    /// Returns whether this texture has finished loading, successfully or not.
-    pub(crate) fn is_resolved(&self, id: TextureId) -> bool {
-        matches!(
-            self.states.get(&id),
-            Some(TextureLoadState::Ready | TextureLoadState::Failed)
-        )
     }
 
     fn poll(&mut self) -> Vec<(TextureId, Result<TextureData, Option<Vec<u8>>>)> {
@@ -97,14 +78,6 @@ impl TextureLoadService {
                 if self.generations.get(&id) != Some(&generation) {
                     continue;
                 }
-                self.states.insert(
-                    id,
-                    if result.is_ok() {
-                        TextureLoadState::Ready
-                    } else {
-                        TextureLoadState::Failed
-                    },
-                );
                 ready.push((id, result));
             }
         }
@@ -141,7 +114,7 @@ struct MeshAssetChanges {
 
 #[derive(Default)]
 struct TextureChanges {
-    resolved: HashSet<TextureId>,
+    changed: HashSet<TextureId>,
 }
 
 /// Mirrors live CPU assets into GPU resources. The phases are deliberately
@@ -175,7 +148,6 @@ pub(crate) fn sync_gpu_assets(
         gpu_context,
         &gpu_cache.textures,
         &mut gpu_cache.material,
-        texture_loader,
         gpu_manager,
         changes.materials,
         &texture_changes,
@@ -246,8 +218,10 @@ fn sync_textures(
     changes: TextureAssetChanges,
 ) -> TextureChanges {
     let mut jobs = Vec::new();
+    let mut changed = HashSet::new();
 
     for id in changes.created_or_updated {
+        changed.insert(id);
         let Some(desc) = asset_store.textures.get(id).map(|asset| asset.desc.clone()) else {
             continue;
         };
@@ -258,13 +232,13 @@ fn sync_textures(
     }
 
     for id in changes.removed {
+        changed.insert(id);
         texture_loader.invalidate(id);
         remove_gpu_texture(texture_cache, imgui_render, id);
     }
 
     texture_loader.request(jobs);
 
-    let mut resolved = HashSet::new();
     for (id, result) in texture_loader.poll() {
         match result {
             Ok(data) => {
@@ -280,31 +254,19 @@ fn sync_textures(
             Err(Some(cpu_data)) => asset_store.restore_texture_data(id, cpu_data),
             Err(None) => {}
         }
-        resolved.insert(id);
+        changed.insert(id);
     }
 
-    TextureChanges { resolved }
+    TextureChanges { changed }
 }
 
-/// A material can be built when every referenced texture has reached a
-/// terminal load state. Failed textures use the GPU cache fallback.
-fn are_material_textures_ready(
-    desc: &crate::assets::material_desc::MaterialDesc,
-    texture_loader: &TextureLoadService,
-) -> bool {
-    desc.get_textures()
-        .iter()
-        .all(|id| texture_loader.is_resolved(*id))
-}
-
-/// Builds each affected material at most once. Materials remain pending until
-/// every referenced texture has either uploaded successfully or failed.
+/// Builds each affected material at most once. Missing or pending textures
+/// resolve to the built-in fallback when the material bind group is created.
 fn sync_materials(
     asset_store: &AssetStore,
     gpu_context: &GpuContext,
     texture_cache: &GpuTextureCache,
     material_cache: &mut crate::gpu::GpuMaterialCache,
-    texture_loader: &TextureLoadService,
     gpu_manager: &GpuManager,
     changes: MaterialAssetChanges,
     texture_changes: &TextureChanges,
@@ -317,7 +279,7 @@ fn sync_materials(
 
     candidates.extend(changes.created_or_updated);
 
-    for texture_id in &texture_changes.resolved {
+    for texture_id in &texture_changes.changed {
         candidates.extend(asset_store.materials_using_texture(*texture_id));
     }
 
@@ -326,10 +288,6 @@ fn sync_materials(
         let Some(material) = asset_store.materials.get(material_id) else {
             continue;
         };
-
-        if !are_material_textures_ready(&material.desc, texture_loader) {
-            continue;
-        }
 
         material_cache.insert(
             material_id,
@@ -385,7 +343,7 @@ fn sync_environments(
             .find(|(_, ibl_id)| *ibl_id == id)
             .map(|(hdr_id, _)| *hdr_id);
         let needs_refresh =
-            current_hdr != Some(asset.hrd_id) || texture_changes.resolved.contains(&asset.hrd_id);
+            current_hdr != Some(asset.hrd_id) || texture_changes.changed.contains(&asset.hrd_id);
 
         if !needs_refresh {
             continue;
@@ -440,34 +398,7 @@ fn remove_gpu_texture(cache: &mut GpuTextureCache, imgui: &mut ImguiRender, id: 
 mod tests {
     use super::{DecodedTexture, TextureLoadService};
     use crate::assets::TextureId;
-    use crate::assets::material_desc::{MaterialDesc, MaterialTextureSlot};
     use crate::assets::texture_asset::ColorSpace;
-
-    #[test]
-    fn material_waits_until_all_textures_are_resolved() {
-        let mut loader = TextureLoadService::new();
-        let base_color = TextureId::new(0);
-        let normal = TextureId::new(1);
-        let mut material = MaterialDesc::default();
-        material.set_texture(Some(base_color), MaterialTextureSlot::BaseColor, 0, None);
-        material.set_texture(Some(normal), MaterialTextureSlot::Normal, 0, None);
-
-        assert!(!super::are_material_textures_ready(&material, &loader));
-
-        loader
-            .states
-            .insert(base_color, super::TextureLoadState::Ready);
-        loader
-            .states
-            .insert(normal, super::TextureLoadState::Pending);
-        assert!(!super::are_material_textures_ready(&material, &loader));
-
-        // A failed texture is terminal too: GPU material creation will use its fallback.
-        loader
-            .states
-            .insert(normal, super::TextureLoadState::Failed);
-        assert!(super::are_material_textures_ready(&material, &loader));
-    }
 
     #[test]
     fn invalidated_texture_load_results_are_discarded() {
