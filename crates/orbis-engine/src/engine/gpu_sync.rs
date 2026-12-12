@@ -297,7 +297,7 @@ fn sync_materials(
     gpu_context: &GpuContext,
     texture_cache: &GpuTextureCache,
     material_cache: &mut crate::gpu::GpuMaterialCache,
-    texture_loader: &mut TextureLoadService,
+    texture_loader: &TextureLoadService,
     gpu_manager: &GpuManager,
     changes: MaterialAssetChanges,
     texture_changes: &TextureChanges,
@@ -306,7 +306,6 @@ fn sync_materials(
 
     for id in changes.removed {
         material_cache.remove(id);
-        candidates.remove(&id);
     }
 
     candidates.extend(changes.created_or_updated);
