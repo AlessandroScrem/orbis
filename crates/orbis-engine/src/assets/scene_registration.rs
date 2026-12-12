@@ -34,30 +34,40 @@ pub(crate) fn register_scene(
     asset_store: &mut AssetStore,
     loaded: LoadedScene,
 ) -> Option<RegisteredScene> {
-    let LoadedScene {
-        meshes,
-        materials,
-        textures,
-        nodes,
-        name,
-    } = loaded;
+    let LoadedScene { meshes, materials, textures, nodes, name } = loaded;
 
     if !validate_scene(&meshes, &materials, &textures, &nodes) {
         return None;
     }
 
-    let mut texture_roots = Vec::<TextureId>::new();
-    let mut material_roots = Vec::<MaterialId>::new();
-    let mut registered_meshes = Vec::<MeshId>::with_capacity(meshes.len());
+    let (material_textures, texture_roots) =
+        register_textures(asset_store, &textures, &materials);
+    let (material_ids, material_roots) =
+        register_materials(asset_store, materials, &material_textures, &name);
+    let mesh_ids = register_meshes(asset_store, meshes, &material_ids, &name);
 
-    // Register all textures first and keep their global IDs per material slot.
+    // Meshes own materials and materials own textures; release importer's temporary roots.
+    asset_store.release_many(material_roots.into_iter().map(Into::into));
+    asset_store.release_many(texture_roots.into_iter().map(Into::into));
+
+    Some(RegisteredScene { meshes: mesh_ids, nodes, name })
+}
+
+/// Registers the texture variants required by material slots.
+/// The same source image can produce different assets for different texture usages.
+fn register_textures(
+    asset_store: &mut AssetStore,
+    textures: &[Option<LoadedTexture>],
+    materials: &[LoadedMaterial],
+) -> (Vec<Vec<RegisteredTexture>>, Vec<TextureId>) {
+    let mut texture_roots = Vec::<TextureId>::new();
     let mut material_textures = Vec::<Vec<RegisteredTexture>>::with_capacity(materials.len());
+
     for material in &materials {
         let mut registered = Vec::new();
         for (info, slot) in material_texture_infos(material) {
             let Some(Some(texture)) = textures.get(info.image_index) else {
-                rollback_import(asset_store, &[], &[], &texture_roots);
-                return None;
+                unreachable!("Scene references are validated before registration");
             };
             let usage = crate::assets::texture_asset::TextureUsage::from(slot);
             let asset = TextureAsset::from_data(
@@ -83,6 +93,19 @@ pub(crate) fn register_scene(
         }
         material_textures.push(registered);
     }
+
+
+    (material_textures, texture_roots)
+}
+
+/// Registers materials, replacing local image references with global texture IDs.
+fn register_materials(
+    asset_store: &mut AssetStore,
+    materials: Vec<LoadedMaterial>,
+    material_textures: &[Vec<RegisteredTexture>],
+    scene_name: &str,
+) -> (Vec<MaterialId>, Vec<MaterialId>) {
+    let mut material_roots = Vec::<MaterialId>::with_capacity(materials.len());
 
     for (material_index, material) in materials.into_iter().enumerate() {
         let mut desc = MaterialDesc::default();
@@ -135,11 +158,24 @@ pub(crate) fn register_scene(
             );
         }
 
-        let key = format!("{}:{}", name, material_index);
+        let key = format!("{}:{}", scene_name, material_index);
         let id = asset_store.create_material(MaterialAsset { desc, key });
 
         material_roots.push(id);
     }
+
+
+    (material_roots.clone(), material_roots)
+}
+
+/// Registers meshes, replacing local material indices with global material IDs.
+fn register_meshes(
+    asset_store: &mut AssetStore,
+    meshes: Vec<LoadedMesh>,
+    material_ids: &[MaterialId],
+    scene_name: &str,
+) -> Vec<MeshId> {
+    let mut registered_meshes = Vec::<MeshId>::with_capacity(meshes.len());
 
     for (mesh_index, mesh) in meshes.into_iter().enumerate() {
         let submeshes = mesh
@@ -147,7 +183,7 @@ pub(crate) fn register_scene(
             .into_iter()
             .map(|submesh| SubMesh {
                 index_range: submesh.index_range,
-                material: material_roots[submesh.material],
+                material: material_ids[submesh.material],
             })
             .collect();
 
@@ -159,7 +195,7 @@ pub(crate) fn register_scene(
                 bounds: mesh.bounds,
             },
             mesh_source: MeshSource::File {
-                path: PathBuf::from(name.as_str()),
+                path: PathBuf::from(scene_name),
                 submesh_index: mesh_index,
             },
         };
@@ -167,14 +203,8 @@ pub(crate) fn register_scene(
         registered_meshes.push(id);
     }
 
-    // Meshes own materials and materials own textures; release importer's temporary roots.
-    asset_store.release_many(material_roots.into_iter().map(Into::into));
-    asset_store.release_many(texture_roots.into_iter().map(Into::into));
-    Some(RegisteredScene {
-        meshes: registered_meshes,
-        nodes,
-        name,
-    })
+
+    registered_meshes
 }
 
 fn material_texture_infos(
