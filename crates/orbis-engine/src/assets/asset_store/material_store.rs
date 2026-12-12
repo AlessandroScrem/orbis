@@ -34,4 +34,9 @@ impl MaterialStore {
         self.keys.remove(&asset.key);
         Some(asset)
     }
+
+    #[cfg(test)]
+    pub(crate) fn iter(&self) -> impl Iterator<Item = (MaterialId, &MaterialAsset)> {
+        self.materials.iter().map(|(id, asset)| (*id, asset))
+    }
 }
