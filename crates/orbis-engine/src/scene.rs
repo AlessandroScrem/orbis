@@ -225,11 +225,8 @@ pub fn spawn_scene(
         let node = &nodes[*node_idx];
         if let Some(local_mesh_index) = node.mesh {
             let entity = node_to_entity[*node_idx].unwrap();
-            let Some(mesh_id) = mesh_ids.get(local_mesh_index).copied() else {
-                asset_store.release_many(mesh_ids.iter().copied().map(Into::into));
-                log::error!("Loaded node references a mesh index outside LoadedScene::meshes");
-                return;
-            };
+            // validate_scene checked this scene-local mesh index before registration.
+            let mesh_id = mesh_ids[local_mesh_index];
             asset_store.retain(mesh_id.into());
             if let Some(mut entry) = world.entry(entity) {
                 entry.add_component(MeshComponent { handle: mesh_id });
@@ -461,5 +458,38 @@ mod tests {
 
         assert_eq!(asset_store.meshes.iter().count(), 1);
         assert_eq!(asset_store.textures.iter().count(), 1);
+    }
+
+    #[test]
+    fn clear_scene_releases_mesh_material_and_texture_assets() {
+        let mut scene = Scene::default();
+        let mut asset_store = AssetStore::default();
+
+        spawn_demo_cube(
+            &mut scene.world,
+            &mut asset_store,
+            TransformComponent::default(),
+        );
+
+        let mesh_id = {
+            let mut query = <&MeshComponent>::query();
+            query.iter(&scene.world).next().unwrap().handle
+        };
+        let material_id = asset_store.meshes.get(mesh_id).unwrap().desc.submeshes[0].material;
+        let texture_id = asset_store.materials.get(material_id).unwrap()
+            .desc.texture(MaterialTextureSlot::BaseColor).unwrap();
+
+        assert!(asset_store.meshes.get(mesh_id).is_some());
+        assert!(asset_store.materials.get(material_id).is_some());
+        assert!(asset_store.textures.get(texture_id).is_some());
+
+        scene.clear_scene(&mut asset_store);
+
+        assert!(asset_store.meshes.get(mesh_id).is_none());
+        assert!(asset_store.materials.get(material_id).is_none());
+        assert!(asset_store.textures.get(texture_id).is_none());
+        assert_eq!(asset_store.meshes.iter().count(), 0);
+        assert_eq!(asset_store.materials.iter().count(), 0);
+        assert_eq!(asset_store.textures.iter().count(), 0);
     }
 }
