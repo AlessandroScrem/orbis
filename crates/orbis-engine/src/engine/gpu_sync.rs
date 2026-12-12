@@ -143,7 +143,7 @@ pub(crate) fn sync_gpu_assets(
         &gpu_context.as_ref(),
         &mut gpu_cache.textures,
         texture_loader,
-        imgui_render,
+        Some(imgui_render),
         changes.textures,
     );
 
@@ -218,7 +218,7 @@ fn sync_textures(
     gpu_context: &crate::gpu::GpuContextRef<'_>,
     texture_cache: &mut GpuTextureCache,
     texture_loader: &mut TextureLoadService,
-    imgui_render: &mut ImguiRender,
+    mut imgui_render: Option<&mut ImguiRender>,
     changes: TextureAssetChanges,
 ) -> TextureChanges {
     let mut jobs = Vec::new();
@@ -231,7 +231,7 @@ fn sync_textures(
         };
 
         let cpu_data = asset_store.take_texture_data(id);
-        remove_gpu_texture(texture_cache, imgui_render, id);
+        remove_gpu_texture(texture_cache, imgui_render.as_deref_mut(), id);
         jobs.push((id, desc, cpu_data));
     }
 
@@ -249,7 +249,7 @@ fn sync_textures(
                 let texture = GpuTextureBuilder::from_cpu(data).build(gpu_context);
                 register_gpu_texture(
                     texture_cache,
-                    imgui_render,
+                    imgui_render.as_deref_mut(),
                     &gpu_context.device,
                     id,
                     texture,
@@ -399,7 +399,7 @@ fn select_fallback_ibl(hdr_vec: &[(TextureId, IblId)], bus: &mut EventBus) {
 
 fn register_gpu_texture(
     cache: &mut GpuTextureCache,
-    imgui: &mut ImguiRender,
+    imgui: Option<&mut ImguiRender>,
     device: &wgpu::Device,
     id: TextureId,
     texture: crate::gpu::texture::GpuTexture,
@@ -408,20 +408,28 @@ fn register_gpu_texture(
     let texture = cache
         .get(id)
         .expect("registered GPU texture must be available");
-    imgui
-        .registry
-        .add_asset(&mut imgui.renderer, device, id, texture);
+    if let Some(imgui) = imgui {
+        imgui
+            .registry
+            .add_asset(&mut imgui.renderer, device, id, texture);
+    }
 }
 
-fn remove_gpu_texture(cache: &mut GpuTextureCache, imgui: &mut ImguiRender, id: TextureId) {
+fn remove_gpu_texture(
+    cache: &mut GpuTextureCache,
+    imgui: Option<&mut ImguiRender>,
+    id: TextureId,
+) {
     cache.remove(id);
-    imgui.registry.remove_asset(&mut imgui.renderer, id);
+    if let Some(imgui) = imgui {
+        imgui.registry.remove_asset(&mut imgui.renderer, id);
+    }
 }
 
 #[cfg(test)]
 mod tests {
     use super::{
-        collect_asset_changes, sync_textures, DecodedTexture, ImguiRender, TextureLoadService,
+        collect_asset_changes, sync_textures, DecodedTexture, TextureLoadService,
     };
     use crate::assets::TextureId;
     use crate::assets::texture_asset::ColorSpace;
@@ -481,24 +489,9 @@ mod tests {
         use crate::assets::texture_asset::{SamplerDesc, TextureAsset, TextureUsage};
         use crate::assets::AssetStore;
         use crate::gpu::GpuTextureCache;
-        use crate::renderer::imgui_renderer::ImGuiTextureRegistry;
         use std::time::{Duration, Instant};
 
         let gpu = crate::test_utils::get_gpu_context_test();
-        let mut imgui_context = imgui::Context::create();
-        let renderer = imgui_wgpu::Renderer::new(
-            &mut imgui_context,
-            gpu.device,
-            gpu.queue,
-            imgui_wgpu::RendererConfig {
-                texture_format: wgpu::TextureFormat::Rgba8Unorm,
-                ..Default::default()
-            },
-        );
-        let mut imgui_render = ImguiRender {
-            renderer,
-            registry: ImGuiTextureRegistry::new(),
-        };
         let mut texture_cache = GpuTextureCache::new(&gpu);
         let mut asset_store = AssetStore::default();
         let texture_id = asset_store.create_texture(TextureAsset::from_data(
@@ -521,7 +514,7 @@ mod tests {
             &gpu,
             &mut texture_cache,
             &mut loader,
-            &mut imgui_render,
+            None,
             changes.textures,
         );
 
@@ -536,7 +529,7 @@ mod tests {
                 &gpu,
                 &mut texture_cache,
                 &mut loader,
-                &mut imgui_render,
+                None,
                 super::TextureAssetChanges::default(),
             );
             std::thread::yield_now();
