@@ -6,9 +6,12 @@ use std::{
 use legion::*;
 use serde::{Deserialize, Serialize};
 
+use crate::app::{
+    domain::events::{DomainEvent, SceneEvent},
+    render_extraction::build_render_objects,
+};
 use orbis_engine::{
     Globals,
-    app::domain::events::{DomainEvent, SceneEvent},
     assets::{
         AssetStore, LoadedMaterial, LoadedMesh, LoadedNode, LoadedScene, LoadedSubMesh,
         LoadedTexture, MeshVertexData, RegisteredScene, TextureInfo, gltf_loader::load_gltf,
@@ -16,7 +19,6 @@ use orbis_engine::{
     },
     ecs::components::*,
     engine::application::EngineRequestSink,
-    app::render_extraction::build_render_objects,
     renderer::RenderObjects,
 };
 
@@ -431,7 +433,7 @@ pub(crate) fn spawn_demo_cube(
 mod tests {
     use super::*;
     use orbis_engine::assets::material_desc::MaterialTextureSlot;
-    use crate::ecs::components::{MeshComponent, SceneComponent, TagComponent};
+    use orbis_engine::ecs::components::{MeshComponent, SceneComponent, TagComponent};
 
     #[test]
     fn spawn_scene_registers_cube_mesh_material_texture_and_ecs_entity() {
