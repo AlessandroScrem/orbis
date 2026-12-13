@@ -85,17 +85,6 @@ pub struct BboxRenderObject {
     pub transform: Mat4,
 }
 
-impl Default for RenderSettings {
-    fn default() -> Self {
-        Self {
-            mips_cp: false, light_enable: true, ibl_enable: true,
-            skybox_enable: true, skybox_enable_blur: true, env_rotation: 0.0,
-            exposure: 1.0, ibl_intensity: 1.0, tonemap_filter: 0,
-            axis_enable: true, bbox_axis_aligned: false, debug_code: 0,
-        }
-    }
-}
-
 #[derive(Default)]
 pub struct RenderObjects {
     pub meshes: Vec<MeshRenderObject>,

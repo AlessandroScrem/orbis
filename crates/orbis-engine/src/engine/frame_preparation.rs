@@ -19,7 +19,7 @@ pub(crate) fn prepare_frame_data(
         globals,
         selected,
     } = render_data;
-    let frame = FrameBuilder::prepare(render_objects, asset_store, gpu_cache);
+    let frame = FrameBuilder::prepare(render_objects, asset_store, globals, gpu_cache);
     let config = gpu_surface.get_config();
     let camera_uniform = CameraUniform::from_camera_size(camera, (config.width, config.height));
     let global_uniform =
@@ -51,13 +51,12 @@ pub(crate) fn prepare_frame_data(
         frame.lines.as_slice(),
     );
 
-    let settings = render_objects.settings.expect("application render extraction must provide frame settings");
     let tasks = FrameTasks {
-        axis_enable: settings.axis_enable,
-        build_mips_cp: settings.mips_cp,
-        selected_object: selected.map(|id| id.as_raw_u64()),
-        skybox_enable: settings.skybox_enable,
-        skybox_blur: settings.skybox_enable_blur,
+        axis_enable: globals.axis_enable,
+        build_mips_cp: globals.mips_cp,
+        entity_selected: selected,
+        skybox_enable: globals.skybox_enable,
+        skybox_blur: globals.skybox_enable_blur,
     };
 
     FrameData {
