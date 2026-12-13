@@ -1,12 +1,10 @@
 mod app;
 mod scene;
 
-pub mod editor {
-    pub use orbis_engine::editor::*;
-}
+pub mod editor;
 
 pub use app::App;
-pub use orbis_engine::editor::{EditorConnection, EditorServiceChannels};
+pub use editor::{EditorConnection, EditorServiceChannels};
 
 pub(crate) mod prelude {
     pub use log::{debug, error, info, trace, warn};
