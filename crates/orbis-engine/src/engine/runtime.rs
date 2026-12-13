@@ -15,7 +15,7 @@ use crate::gpu::{
     GpuCache, GpuContext, GpuManager, GpuMaterialCache, GpuMeshCache, GpuSurface, GpuTextureCache,
     IblManager, ShadowManager,
 };
-use crate::input::Input;
+use crate::input::{Input, InputFrame};
 use crate::prelude::info;
 use crate::renderer::ImguiRender;
 use crate::renderer::scene_renderer::SceneRenderContext;
@@ -118,31 +118,22 @@ impl Runtime {
         (runtime, channels)
     }
 
-    pub fn handle_input<A: Application>(&mut self, app: &mut A, bus: &mut EventBus) {
-        use crate::input::MouseButton;
+    pub fn handle_input<A: Application>(&mut self, app: &mut A) {
         let entity_id_texture = self
             .gpu_manager
             .get_framebuffer_texture(crate::gpu::FramebufferKind::EntityId);
+        let mut input_frame: InputFrame = self.input.frame();
         self.picking.handle_input(
             &mut self.readback,
             &self.input,
             &self.gpu_context.as_ref(),
             entity_id_texture,
             |result| match result {
-                QueryResult::Pick(entity) => app.on_hovered(entity),
-                QueryResult::Selection(entities) => app.on_selection(entities),
+                QueryResult::Pick(entity) => input_frame.hovered = Some(entity),
+                QueryResult::Selection(entities) => input_frame.selection = Some(entities),
             },
         );
-        let input = &self.input;
-        if input.is_mouse_dragging(MouseButton::Left) && input.any_key_down() {
-            app.on_camera_orbit(input.mouse_delta.x as f64, input.mouse_delta.y as f64);
-        }
-        if input.is_mouse_dragging(MouseButton::Middle) {
-            app.on_camera_pan(input.mouse_delta.x as f64, input.mouse_delta.y as f64);
-        }
-        if let Some(delta) = input.mouse_wheel_movement {
-            app.on_camera_zoom(delta.y);
-        }
+        app.on_input(input_frame);
         self.input.clear();
     }
 

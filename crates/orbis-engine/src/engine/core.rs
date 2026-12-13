@@ -79,7 +79,7 @@ impl<A: RuntimeApp> Engine<A> {
         bus: &mut EventBus,
         runtime: &mut Runtime,
     ) -> Option<String> {
-        runtime.handle_input(app, bus);
+        runtime.handle_input(app);
         runtime.handle_runtime_events(app, bus)
     }
 

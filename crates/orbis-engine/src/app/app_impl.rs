@@ -13,6 +13,7 @@ use crate::ecs::entity_id::EntityRawU64;
 use crate::engine::core::EventBus;
 
 use crate::prelude::*;
+use crate::input::{InputFrame, MouseButton};
 use crate::engine::frame_preparation::RenderFrameInput;
 use crate::renderer::render_objects::RenderObjectId;
 use crate::renderer::uniform::CameraFrame;
@@ -91,26 +92,35 @@ impl Application for App {
         }
     }
 
-    fn on_camera_orbit(&mut self, dx: f64, dy: f64) {
-        self.send_domain_event(DomainEvent::Camera(CameraEvent::CameraOrbit(dx, dy)));
-    }
+    fn on_input(&mut self, input: InputFrame) {
+        let dragging = input.cursor_moved;
+        let left_down = input.mouse_buttons_down.contains(&MouseButton::Left);
+        let middle_down = input.mouse_buttons_down.contains(&MouseButton::Middle);
 
-    fn on_camera_pan(&mut self, dx: f64, dy: f64) {
-        self.send_domain_event(DomainEvent::Camera(CameraEvent::CameraPan(dx, dy)));
-    }
-
-    fn on_camera_zoom(&mut self, delta: f32) {
-        self.send_domain_event(DomainEvent::Camera(CameraEvent::CameraZoom(delta)));
-    }
-
-    fn on_hovered(&mut self, entity: Option<u64>) {
-        self.send_domain_event(DomainEvent::Selection(Hovered(
-            entity.map(EntityRawU64::from_raw_u64),
-        )));
-    }
-
-    fn on_selection(&mut self, entities: Vec<u64>) {
-        self.send_domain_event(DomainEvent::Selection(Select(entities)));
+        // Preserve the existing interaction: orbit only when no modifier key is held.
+        if dragging && left_down && input.keys_down.is_empty() {
+            self.send_domain_event(DomainEvent::Camera(CameraEvent::CameraOrbit(
+                input.mouse_delta[0],
+                input.mouse_delta[1],
+            )));
+        }
+        if dragging && middle_down {
+            self.send_domain_event(DomainEvent::Camera(CameraEvent::CameraPan(
+                input.mouse_delta[0],
+                input.mouse_delta[1],
+            )));
+        }
+        if let Some(delta) = input.mouse_wheel_delta {
+            self.send_domain_event(DomainEvent::Camera(CameraEvent::CameraZoom(delta)));
+        }
+        if let Some(entity) = input.hovered {
+            self.send_domain_event(DomainEvent::Selection(Hovered(
+                entity.map(EntityRawU64::from_raw_u64),
+            )));
+        }
+        if let Some(entities) = input.selection {
+            self.send_domain_event(DomainEvent::Selection(Select(entities)));
+        }
     }
 
     fn on_ibl_selected(&mut self, id: crate::assets::IblId) {
