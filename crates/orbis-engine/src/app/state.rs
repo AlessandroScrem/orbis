@@ -25,6 +25,7 @@ pub struct App {
     pub(crate) transform_edit: Option<(Entity, crate::editor::TransformData)>,
     pub(crate) domain_events: VecDeque<DomainEvent>,
     pub(crate) editor_service: Option<EditorService>,
+    pub(crate) editor_connection: Option<crate::editor::EditorConnection>,
 }
 
 impl App {

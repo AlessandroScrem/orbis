@@ -1,7 +1,7 @@
 use super::App;
 use crate::engine::{Application, HasAssetStore};
 use super::editor_service::EditorService;
-use crate::editor::{EditorEvent, EditorResourceStatsData, EditorServiceChannels, EditorStatisticsData};
+use crate::editor::{EditorEvent, EditorResourceStatsData, EditorStatisticsData};
 use crate::app::Settings;
 
 use crate::app::domain::events::SelectionEvent::{Hovered, Select, SelectIbl};
@@ -29,8 +29,14 @@ impl HasAssetStore for App {
     }
 }
 impl Application for App {
-    fn init(&mut self, _bus: &mut EventBus, editor_channels: EditorServiceChannels) {
-        self.editor_service = Some(EditorService::new(editor_channels));
+    fn take_editor_connection(&mut self) -> crate::editor::EditorConnection {
+        self.editor_connection.take().expect("editor connection requested before app initialization")
+    }
+
+    fn init(&mut self, _bus: &mut EventBus) {
+        let (connection, channels) = crate::editor::EditorConnection::new();
+        self.editor_connection = Some(connection);
+        self.editor_service = Some(EditorService::new(channels));
         let timer = std::time::Instant::now();
         self.settings = Settings::load();
         crate::ecs::components::light::new(&mut self.current_scene.world);
