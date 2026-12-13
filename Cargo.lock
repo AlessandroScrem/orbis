@@ -2764,7 +2764,38 @@ dependencies = [
  "colored",
  "env_logger",
  "log",
+ "orbis-app",
+ "orbis-editor-ui",
  "orbis-engine",
+ "orbis-platform",
+]
+
+[[package]]
+name = "orbis-app"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "cgmath",
+ "criterion",
+ "image",
+ "legion",
+ "log",
+ "orbis-engine",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "orbis-editor-ui"
+version = "0.1.0"
+dependencies = [
+ "imgui",
+ "imgui-winit-support",
+ "orbis-app",
+ "orbis-engine",
+ "orbis-platform",
+ "rfd",
+ "winit",
 ]
 
 [[package]]
@@ -2780,22 +2811,18 @@ dependencies = [
  "image",
  "imgui",
  "imgui-wgpu",
- "imgui-winit-support",
- "legion",
  "log",
  "mikktspace",
  "pollster",
+ "raw-window-handle",
  "rayon",
- "rfd",
  "serde",
  "serde_json",
- "smol",
  "stb_image",
  "strum",
  "strum_macros",
  "thiserror 2.0.18",
  "wgpu",
- "winit",
 ]
 
 [[package]]
@@ -2815,6 +2842,16 @@ checksum = "9aa2b01e1d916879f73a53d01d1d6cee68adbb31d6d9177a8cfce093cced1d50"
 dependencies = [
  "futures-core",
  "pin-project-lite",
+]
+
+[[package]]
+name = "orbis-platform"
+version = "0.1.0"
+dependencies = [
+ "image",
+ "imgui",
+ "orbis-engine",
+ "winit",
 ]
 
 [[package]]

@@ -8,7 +8,7 @@ pub struct MaterialAsset {
 }
 
 impl MaterialAsset {
-    pub(crate) fn dependencies(&self) -> Vec<AssetId> {
+    pub fn dependencies(&self) -> Vec<AssetId> {
         self.desc
             .get_textures()
             .into_iter()

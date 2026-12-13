@@ -1,0 +1,283 @@
+use std::sync::Arc;
+
+use orbis_engine::{Application, Engine};
+use orbis_engine::engine::PlatformEvent;
+use orbis_engine::input::{InputEvent, KeyButton, MouseButton};
+use orbis_engine::math::Vec2;
+use winit::{
+    application::ApplicationHandler,
+    dpi::{PhysicalPosition, PhysicalSize},
+    event::{
+        DeviceEvent, ElementState, Event, MouseButton as WinitMouseButton, MouseScrollDelta,
+        WindowEvent,
+    },
+    event_loop::{ActiveEventLoop, ControlFlow, EventLoop},
+    keyboard::{Key as WinitKey, NamedKey},
+    window::{Window, WindowAttributes, WindowId},
+};
+
+
+/// Winit-specific half of an application UI frontend.
+pub trait PlatformUi: orbis_engine::UiFrontend {
+    fn handle_event(&mut self, window: &Window, event: &Event<()>);
+    fn want_capture_mouse(&self) -> bool;
+}
+
+/// Creates the application UI after the engine has initialized its ImGui context.
+pub trait UiFrontendFactory {
+    fn create(
+        &mut self,
+        window: Arc<Window>,
+        context: imgui::Context,
+        adapter_string: String,
+    ) -> Box<dyn PlatformUi>;
+}
+
+struct PlatformApplication<A: Application> {
+    engine: Engine<A>,
+    ui_factory: Box<dyn UiFrontendFactory>,
+    ui_frontend: Option<Box<dyn PlatformUi>>,
+    size: PhysicalSize<u32>,
+    window: Option<Arc<Window>>,
+}
+
+impl<A: Application> PlatformApplication<A> {
+    fn new(
+        engine: Engine<A>,
+        ui_factory: Box<dyn UiFrontendFactory>,
+        width: u32,
+        height: u32,
+    ) -> Self {
+        Self {
+            engine,
+            ui_factory,
+            ui_frontend: None,
+            size: PhysicalSize::new(width, height),
+            window: None,
+        }
+    }
+
+    fn run(mut self) -> Result<(), Box<dyn std::error::Error>> {
+        let event_loop = EventLoop::new()?;
+        event_loop.set_control_flow(ControlFlow::Poll);
+        event_loop.run_app(&mut self)?;
+        Ok(())
+    }
+}
+
+trait CenterWindow {
+    fn try_fit_center_to_monitor(self) -> Self;
+}
+
+impl CenterWindow for Arc<Window> {
+    fn try_fit_center_to_monitor(self) -> Self {
+        if let Some(monitor) = self.current_monitor() {
+            let screen_size = monitor.size();
+            let window_size = self.inner_size();
+            let safe_width = screen_size.width.min(window_size.width);
+            let safe_height = screen_size.height.min(window_size.height);
+            let x = (screen_size.width.saturating_sub(safe_width)) as f32 / 2.0;
+            let y = (screen_size.height.saturating_sub(safe_height)) as f32 / 2.0;
+            self.set_outer_position(PhysicalPosition::new(x, y));
+        }
+        self
+    }
+}
+
+fn load_icon(bytes: &[u8]) -> Option<winit::window::Icon> {
+    let image = image::load_from_memory(bytes).ok()?.into_rgba8();
+    let (width, height) = image.dimensions();
+    winit::window::Icon::from_rgba(image.into_raw(), width, height).ok()
+}
+
+fn create_window(event_loop: &ActiveEventLoop, size: PhysicalSize<u32>) -> Arc<Window> {
+    let icon = load_icon(include_bytes!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../orbis-engine/assets/core/icon.ico"
+    )));
+
+    let attrs = WindowAttributes::default()
+        .with_inner_size(size)
+        .with_window_icon(icon)
+        .with_title("Orbis");
+
+    Arc::new(
+        event_loop
+            .create_window(attrs)
+            .expect("Failed to create window"),
+    )
+    .try_fit_center_to_monitor()
+}
+
+fn translate_input_event(event: &Event<()>) -> Option<InputEvent> {
+    match event {
+        Event::WindowEvent { event: WindowEvent::KeyboardInput { event, .. }, .. } => {
+            let key = match &event.logical_key {
+                WinitKey::Named(NamedKey::Alt) => KeyButton::Alt,
+                WinitKey::Named(NamedKey::Control) => KeyButton::Control,
+                _ => return None,
+            };
+            Some(InputEvent::Key {
+                key,
+                pressed: event.state == ElementState::Pressed,
+            })
+        }
+        Event::WindowEvent { event: WindowEvent::MouseInput { state, button, .. }, .. } => {
+            let button = match button {
+                WinitMouseButton::Left | WinitMouseButton::Other(0) => MouseButton::Left,
+                WinitMouseButton::Right | WinitMouseButton::Other(1) => MouseButton::Right,
+                WinitMouseButton::Middle | WinitMouseButton::Other(2) => MouseButton::Middle,
+                WinitMouseButton::Other(3) => MouseButton::Extra1,
+                WinitMouseButton::Other(4) => MouseButton::Extra2,
+                WinitMouseButton::Other(8) => MouseButton::X1,
+                WinitMouseButton::Other(9) => MouseButton::X2,
+                _ => return None,
+            };
+            Some(InputEvent::MouseButton {
+                button,
+                pressed: *state == ElementState::Pressed,
+            })
+        }
+        Event::WindowEvent { event: WindowEvent::MouseWheel { delta, .. }, .. } => {
+            let delta = match delta {
+                MouseScrollDelta::LineDelta(x, y) => Vec2::new(*x, *y),
+                MouseScrollDelta::PixelDelta(position) => {
+                    Vec2::new(position.x as f32, position.y as f32)
+                }
+            };
+            Some(InputEvent::MouseWheel(delta))
+        }
+        Event::WindowEvent { event: WindowEvent::CursorMoved { position, .. }, .. } => {
+            Some(InputEvent::CursorMoved(Vec2::new(
+                position.x as f32,
+                position.y as f32,
+            )))
+        }
+        Event::DeviceEvent { event: DeviceEvent::MouseMotion { delta }, .. } => {
+            Some(InputEvent::MouseMotion(Vec2::new(delta.0 as f32, delta.1 as f32)))
+        }
+        _ => None,
+    }
+}
+
+fn is_minimized(window: &Window) -> bool {
+    window.is_minimized().unwrap_or(false)
+}
+
+fn set_window_title(window: &Window, title: &str) {
+    window.set_title(title);
+}
+
+impl<A: Application> ApplicationHandler for PlatformApplication<A> {
+    fn resumed(&mut self, event_loop: &ActiveEventLoop) {
+        if self.window.is_some() {
+            return;
+        }
+
+        let window = create_window(event_loop, self.size);
+        let size = window.inner_size();
+        let Some((context, adapter_string)) = self.engine.resume(
+            window.clone(),
+            (size.width, size.height),
+            window.scale_factor(),
+        ) else {
+            return;
+        };
+        self.ui_frontend = Some(self.ui_factory.create(window.clone(), context, adapter_string));
+        self.window = Some(window.clone());
+        window.request_redraw();
+    }
+
+    fn device_event(
+        &mut self,
+        _event_loop: &ActiveEventLoop,
+        device_id: winit::event::DeviceId,
+        event: DeviceEvent,
+    ) {
+        let Some(window) = self.window.as_ref() else {
+            return;
+        };
+        let event: Event<()> = Event::DeviceEvent { device_id, event };
+        let capture_mouse = self.ui_frontend.as_mut().is_some_and(|ui| {
+            ui.handle_event(window.as_ref(), &event);
+            ui.want_capture_mouse()
+        });
+        if let Some(input_event) = translate_input_event(&event) {
+            self.engine.handle_input_event(input_event, capture_mouse);
+        }
+    }
+
+    fn about_to_wait(&mut self, event_loop: &ActiveEventLoop) {
+        if self.engine.should_exit() {
+            event_loop.exit();
+            return;
+        }
+
+        let Some(window) = self.window.as_ref() else {
+            return;
+        };
+
+        if is_minimized(window.as_ref()) {
+            return;
+        }
+
+        window.request_redraw();
+    }
+
+    fn window_event(
+        &mut self,
+        _event_loop: &ActiveEventLoop,
+        window_id: WindowId,
+        event: WindowEvent,
+    ) {
+        let Some(window) = self.window.as_ref() else {
+            return;
+        };
+
+        let evt: Event<()> = Event::WindowEvent {
+            window_id,
+            event: event.clone(),
+        };
+        let capture_mouse = self.ui_frontend.as_mut().is_some_and(|ui| {
+            ui.handle_event(window.as_ref(), &evt);
+            ui.want_capture_mouse()
+        });
+        if let Some(input_event) = translate_input_event(&evt) {
+            self.engine.handle_input_event(input_event, capture_mouse);
+        }
+
+        match event {
+            WindowEvent::CloseRequested => {
+                self.engine.handle_platform_message(PlatformEvent::CloseRequested);
+            }
+            WindowEvent::Resized(size) => {
+                self.engine.handle_platform_message(PlatformEvent::Resized {
+                    width: size.width,
+                    height: size.height,
+                });
+            }
+            WindowEvent::RedrawRequested => {
+                if !is_minimized(window.as_ref())
+                    && let Some(ui) = self.ui_frontend.as_mut()
+                    && let Some(title) = self.engine.tick(false, ui.as_mut())
+                {
+                    set_window_title(window.as_ref(), &title);
+                }
+            }
+            WindowEvent::DroppedFile(path) => {
+                self.engine.handle_platform_message(PlatformEvent::DroppedFile(path));
+            }
+            _ => {}
+        }
+    }
+}
+
+/// Creates the native event loop and runs the supplied engine.
+pub fn run<A: Application>(
+    engine: Engine<A>,
+    ui_factory: Box<dyn UiFrontendFactory>,
+    width: u32,
+    height: u32,
+) -> Result<(), Box<dyn std::error::Error>> {
+    PlatformApplication::new(engine, ui_factory, width, height).run()
+}

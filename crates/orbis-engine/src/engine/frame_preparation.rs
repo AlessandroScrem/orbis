@@ -1,29 +1,29 @@
-use crate::app::application::AppRenderData;
-use crate::ecs::entity_id::EntityRawU64;
+use crate::assets::AssetStore;
 use crate::gpu::{BufferKind, GpuCache, GpuContext, GpuManager, GpuSurface};
-use crate::renderer::FrameData;
+use crate::renderer::{FrameData, RenderFrameInput};
 use crate::renderer::framebuilder::{FrameBuilder, FrameTasks};
 use crate::renderer::uniform::{CameraUniform, GlobalUniform};
 
 pub(crate) fn prepare_frame_data(
-    render_data: AppRenderData,
+    render_data: RenderFrameInput<'_>,
+    asset_store: &AssetStore,
     gpu_context: &GpuContext,
     gpu_surface: &GpuSurface,
     gpu_cache: &GpuCache,
     gpu_manager: &GpuManager,
 ) -> FrameData {
-    let AppRenderData {
+    let RenderFrameInput {
         render_objects,
-        asset_store,
         camera,
-        globals,
         selected,
     } = render_data;
-    let frame = FrameBuilder::prepare(render_objects, asset_store, globals, gpu_cache);
+    let frame = FrameBuilder::prepare(render_objects, asset_store, gpu_cache);
     let config = gpu_surface.get_config();
-    let camera_uniform = CameraUniform::from_camera_size(camera, (config.width, config.height));
-    let global_uniform =
-        GlobalUniform::from_global_id(globals, selected.map(|id| id.as_raw_u64()).unwrap_or(0));
+    let camera_uniform = CameraUniform::from_frame(&camera, (config.width, config.height));
+    let global_uniform = GlobalUniform::from_render_settings(
+        &render_objects.settings,
+        selected.map(|id| id.0).unwrap_or(0),
+    );
 
     gpu_manager.update_buffer(
         &gpu_context.queue,
@@ -51,12 +51,13 @@ pub(crate) fn prepare_frame_data(
         frame.lines.as_slice(),
     );
 
+    let settings = &render_objects.settings;
     let tasks = FrameTasks {
-        axis_enable: globals.axis_enable,
-        build_mips_cp: globals.mips_cp,
-        entity_selected: selected,
-        skybox_enable: globals.skybox_enable,
-        skybox_blur: globals.skybox_enable_blur,
+        axis_enable: settings.axis_enable,
+        build_mips_cp: settings.mips_cp,
+        selected_object: selected,
+        skybox_enable: settings.skybox_enable,
+        skybox_blur: settings.skybox_enable_blur,
     };
 
     FrameData {

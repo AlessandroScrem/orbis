@@ -68,6 +68,7 @@ cgmath = "0.18.0"
 
 - [Asset loading](docs/asset-loading.md) — format-independent CPU preparation, dependency registration, and runtime GPU synchronization.
 - [Resource IDs](docs/resource-id.md) — identity model, asset handles, GPU caches, runtime resources, and usage rules.
+- [Workspace architecture](docs/workspace-architecture.md) — proposed separation of Engine, App, Platform and Launcher, including UI ownership and the phased migration plan.
 
 ## Compiling and running
 

@@ -2,7 +2,7 @@ use super::*;
 
 use std::sync::Arc;
 use wgpu::*;
-use winit::window::Window;
+use raw_window_handle::{HasDisplayHandle, HasWindowHandle};
 
 pub struct GpuSurface {
     surface: Surface<'static>,
@@ -10,20 +10,27 @@ pub struct GpuSurface {
 }
 
 impl GpuSurface {
-    pub fn new(adapter: &Adapter, instance: &Instance, window: Arc<Window>) -> Self {
+    pub fn new<W>(
+        adapter: &Adapter,
+        instance: &Instance,
+        window: Arc<W>,
+        size: (u32, u32),
+    ) -> Self
+    where
+        W: HasWindowHandle + HasDisplayHandle + Send + Sync + 'static,
+    {
         info!("Initializing Surface...");
         let surface = instance
-            .create_surface(window.clone())
+            .create_surface(window)
             .expect("unable to create Surface");
         let surface_caps = surface.get_capabilities(adapter);
         let surface_format = surface_caps.formats[0];
-        let size = window.inner_size();
 
         let surface_config = SurfaceConfiguration {
             usage: TextureUsages::RENDER_ATTACHMENT,
             format: surface_format,
-            width: size.width,
-            height: size.height,
+            width: size.0,
+            height: size.1,
             present_mode: PresentMode::AutoNoVsync,
             alpha_mode: CompositeAlphaMode::Auto,
             view_formats: vec![],

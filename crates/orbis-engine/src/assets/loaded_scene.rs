@@ -1,38 +1,75 @@
-use crate::{BoundingBox, assets::vertexdata::MeshVertexData, ecs::components::TransformComponent};
+use crate::{BoundingBox, assets::vertexdata::MeshVertexData};
 
 /// Raw CPU data produced by an importer. References are vector indices local to this scene.
 #[derive(Default)]
-pub(crate) struct LoadedScene {
-    pub(crate) meshes: Vec<LoadedMesh>,
-    pub(crate) materials: Vec<LoadedMaterial>,
-    pub(crate) textures: Vec<Option<LoadedTexture>>,
-    pub(crate) nodes: Vec<LoadedNode>,
-    pub(crate) name: String,
+pub struct LoadedScene {
+    pub meshes: Vec<LoadedMesh>,
+    pub materials: Vec<LoadedMaterial>,
+    pub textures: Vec<Option<LoadedTexture>>,
+    pub nodes: Vec<LoadedNode>,
+    pub name: String,
 }
 
-pub(crate) struct LoadedMesh {
-    pub(crate) vertices: Vec<MeshVertexData>,
-    pub(crate) indices: Vec<u32>,
-    pub(crate) submeshes: Vec<LoadedSubMesh>,
-    pub(crate) bounds: BoundingBox,
-    pub(crate) name: String,
+pub struct LoadedMesh {
+    pub vertices: Vec<MeshVertexData>,
+    pub indices: Vec<u32>,
+    pub submeshes: Vec<LoadedSubMesh>,
+    pub bounds: BoundingBox,
+    pub name: String,
 }
 
-pub(crate) struct LoadedSubMesh {
-    pub(crate) index_range: std::ops::Range<u32>,
-    pub(crate) material: usize,
+pub struct LoadedSubMesh {
+    pub index_range: std::ops::Range<u32>,
+    pub material: usize,
+}
+
+
+/// Engine-neutral transform data produced by an asset importer.
+#[derive(Debug, Clone)]
+pub struct LoadedTransform {
+    pub position: [f32; 3],
+    pub rotation: [f32; 3],
+    pub scale: [f32; 3],
+}
+
+impl Default for LoadedTransform {
+    fn default() -> Self {
+        Self {
+            position: [0.0; 3],
+            rotation: [0.0; 3],
+            scale: [1.0; 3],
+        }
+    }
+}
+
+impl LoadedTransform {
+    pub fn from_gltf(node: &gltf::Node<'_>) -> Self {
+        let (position, rotation, scale) = node.transform().decomposed();
+        let quaternion = cgmath::Quaternion::new(
+            rotation[3],
+            rotation[0],
+            rotation[1],
+            rotation[2],
+        );
+        let euler = cgmath::Euler::from(quaternion);
+        Self {
+            position,
+            rotation: [euler.x.0, euler.y.0, euler.z.0],
+            scale,
+        }
+    }
 }
 
 /// Format-independent node in the imported scene hierarchy.
 #[derive(Debug, Clone)]
-pub(crate) struct LoadedNode {
-    pub(crate) name: String,
-    pub(crate) local_transform: TransformComponent,
-    pub(crate) mesh: Option<usize>,
-    pub(crate) children: Vec<usize>,
+pub struct LoadedNode {
+    pub name: String,
+    pub local_transform: LoadedTransform,
+    pub mesh: Option<usize>,
+    pub children: Vec<usize>,
 }
 
-pub(crate) struct LoadedTexture {
+pub struct LoadedTexture {
     pub pixels: Vec<u8>,
     pub size: (u32, u32),
 }

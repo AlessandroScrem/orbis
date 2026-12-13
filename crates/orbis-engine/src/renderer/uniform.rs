@@ -1,6 +1,13 @@
-use crate::camera::Camera;
-use crate::globals::Globals;
 use crate::math::*;
+use crate::renderer::render_objects::RenderSettings;
+
+/// Camera values captured for a single frame. Contains no application camera type.
+#[derive(Debug, Copy, Clone)]
+pub struct CameraFrame {
+    pub view_position: [f32; 4],
+    pub view: [[f32; 4]; 4],
+    pub projection: [[f32; 4]; 4],
+}
 
 ///shader: [pbr, blinnphong, equirectangular_to_cubemap, irradiance_convolution, light, lines, prefilter_map, skybox]
 #[repr(C, align(16))]
@@ -26,29 +33,28 @@ impl Default for CameraUniform {
 }
 
 impl CameraUniform {
-    pub fn from_camera_size(camera: &Camera, size: (u32, u32)) -> Self {
-        let screen_size = [size.0 as f32, size.1 as f32];
+    pub fn from_frame(camera: &CameraFrame, size: (u32, u32)) -> Self {
         Self {
-            view_position: camera.get_position().to_homogeneous().into(),
-            view: camera.get_view_mat().into(),
-            proj: camera.get_projection_mat().into(),
-            screen_size,
+            view_position: camera.view_position,
+            view: camera.view,
+            proj: camera.projection,
+            screen_size: [size.0 as f32, size.1 as f32],
             ..Default::default()
         }
     }
 }
 
 impl GlobalUniform {
-    pub fn from_global_id(globals: &Globals, entity_id: u64) -> Self {
+    pub fn from_render_settings(settings: &RenderSettings, entity_id: u64) -> Self {
         Self {
-            ibl_enable: globals.ibl_enable as u32,
-            skybox_enable: globals.skybox_enable as u32,
-            exposure: globals.exposure,
-            ibl_intensity: globals.ibl_intensity,
-            tonemap_filter: globals.tonemap_filter,
+            ibl_enable: settings.ibl_enable as u32,
+            skybox_enable: settings.skybox_enable as u32,
+            exposure: settings.exposure,
+            ibl_intensity: settings.ibl_intensity,
+            tonemap_filter: settings.tonemap_filter,
             entity_id,
-            debug: globals.debug_code,
-            env_rotation: globals.env_rotation.to_radians(),
+            debug: settings.debug_code,
+            env_rotation: settings.env_rotation.to_radians(),
             ..Default::default()
         }
     }

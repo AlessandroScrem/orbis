@@ -7,10 +7,10 @@ mod material_store;
 mod mesh_store;
 mod texture_store;
 
-pub(crate) use self::ibl_store::IblStore;
-pub(crate) use self::material_store::MaterialStore;
-pub(crate) use self::mesh_store::MeshStore;
-pub(crate) use self::texture_store::TextureStore;
+pub use self::ibl_store::IblStore;
+pub use self::material_store::MaterialStore;
+pub use self::mesh_store::MeshStore;
+pub use self::texture_store::TextureStore;
 
 use std::collections::{HashMap, HashSet, VecDeque};
 
@@ -19,7 +19,10 @@ use crate::assets::{
     mesh_asset::MeshAsset, texture_asset::TextureAsset,
 };
 
-pub(crate) use self::asset_id::{AssetId, AssetIdAllocator, IblId, MaterialId, MeshId, TextureId};
+pub use self::asset_id::{MaterialId, TextureId};
+pub use self::asset_id::{AssetId, MeshId};
+pub(crate) use self::asset_id::AssetIdAllocator;
+pub use self::asset_id::IblId;
 use self::dependency_graph::DependencyGraph;
 pub(crate) use self::resource_stats::ResourceStats;
 
@@ -44,12 +47,17 @@ pub(crate) struct AssetStats {
     pub ibls: ResourceStats,
 }
 
+/// Coordinates CPU asset identity, storage, dependency references and lifetime.
+///
+/// The public typed stores provide read access. Asset creation, descriptor updates,
+/// reference management and removal are coordinated through this type; low-level
+/// store insertion/removal is kept internal to the engine crate.
 #[derive(Default)]
-pub(crate) struct AssetStore {
-    pub(crate) meshes: MeshStore,
-    pub(crate) textures: TextureStore,
-    pub(crate) materials: MaterialStore,
-    pub(crate) ibls: IblStore,
+pub struct AssetStore {
+    pub meshes: MeshStore,
+    pub textures: TextureStore,
+    pub materials: MaterialStore,
+    pub ibls: IblStore,
     pub(crate) stats: AssetStats,
     ref_counts: HashMap<AssetId, u32>,
     graph: DependencyGraph,
@@ -68,7 +76,7 @@ impl AssetStore {
 
     /// Creates a texture and returns one owned reference.
     /// Reusing an existing texture acquires another reference for the caller.
-    pub(crate) fn create_texture(&mut self, asset: TextureAsset) -> TextureId {
+    pub fn create_texture(&mut self, asset: TextureAsset) -> TextureId {
         let (id, created) = self.textures.insert(asset);
         self.track_texture_asset(id, created);
         id
@@ -111,7 +119,7 @@ impl AssetStore {
 
     /// Creates an IBL and returns one owned reference.
     /// Reusing an existing IBL acquires another reference for the caller.
-    pub(crate) fn create_ibl(&mut self, asset: IblAsset) -> IblId {
+    pub fn create_ibl(&mut self, asset: IblAsset) -> IblId {
         let (id, created) = self.ibls.insert(asset);
         self.track_ibl_asset(id, created);
         id
@@ -186,7 +194,7 @@ impl AssetStore {
 
     /// Acquires one additional owned reference to an existing asset.
     /// The caller must later balance this with one `release`.
-    pub(crate) fn retain(&mut self, id: AssetId) {
+    pub fn retain(&mut self, id: AssetId) {
         if self.contains(id) {
             let count = self.ref_counts.entry(id).or_insert(0);
             *count = count
@@ -195,18 +203,10 @@ impl AssetStore {
         }
     }
 
-    /// Releases one owned reference for each ID in the batch.
-    /// Assets with no remaining references are removed with their dependencies.
-    pub(crate) fn release_many(&mut self, ids: impl IntoIterator<Item = AssetId>) {
-        for id in ids {
-            self.release(id);
-        }
-    }
-
     /// Relinquishes one owned reference. When the count reaches zero, the asset
     /// is removed and its dependency references are released recursively.
     /// This ID-based API cannot identify which owner is releasing a reference.
-    pub(crate) fn release(&mut self, id: AssetId) {
+    pub fn release(&mut self, id: AssetId) {
         let should_destroy = match self.ref_counts.get_mut(&id) {
             Some(count) if *count > 0 => {
                 *count -= 1;
@@ -222,7 +222,7 @@ impl AssetStore {
 
     /// Replaces a material's descriptor, then reconciles its size and texture
     /// dependency references with those required by the new descriptor.
-    pub(crate) fn update_material(&mut self, id: MaterialId, desc: MaterialDesc) {
+    pub fn update_material(&mut self, id: MaterialId, desc: MaterialDesc) {
         let Some((previous_size, previous_dependencies)) = self.materials.get(id).map(|asset| {
             (
                 asset.estimated_size(),
@@ -443,10 +443,10 @@ mod tests {
     #[test]
     fn register_maps_scene_indices_and_uses_image_pixels() {
         use crate::assets::loaded_scene::{
-            LoadedMaterial, LoadedMesh, LoadedNode, LoadedScene, LoadedSubMesh, LoadedTexture,
+            LoadedMaterial, LoadedMesh, LoadedNode, LoadedScene, LoadedSubMesh, LoadedTexture, LoadedTransform,
             TextureInfo,
         };
-        use crate::ecs::components::TransformComponent;
+        
 
         let mut store = AssetStore::default();
         let scene = LoadedScene {
@@ -479,7 +479,7 @@ mod tests {
             }],
             nodes: vec![LoadedNode {
                 name: "root".into(),
-                local_transform: TransformComponent::default(),
+                local_transform: LoadedTransform::default(),
                 mesh: Some(0),
                 children: Vec::new(),
             }],

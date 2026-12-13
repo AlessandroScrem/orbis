@@ -1,13 +1,6 @@
-use crate::app::domain::events::DomainEvent::Selection;
-use crate::app::domain::events::SelectionEvent::Hovered;
-use crate::ecs::entity_id::EntityRawU64;
-use crate::editor::{EditorCommand, SelectionCommand};
-use crate::engine::core::EventBus;
-use crate::engine::editor::EditorService;
 use crate::engine::readback::{QueryResult, ReadbackManager};
 use crate::gpu::context::GpuContextRef;
 use crate::input::Input;
-use legion::Entity;
 
 /// Translates picking results into app/editor events and routes picking requests.
 #[derive(Default)]
@@ -20,20 +13,10 @@ impl PickingService {
         input: &Input,
         gpu: &GpuContextRef,
         entity_id_texture: &wgpu::Texture,
-        bus: &mut EventBus,
-        editor_service: &EditorService,
+        mut on_result: impl FnMut(QueryResult),
     ) {
         if let Some(result) = readback.poll_results() {
-            match result {
-                QueryResult::Pick(id) => {
-                    bus.send_domain(Selection(Hovered(id.map(Entity::from_raw_u64))));
-                }
-                QueryResult::Selection(entities) => {
-                    editor_service.send_command(EditorCommand::Selection(
-                        SelectionCommand::Select { entities },
-                    ));
-                }
-            }
+            on_result(result);
         }
 
         if input.is_cursor_moved() {

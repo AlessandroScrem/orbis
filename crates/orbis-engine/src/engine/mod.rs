@@ -1,14 +1,17 @@
+pub mod application;
 pub(crate) mod core;
-pub(crate) mod editor;
-pub(crate) mod events;
+pub mod events;
 pub(crate) mod frame_preparation;
 pub(crate) mod gpu_sync;
 pub(crate) mod picking;
 pub(crate) mod presentation;
 pub(crate) mod readback;
 pub(crate) mod runtime;
+pub mod statistics;
 pub(crate) mod ui_statistics;
 
+pub use application::{Application, EngineRequestSink};
 pub(crate) use core::Engine;
-pub(crate) use events::RuntimeEvent;
+pub use events::PlatformEvent;
+pub(crate) use events::{EngineRequest, RuntimeRequest};
 pub(crate) use runtime::Runtime;

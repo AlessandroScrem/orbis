@@ -1,22 +1,14 @@
-mod entity_list;
-mod main_wnd;
-mod menu_bar;
-mod properties;
-mod properties_material;
-mod properties_transform;
-mod settings;
 mod texture_key;
-mod tools;
 mod traits;
-mod ui_commands;
-mod ui_layer;
 
 pub(crate) use texture_key::UiTextureKey;
-pub(crate) use traits::UiTextures;
-pub(crate) use ui_layer::{UiContext, UiLayer};
+pub use traits::UiTextures;
 
-use entity_list::EntityListUi;
-use main_wnd::ViewportUi;
-use menu_bar::MenuBarUi;
-use properties::PropertyUi;
-use settings::SettingsUi;
+use crate::engine::statistics::{EngineFrameStatistics, EngineResourceStatistics};
+
+/// Application-owned UI frontend contract consumed by the engine renderer.
+pub trait UiFrontend {
+    fn update_statistics(&mut self, frame: EngineFrameStatistics, resources: EngineResourceStatistics);
+    fn build(&mut self, textures: &UiTextures) -> Option<crate::MaterialId>;
+    fn draw_data(&mut self) -> &imgui::DrawData;
+}

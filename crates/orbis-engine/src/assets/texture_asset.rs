@@ -108,7 +108,7 @@ impl TextureAsset {
         }
     }
 
-    pub(crate) fn estimated_size(&self) -> usize {
+    pub fn estimated_size(&self) -> usize {
         self.cpu_data.as_ref().map_or(0, |pixels| pixels.len())
     }
 }

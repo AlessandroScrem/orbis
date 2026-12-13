@@ -1,46 +1,82 @@
-mod app;
-mod assets;
+pub mod assets;
 mod bounding_box;
-mod camera;
-mod ecs;
-mod editor;
-mod engine;
+pub mod engine;
 mod error;
-mod globals;
 mod gpu;
-mod input;
-mod math;
-mod renderer;
-mod scene;
+pub mod input;
+pub mod math;
+pub mod renderer;
 mod test_utils;
 mod timer;
 mod timestep;
 mod ui;
-mod winit_bridge;
 
-pub use ecs::entity_id::EntityRawU64;
+pub use assets::{AssetStore, MaterialId, TextureId};
+pub use engine::{Application, EngineRequestSink};
+pub use ui::UiFrontend;
+pub use ui::UiTextures;
 
-pub(crate) use bounding_box::BoundingBox;
-pub(crate) use camera::Camera;
-pub(crate) use globals::Globals;
+pub use bounding_box::BoundingBox;
 
 pub(crate) mod prelude {
     pub use log::{debug, error, info, trace, warn};
 }
 
-pub struct Engine {
-    inner: winit_bridge::MyApplication<app::App>,
+pub struct Engine<A: Application> {
+    inner: engine::core::Engine<A>,
 }
 
-impl Engine {
-    pub fn new_with_size(width: u32, height: u32) -> Self {
+impl<A: Application> Engine<A> {
+    pub fn new(app: A) -> Self {
         Self {
-            inner: winit_bridge::MyApplication::<app::App>::new_with_size(width, height),
+            inner: engine::core::Engine::new(app),
         }
     }
-    pub fn run(self) -> Result<(), Box<dyn std::error::Error>> {
-        self.inner.run()
+
+    pub fn resume<W>(
+        &mut self,
+        window: std::sync::Arc<W>,
+        window_size: (u32, u32),
+        hidpi_factor: f64,
+    ) -> Option<(imgui::Context, String)>
+    where
+        W: raw_window_handle::HasWindowHandle
+            + raw_window_handle::HasDisplayHandle
+            + Send
+            + Sync
+            + 'static,
+    {
+        self.inner.resume(window, window_size, hidpi_factor)
     }
+
+    pub fn handle_platform_message(&mut self, event: engine::PlatformEvent) {
+        self.inner.handle_platform_message(event);
+    }
+
+    pub fn handle_input_event(&mut self, event: input::InputEvent, capture_mouse: bool) {
+        self.inner.handle_input_event(event, capture_mouse);
+    }
+
+    pub fn tick<F: UiFrontend + ?Sized>(&mut self, minimized: bool, frontend: &mut F) -> Option<String> {
+        self.inner.tick(minimized, frontend)
+    }
+
+    pub fn should_exit(&self) -> bool {
+        self.inner.runtime.as_ref().is_some_and(|runtime| runtime.wait_for_exit)
+    }
+}
+
+
+/// Resolves a path inside the engine crate's asset directory.
+pub fn asset_path(path: impl AsRef<std::path::Path>) -> std::path::PathBuf {
+    std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("assets")
+        .join(path)
+}
+
+/// Resolves a path relative to the engine crate directory.
+pub fn project_path(path: impl AsRef<std::path::Path>) -> std::path::PathBuf {
+    std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join(path)
 }
 
 #[macro_export]

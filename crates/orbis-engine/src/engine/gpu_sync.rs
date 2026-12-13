@@ -1,12 +1,9 @@
-use crate::app::domain::events::DomainEvent::Selection;
-use crate::app::domain::events::SelectionEvent::SelectIbl;
 use crate::assets::AssetStore;
 use crate::assets::asset_store::{AssetEventKind, AssetId};
 use crate::assets::texture_asset::TextureDesc;
 use crate::assets::texture_upload::{TextureData, load_and_decode};
 use crate::assets::{IblId, TextureId};
-use crate::engine::RuntimeEvent;
-use crate::engine::core::EventBus;
+use crate::engine::RuntimeRequest;
 use crate::gpu::texture::GpuTextureBuilder;
 use crate::gpu::{
     BindgroupLayoutKind, GpuCache, GpuContext, GpuManager, GpuMaterial, GpuMesh, GpuTextureCache,
@@ -126,7 +123,7 @@ struct TextureChanges {
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn sync_gpu_assets(
     asset_store: &mut AssetStore,
-    bus: &mut EventBus,
+    requests: &mut Vec<RuntimeRequest>,
     gpu_context: &GpuContext,
     gpu_cache: &mut GpuCache,
     texture_loader: &mut TextureLoadService,
@@ -166,7 +163,7 @@ pub(crate) fn sync_gpu_assets(
 
     sync_environments(
         asset_store,
-        bus,
+        requests,
         gpu_context,
         &gpu_cache.textures,
         ibl_manager,
@@ -175,6 +172,7 @@ pub(crate) fn sync_gpu_assets(
         changes.ibls_removed,
         &texture_changes,
     );
+
 }
 
 /// Drains the event queue and groups changes by asset type.
@@ -324,7 +322,7 @@ fn sync_meshes(
 /// Reconciles IBL GPU resources against the live CPU assets and HDR textures.
 fn sync_environments(
     asset_store: &AssetStore,
-    bus: &mut EventBus,
+    requests: &mut Vec<RuntimeRequest>,
     gpu_context: &GpuContext,
     texture_cache: &GpuTextureCache,
     ibl_manager: &mut IblManager,
@@ -357,7 +355,7 @@ fn sync_environments(
     }
 
     if ibl_removed {
-        select_fallback_ibl(hdr_vec, bus);
+        select_fallback_ibl(hdr_vec, requests);
         material_preview_renderer.invalidate_environment();
     }
 
@@ -383,17 +381,15 @@ fn sync_environments(
         hdr_vec.push((asset.hrd_id, id));
 
         material_preview_renderer.invalidate_environment();
-        bus.send_domain(Selection(SelectIbl(id)));
-        bus.send_runtime(RuntimeEvent::UpdateIblMaps(id));
+        requests.push(RuntimeRequest::UpdateIblMaps(id));
     }
 }
 
-fn select_fallback_ibl(hdr_vec: &[(TextureId, IblId)], bus: &mut EventBus) {
+fn select_fallback_ibl(hdr_vec: &[(TextureId, IblId)], requests: &mut Vec<RuntimeRequest>) {
     if let Some((_, id)) = hdr_vec.first() {
-        bus.send_domain(Selection(SelectIbl(*id)));
-        bus.send_runtime(RuntimeEvent::UpdateIblMaps(*id));
+        requests.push(RuntimeRequest::UpdateIblMaps(*id));
     } else {
-        bus.send_runtime(RuntimeEvent::ClearIblMaps);
+        requests.push(RuntimeRequest::ClearIblMaps);
     }
 }
 

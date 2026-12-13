@@ -16,7 +16,7 @@ use crate::assets::{
 };
 
 /// The global asset handles and source node data produced by scene registration.
-pub(crate) struct RegisteredScene {
+pub struct RegisteredScene {
     pub meshes: Vec<MeshId>,
     pub nodes: Vec<LoadedNode>,
     pub name: String,
@@ -30,7 +30,7 @@ struct RegisteredTexture {
 }
 
 /// Converts scene-local references into global asset IDs and registers dependencies.
-pub(crate) fn register_scene(
+pub fn register_scene(
     asset_store: &mut AssetStore,
     loaded: LoadedScene,
 ) -> Option<RegisteredScene> {
@@ -51,8 +51,12 @@ pub(crate) fn register_scene(
     let mesh_ids = register_meshes(asset_store, meshes, &material_ids, &name);
 
     // Meshes own materials and materials own textures; release importer's temporary roots.
-    asset_store.release_many(material_ids.into_iter().map(Into::into));
-    asset_store.release_many(texture_roots.into_iter().map(Into::into));
+    for material_id in material_ids {
+        asset_store.release(material_id.into());
+    }
+    for texture_id in texture_roots {
+        asset_store.release(texture_id.into());
+    }
 
     Some(RegisteredScene {
         meshes: mesh_ids,
