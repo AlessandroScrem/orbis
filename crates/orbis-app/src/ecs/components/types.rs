@@ -1,4 +1,4 @@
-use cgmath::SquareMatrix;
+
 use orbis_engine::BoundingBox;
 use orbis_engine::math::Mat4;
 use legion::Entity;
@@ -67,7 +67,12 @@ pub struct GlobalModelComponent {
 impl Default for GlobalModelComponent {
     fn default() -> Self {
         Self {
-            mat: Mat4::identity(),
+            mat: Mat4::new(
+                1.0, 0.0, 0.0, 0.0,
+                0.0, 1.0, 0.0, 0.0,
+                0.0, 0.0, 1.0, 0.0,
+                0.0, 0.0, 0.0, 1.0,
+            ),
         }
     }
 }
