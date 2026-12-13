@@ -4,7 +4,7 @@
 
 This document describes the **target architecture** and tracks the phased separation of the application from the engine. It is both the architectural reference and a record of the implementation progress; it is not an instruction to perform the whole migration in one change.
 
-The application and platform crate extraction is implemented. The remaining work is public API hardening, documentation alignment and final workspace validation.
+The application, editor UI and platform crate extraction is implemented. Engine API hardening is complete; final workspace validation remains.
 
 ## Goals
 
@@ -53,11 +53,6 @@ orbis/
 │   │       ├── scene/
 │   │       ├── systems/
 │   │       ├── editor/
-│   │       └── ui/
-│   │
-│   ├── orbis-editor-ui/
-│   │   ├── Cargo.toml
-│   │   └── src/
 │   │       └── ui/
 │   │
 │   ├── orbis-editor-ui/
