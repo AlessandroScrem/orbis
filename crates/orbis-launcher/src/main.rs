@@ -105,6 +105,6 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let (connection, channels) = EditorConnection::new();
     let app = App::new(channels);
     let ui_factory = Box::new(EditorUiFactory::new(connection));
-    let my_app = Engine::new_with_size(app, ui_factory, width, height);
-    my_app.run()
+    let engine = Engine::new(app, ui_factory);
+    orbis_platform::run(engine, width, height)
 }
