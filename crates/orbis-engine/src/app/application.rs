@@ -2,7 +2,7 @@ use crate::assets::{AssetStore, IblId};
 use crate::engine::core::EventBus;
 use crate::editor::EditorServiceChannels;
 use crate::engine::statistics::{EngineFrameStatistics, EngineResourceStatistics};
-use crate::engine::frame_preparation::RenderFrameInput;
+use crate::renderer::RenderFrameInput;
 use std::path::PathBuf;
 use crate::input::InputFrame;
 
