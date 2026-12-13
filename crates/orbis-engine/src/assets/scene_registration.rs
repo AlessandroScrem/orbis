@@ -51,8 +51,12 @@ pub fn register_scene(
     let mesh_ids = register_meshes(asset_store, meshes, &material_ids, &name);
 
     // Meshes own materials and materials own textures; release importer's temporary roots.
-    asset_store.release_many(material_ids.into_iter().map(Into::into));
-    asset_store.release_many(texture_roots.into_iter().map(Into::into));
+    for material_id in material_ids {
+        asset_store.release(material_id.into());
+    }
+    for texture_id in texture_roots {
+        asset_store.release(texture_id.into());
+    }
 
     Some(RegisteredScene {
         meshes: mesh_ids,
