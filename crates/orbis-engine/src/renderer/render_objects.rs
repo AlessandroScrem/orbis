@@ -101,5 +101,5 @@ pub struct RenderObjects {
     pub meshes: Vec<MeshRenderObject>,
     pub lights: Vec<LightRenderObject>,
     pub bboxes: Vec<BboxRenderObject>,
-    pub settings: Option<RenderSettings>,
+    pub settings: RenderSettings,
 }

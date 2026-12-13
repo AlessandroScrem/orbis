@@ -9,7 +9,7 @@ use crate::renderer::line_builder::{
     AxisAlignedBoundingBox, LineDrawable, ObjectOrientedBoundingBox,
 };
 use crate::renderer::render_objects::{
-    BboxRenderObject, LightRenderObject, MeshRenderObject, RenderObjects, RenderSettings,
+    BboxRenderObject, LightRenderObject, MeshRenderObject, RenderObjectId, RenderObjects,
 };
 use crate::renderer::uniform::{LightUniform, LightsUniform};
 
@@ -38,7 +38,7 @@ pub struct DrawStats {
 #[derive(Default)]
 pub struct FrameTasks {
     pub axis_enable: bool,
-    pub selected_object: Option<u64>,
+    pub selected_object: Option<RenderObjectId>,
     pub skybox_enable: bool,
     pub skybox_blur: bool,
     pub build_mips_cp: bool,
@@ -79,16 +79,14 @@ impl FrameBuilder {
         gpu_cache: &GpuCache,
     ) -> Self {
         let mut frame = FrameBuilder::default();
-        let settings = objects.settings.unwrap_or(RenderSettings {
-            mips_cp: false, light_enable: true, ibl_enable: true,
-            skybox_enable: true, skybox_enable_blur: true, env_rotation: 0.0,
-            exposure: 1.0, ibl_intensity: 1.0, tonemap_filter: 0,
-            axis_enable: true, bbox_axis_aligned: false, debug_code: 0,
-        });
 
         Self::prepare_meshes(&objects.meshes, assets, gpu_cache, &mut frame);
-        Self::prepare_light_uniform(&objects.lights, &mut frame, settings.light_enable);
-        Self::extract_bbox_lines(&objects.bboxes, &mut frame.lines, settings.bbox_axis_aligned);
+        Self::prepare_light_uniform(&objects.lights, &mut frame, objects.settings.light_enable);
+        Self::extract_bbox_lines(
+            &objects.bboxes,
+            &mut frame.lines,
+            objects.settings.bbox_axis_aligned,
+        );
         Self::extract_light_frustums(&objects.lights, &mut frame.lines);
 
         frame.opaque_stats = compute_stats(&frame.opaque_batches);

@@ -6,9 +6,11 @@ use crate::app::domain::events::{AssetEvent, DomainEvent, SceneEvent};
 use crate::assets::AssetStore;
 use crate::assets::TextureAsset;
 use crate::assets::ibl_asset::IblAsset;
-
+use crate::ecs::entity_id::EntityRawU64;
 use crate::engine::core::EventBus;
 use crate::prelude::*;
+use crate::renderer::render_objects::RenderObjectId;
+use crate::renderer::uniform::CameraFrame;
 
 impl HasAssetStore for App {
     fn asset_store_mut(&mut self) -> &mut AssetStore {
@@ -54,10 +56,15 @@ impl Application for App {
         AppRenderData {
             render_objects: &self.current_scene.render_objects,
             asset_store: &self.asset_store,
-            camera: &self.camera,
-            globals: &self.globals,
+            camera: CameraFrame {
+                view_position: self.camera.get_position().to_homogeneous().into(),
+                view: self.camera.get_view_mat().into(),
+                projection: self.camera.get_projection_mat().into(),
+            },
             selected: if self.selected.len() == 1 {
-                self.selected.iter().next().copied()
+                self.selected.iter().next().copied().map(|entity| {
+                    RenderObjectId(entity.as_raw_u64())
+                })
             } else {
                 None
             },

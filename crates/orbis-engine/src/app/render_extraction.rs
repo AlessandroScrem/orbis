@@ -25,7 +25,7 @@ pub(crate) fn build_render_objects(world: &World, globals: &Globals) -> RenderOb
         meshes: extract_meshes(world, &mut visibility),
         lights: extract_lights(world, &mut visibility),
         bboxes: extract_bboxes(world, globals.bbox_enable, &mut visibility),
-        settings: Some(RenderSettings {
+        settings: RenderSettings {
             mips_cp: globals.mips_cp,
             light_enable: globals.light_enable,
             ibl_enable: globals.ibl_enable,
@@ -38,7 +38,7 @@ pub(crate) fn build_render_objects(world: &World, globals: &Globals) -> RenderOb
             axis_enable: globals.axis_enable,
             bbox_axis_aligned: globals.bbox_axis_aligned,
             debug_code: globals.debug_code,
-        }),
+        },
     }
 }
 

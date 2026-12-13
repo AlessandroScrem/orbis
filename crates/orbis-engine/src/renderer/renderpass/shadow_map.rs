@@ -45,7 +45,7 @@ impl RenderPass for ShadowPass {
 
                 build_shadowmap(encoder, ctx, frame, shadow_view);
                 if let Some(selected) = frame.tasks.selected_object
-                    && light.entity_id == selected
+                    && light.entity_id == selected.0
                 {
                     convert_texture(encoder, ctx, shadow_view);
                 }

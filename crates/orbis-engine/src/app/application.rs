@@ -1,16 +1,15 @@
 use crate::assets::AssetStore;
 use crate::engine::core::EventBus;
 use crate::engine::editor::EditorBackend;
-use crate::renderer::render_objects::RenderObjects;
-use legion::Entity;
+use crate::renderer::render_objects::{RenderObjectId, RenderObjects};
+use crate::renderer::uniform::CameraFrame;
 use std::path::PathBuf;
 
 pub struct AppRenderData<'a> {
     pub render_objects: &'a RenderObjects,
     pub asset_store: &'a AssetStore,
-    pub camera: &'a crate::Camera,
-    pub globals: &'a crate::Globals,
-    pub selected: Option<Entity>,
+    pub camera: CameraFrame,
+    pub selected: Option<RenderObjectId>,
 }
 
 pub trait HasAssetStore {
