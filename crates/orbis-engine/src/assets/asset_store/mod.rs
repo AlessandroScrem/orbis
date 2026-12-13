@@ -63,7 +63,7 @@ impl AssetStore {
     /// Creates an asset and returns one owned reference.
     ///
     /// Reusing an existing asset acquires another reference for the caller.
-    pub fn create_mesh(&mut self, asset: MeshAsset) -> MeshId {
+    pub(crate) fn create_mesh(&mut self, asset: MeshAsset) -> MeshId {
         let (id, created) = self.meshes.insert(asset);
         self.track_mesh_asset(id, created);
         id
@@ -106,7 +106,7 @@ impl AssetStore {
 
     /// Creates a material and returns one owned reference.
     /// Reusing an existing material acquires another reference for the caller.
-    pub fn create_material(&mut self, asset: MaterialAsset) -> MaterialId {
+    pub(crate) fn create_material(&mut self, asset: MaterialAsset) -> MaterialId {
         let (id, created) = self.materials.insert(asset);
         self.track_material_asset(id, created);
         id
