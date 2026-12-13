@@ -1,8 +1,8 @@
 use std::sync::Arc;
 
-use orbis_engine::{
-    Application, Engine, InputEvent, KeyButton, MouseButton, PlatformEvent,
-};
+use orbis_engine::{Application, Engine};
+use orbis_engine::engine::PlatformEvent;
+use orbis_engine::input::{InputEvent, KeyButton, MouseButton};
 use orbis_engine::math::Vec2;
 use winit::{
     application::ApplicationHandler,
