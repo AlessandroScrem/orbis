@@ -79,14 +79,14 @@ impl Application for App {
     }
 
     fn on_update(&mut self, bus: &mut EventBus) {
+        for input in bus.drain_input_frames() {
+            self.handle_input(input);
+        }
         self.update_domain_event(bus);
         self.current_scene.update_scene(bus, &self.globals);
     }
 
     fn on_events(&mut self, bus: &mut EventBus) {
-        for input in bus.drain_input_frames() {
-            self.handle_input(input);
-        }
         if let Some((frame, resources)) = bus.drain_statistics() {
             let statistics = EditorStatisticsData { fps: frame.fps, frametime: frame.frame_time, opaque_draw_calls: frame.opaque_draw_calls, opaque_instances: frame.opaque_instances, transmission_draw_calls: frame.transmission_draw_calls, transmission_instances: frame.transmission_instances };
             let to_editor = |value: crate::engine::statistics::ResourceUsage| crate::editor::ResourceStatsData { count: value.count, estimated_bytes: value.estimated_bytes };

@@ -111,7 +111,6 @@ impl<A: RuntimeApp> Engine<A> {
         runtime: &mut Runtime,
     ) -> Option<String> {
         runtime.handle_input(bus);
-        app.on_events(bus);
         runtime.handle_runtime_events(app, bus)
     }
 
