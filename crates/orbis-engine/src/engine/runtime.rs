@@ -1,8 +1,6 @@
 use super::RuntimeEvent;
 use super::gpu_sync::TextureLoadService;
 use crate::app::{Application, HasAssetStore};
-use crate::app::domain::events::CameraEvent::{CameraOrbit, CameraPan, CameraZoom};
-use crate::app::domain::events::DomainEvent::Camera;
 use crate::assets::AssetStore;
 use crate::assets::{IblId, TextureId};
 use crate::editor::EditorConnection;
@@ -123,7 +121,7 @@ impl Runtime {
         }
     }
 
-    pub fn handle_input(&mut self, bus: &mut EventBus) {
+    pub fn handle_input<A: Application>(&mut self, app: &mut A, bus: &mut EventBus) {
         use crate::input::MouseButton;
         let entity_id_texture = self
             .gpu_manager
@@ -135,22 +133,17 @@ impl Runtime {
             entity_id_texture,
             bus,
             &self.editor_service,
+            |entity| app.on_hovered(entity),
         );
         let input = &self.input;
         if input.is_mouse_dragging(MouseButton::Left) && input.any_key_down() {
-            bus.send_domain(Camera(CameraOrbit(
-                input.mouse_delta.x as f64,
-                input.mouse_delta.y as f64,
-            )));
+            app.on_camera_orbit(input.mouse_delta.x as f64, input.mouse_delta.y as f64);
         }
         if input.is_mouse_dragging(MouseButton::Middle) {
-            bus.send_domain(Camera(CameraPan(
-                input.mouse_delta.x as f64,
-                input.mouse_delta.y as f64,
-            )));
+            app.on_camera_pan(input.mouse_delta.x as f64, input.mouse_delta.y as f64);
         }
         if let Some(delta) = input.mouse_wheel_movement {
-            bus.send_domain(Camera(CameraZoom(delta.y)));
+            app.on_camera_zoom(delta.y);
         }
         self.input.clear();
     }

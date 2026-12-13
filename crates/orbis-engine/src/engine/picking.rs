@@ -1,5 +1,3 @@
-use crate::app::domain::events::DomainEvent::Selection;
-use crate::app::domain::events::SelectionEvent::Hovered;
 use crate::ecs::entity_id::EntityRawU64;
 use crate::editor::{EditorCommand, SelectionCommand};
 use crate::engine::core::EventBus;
@@ -7,7 +5,6 @@ use crate::engine::editor::EditorService;
 use crate::engine::readback::{QueryResult, ReadbackManager};
 use crate::gpu::context::GpuContextRef;
 use crate::input::Input;
-use legion::Entity;
 
 /// Translates picking results into app/editor events and routes picking requests.
 #[derive(Default)]
@@ -22,11 +19,12 @@ impl PickingService {
         entity_id_texture: &wgpu::Texture,
         bus: &mut EventBus,
         editor_service: &EditorService,
+        mut on_hovered: impl FnMut(Option<u64>),
     ) {
         if let Some(result) = readback.poll_results() {
             match result {
                 QueryResult::Pick(id) => {
-                    bus.send_domain(Selection(Hovered(id.map(Entity::from_raw_u64))));
+                    on_hovered(id.map(|entity| EntityRawU64::as_raw_u64(&entity)));
                 }
                 QueryResult::Selection(entities) => {
                     editor_service.send_command(EditorCommand::Selection(

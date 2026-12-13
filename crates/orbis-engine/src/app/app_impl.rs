@@ -1,7 +1,8 @@
 use super::{App, Application, HasAssetStore};
 use crate::app::Settings;
 use crate::app::application::AppRenderData;
-use crate::app::domain::events::SelectionEvent::SelectIbl;
+use crate::app::domain::events::SelectionEvent::{Hovered, SelectIbl};
+use crate::app::domain::events::CameraEvent;
 use crate::app::domain::events::{AssetEvent, DomainEvent, SceneEvent};
 use crate::assets::AssetStore;
 use crate::assets::TextureAsset;
@@ -32,7 +33,7 @@ impl Application for App {
         let hdr_id = self.asset_store.create_texture(hdr_texture_asset);
         let ibl_id = self.asset_store.create_ibl(IblAsset::new(hdr_id, HDRPATH));
         self.asset_store.release(hdr_id.into());
-        bus.send_domain(DomainEvent::Selection(SelectIbl(ibl_id)));
+        self.send_domain_event(DomainEvent::Selection(SelectIbl(ibl_id)));
         debug!("App initialized in {} ms", timer.elapsed().as_millis());
     }
 
@@ -46,11 +47,11 @@ impl Application for App {
             .set_aspect(width.max(1) as f32 / height.max(1) as f32);
     }
 
-    fn on_drop(&mut self, path: std::path::PathBuf, bus: &mut EventBus) {
+    fn on_drop(&mut self, path: std::path::PathBuf, _bus: &mut EventBus) {
         match path.extension().and_then(|ext| ext.to_str()) {
-            Some("json") => bus.send_domain(DomainEvent::Scene(SceneEvent::Open(path))),
+            Some("json") => self.send_domain_event(DomainEvent::Scene(SceneEvent::Open(path))),
             Some("gltf") | Some("glb") => {
-                bus.send_domain(DomainEvent::Assets(AssetEvent::LoadGltf(path)))
+                self.send_domain_event(DomainEvent::Assets(AssetEvent::LoadGltf(path)))
             }
             _ => {}
         }
@@ -72,6 +73,24 @@ impl Application for App {
                 None
             },
         }
+    }
+
+    fn on_camera_orbit(&mut self, dx: f64, dy: f64) {
+        self.send_domain_event(DomainEvent::Camera(CameraEvent::CameraOrbit(dx, dy)));
+    }
+
+    fn on_camera_pan(&mut self, dx: f64, dy: f64) {
+        self.send_domain_event(DomainEvent::Camera(CameraEvent::CameraPan(dx, dy)));
+    }
+
+    fn on_camera_zoom(&mut self, delta: f32) {
+        self.send_domain_event(DomainEvent::Camera(CameraEvent::CameraZoom(delta)));
+    }
+
+    fn on_hovered(&mut self, entity: Option<u64>) {
+        self.send_domain_event(DomainEvent::Selection(Hovered(
+            entity.map(EntityRawU64::from_raw_u64),
+        )));
     }
 
     fn on_close(&mut self) {

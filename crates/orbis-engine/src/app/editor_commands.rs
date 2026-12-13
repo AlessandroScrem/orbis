@@ -99,7 +99,7 @@ impl App {
             }
             EntityCommand::Remove { entities } => {
                 for entity in entities {
-                    bus.send_domain(DomainEvent::Entity(EntityEvent::RemoveEntity(
+                    self.send_domain_event(DomainEvent::Entity(EntityEvent::RemoveEntity(
                         EntityRawU64::from_raw_u64(entity),
                     )));
                 }

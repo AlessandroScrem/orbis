@@ -13,7 +13,7 @@ use crate::scene;
 
 impl App {
     pub fn update_domain_event(&mut self, bus: &mut EventBus) {
-        let mut domain_events = bus.drain_domain();
+        let mut domain_events = self.drain_domain_events();
         while let Some(event) = domain_events.pop() {
             match event {
                 DomainEvent::Camera(event) => handle_camera_event(self, event),
@@ -76,7 +76,7 @@ pub fn handle_scene_event(app: &mut App, event: SceneEvent, bus: &mut EventBus) 
                 transform,
             );
             app.editor_scene_revision = app.editor_scene_revision.wrapping_add(1);
-            bus.send_domain(DomainEvent::Camera(CameraEvent::RecenterCamera));
+            app.send_domain_event(DomainEvent::Camera(CameraEvent::RecenterCamera));
         }
 
         SceneEvent::CreateDemoCube(transform) => {

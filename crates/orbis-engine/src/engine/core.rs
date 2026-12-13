@@ -1,14 +1,10 @@
-use std::collections::VecDeque;
-
 use super::Runtime;
 use crate::app::RuntimeApp;
-use crate::app::domain::events::DomainEvent;
 use crate::engine::RuntimeEvent;
 use crate::prelude::*;
 
 pub struct EventBus {
-    domain: VecDeque<DomainEvent>,
-    runtime: VecDeque<RuntimeEvent>,
+    runtime: std::collections::VecDeque<RuntimeEvent>,
 }
 
 impl Default for EventBus {
@@ -20,21 +16,12 @@ impl Default for EventBus {
 impl EventBus {
     pub fn new() -> Self {
         Self {
-            domain: VecDeque::new(),
-            runtime: VecDeque::new(),
+            runtime: std::collections::VecDeque::new(),
         }
-    }
-
-    pub fn send_domain(&mut self, event: DomainEvent) {
-        self.domain.push_back(event);
     }
 
     pub fn send_runtime(&mut self, event: RuntimeEvent) {
         self.runtime.push_back(event);
-    }
-
-    pub fn drain_domain(&mut self) -> Vec<DomainEvent> {
-        self.domain.drain(..).collect()
     }
 
     pub fn drain_runtime(&mut self) -> Vec<RuntimeEvent> {
@@ -91,7 +78,7 @@ impl<A: RuntimeApp> Engine<A> {
         bus: &mut EventBus,
         runtime: &mut Runtime,
     ) -> Option<String> {
-        runtime.handle_input(bus);
+        runtime.handle_input(app, bus);
         runtime.handle_runtime_events(app, bus)
     }
 

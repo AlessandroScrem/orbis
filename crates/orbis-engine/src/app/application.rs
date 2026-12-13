@@ -24,6 +24,10 @@ pub trait Application {
     fn render_data(&self) -> AppRenderData<'_>;
     fn on_update(&mut self, bus: &mut EventBus);
     fn on_resize(&mut self, width: u32, height: u32);
+    fn on_camera_orbit(&mut self, dx: f64, dy: f64);
+    fn on_camera_pan(&mut self, dx: f64, dy: f64);
+    fn on_camera_zoom(&mut self, delta: f32);
+    fn on_hovered(&mut self, entity: Option<u64>);
     fn on_drop(&mut self, path: PathBuf, bus: &mut EventBus);
     fn on_close(&mut self);
 }
