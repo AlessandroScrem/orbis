@@ -3,7 +3,7 @@ use crate::engine::RuntimeApp;
 use crate::assets::IblId;
 use crate::engine::RuntimeEvent;
 use crate::prelude::*;
-use crate::editor::EditorConnection;
+use crate::ui::UiFrontendFactory;
 
 pub struct EventBus {
     runtime: std::collections::VecDeque<RuntimeEvent>,
@@ -65,12 +65,12 @@ pub struct Engine<A: RuntimeApp> {
     pub app: A,
     pub runtime: Option<Runtime>,
     pub bus: EventBus,
-    connection: Option<EditorConnection>,
+    ui_factory: Box<dyn UiFrontendFactory>,
 }
 
 impl<A: RuntimeApp> Engine<A> {
-    pub(crate) fn new(app: A, connection: EditorConnection) -> Self {
-        Self { app, runtime: None, bus: EventBus::new(), connection: Some(connection) }
+    pub(crate) fn new(app: A, ui_factory: Box<dyn UiFrontendFactory>) -> Self {
+        Self { app, runtime: None, bus: EventBus::new(), ui_factory }
     }
 
     pub(crate) fn resume(&mut self, window: crate::winit_bridge::WindowHandle) {
@@ -79,10 +79,9 @@ impl<A: RuntimeApp> Engine<A> {
         }
 
         debug!("App resumed");
-        let Self { app, bus, connection, .. } = self;
+        let Self { app, bus, ui_factory, .. } = self;
         app.init(bus);
-        let connection = connection.take().expect("editor connection already consumed");
-        let runtime = Runtime::new(window, connection);
+        let runtime = Runtime::new(window, ui_factory.as_mut());
         self.runtime = Some(runtime);
     }
 

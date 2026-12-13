@@ -21,6 +21,9 @@ mod winit_bridge;
 pub use app::App;
 pub use editor::EditorConnection;
 pub use editor::EditorServiceChannels;
+pub use ui::EditorUiFactory;
+pub use ui::UiFrontend;
+pub use ui::UiFrontendFactory;
 pub use ecs::entity_id::EntityRawU64;
 
 pub(crate) use bounding_box::BoundingBox;
@@ -36,9 +39,9 @@ pub struct Engine {
 }
 
 impl Engine {
-    pub fn new_with_size(app: App, connection: EditorConnection, width: u32, height: u32) -> Self {
+    pub fn new_with_size(app: App, ui_factory: Box<dyn UiFrontendFactory>, width: u32, height: u32) -> Self {
         Self {
-            inner: winit_bridge::MyApplication::new_with_size(app, connection, width, height),
+            inner: winit_bridge::MyApplication::new_with_size(app, ui_factory, width, height),
         }
     }
     pub fn run(self) -> Result<(), Box<dyn std::error::Error>> {

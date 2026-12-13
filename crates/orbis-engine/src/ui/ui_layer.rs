@@ -61,7 +61,7 @@ pub struct UiLayer {
 }
 
 impl UiLayer {
-    pub fn new(
+    fn new(
         window: &Window,
         mut context: imgui::Context,
         adapter_string: String,
@@ -97,16 +97,16 @@ impl UiLayer {
         }
     }
 
-    pub fn want_capture_mouse(&self) -> bool {
+    fn want_capture_mouse(&self) -> bool {
         self.context.io().want_capture_mouse
     }
 
-    pub fn handle_event<T>(&mut self, window: &Window, event: &Event<T>) {
+    fn handle_event(&mut self, window: &Window, event: &Event<()>) {
         self.platform
             .handle_event::<T>(self.context.io_mut(), window, event);
     }
 
-    pub fn get_draw_data(&mut self) -> &imgui::DrawData {
+    fn get_draw_data(&mut self) -> &imgui::DrawData {
         self.context.render()
     }
 
@@ -130,7 +130,7 @@ impl UiLayer {
         }
     }
 
-    pub fn build(&mut self, window: &Window, textures: &UiTextures) -> UiOutput {
+    fn build(&mut self, window: &Window, textures: &UiTextures) -> UiOutput {
         self.commands.process();
         self.begin_frame(window);
         self.stack.update(&self.commands);
@@ -154,4 +154,30 @@ impl UiLayer {
 
         output
     }
+}
+
+pub struct EditorUiFactory {
+    connection: Option<crate::editor::EditorConnection>,
+}
+
+impl EditorUiFactory {
+    pub fn new(connection: crate::editor::EditorConnection) -> Self {
+        Self { connection: Some(connection) }
+    }
+}
+
+impl super::UiFrontendFactory for EditorUiFactory {
+    fn create(&mut self, window: &Window, context: imgui::Context, adapter_string: String) -> Box<dyn super::UiFrontend> {
+        let connection = self.connection.take().expect("editor UI factory can only create one frontend");
+        Box::new(UiLayer::new(window, context, adapter_string, connection))
+    }
+}
+
+impl super::UiFrontend for UiLayer {
+    fn want_capture_mouse(&self) -> bool { UiLayer::want_capture_mouse(self) }
+    fn handle_event(&mut self, window: &Window, event: &Event<()>) { UiLayer::handle_event(self, window, event); }
+    fn build(&mut self, window: &Window, textures: &UiTextures) -> Option<crate::assets::MaterialId> {
+        UiLayer::build(self, window, textures).material_preview
+    }
+    fn draw_data(&mut self) -> &imgui::DrawData { UiLayer::get_draw_data(self) }
 }

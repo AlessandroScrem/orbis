@@ -3,7 +3,6 @@ use super::gpu_sync::TextureLoadService;
 use crate::engine::{Application, HasAssetStore};
 use crate::assets::AssetStore;
 use crate::assets::{IblId, TextureId};
-use crate::editor::EditorConnection;
 use crate::engine::core::EventBus;
 use crate::engine::frame_preparation;
 use crate::engine::picking::PickingService;
@@ -20,7 +19,7 @@ use crate::prelude::info;
 use crate::renderer::ImguiRender;
 use crate::renderer::scene_renderer::SceneRenderContext;
 use crate::renderer::{MaterialPreviewRenderer, SceneRenderer};
-use crate::ui::UiLayer;
+use crate::ui::{UiFrontend, UiFrontendFactory};
 use crate::winit_bridge::WindowHandle;
 use winit::event::Event;
 
@@ -35,7 +34,7 @@ pub struct Runtime {
     pub shadow_manager: ShadowManager,
     readback: ReadbackManager,
     picking: PickingService,
-    pub uilayer: UiLayer,
+    ui_frontend: Box<dyn UiFrontend>,
     pub input: Input,
     pub scene_renderer: SceneRenderer,
     pub material_preview_renderer: MaterialPreviewRenderer,
@@ -48,7 +47,7 @@ pub struct Runtime {
 }
 
 impl Runtime {
-    pub(crate) fn new(window: WindowHandle, connection: EditorConnection) -> Self {
+    pub(crate) fn new(window: WindowHandle, ui_factory: &mut dyn UiFrontendFactory) -> Self {
         let mut imgui_context = imgui::Context::create();
         let gpu_context = GpuContext::default();
         let gpu_surface = GpuSurface::new(
@@ -87,19 +86,14 @@ impl Runtime {
             gpu_surface.get_config().format,
         );
         let scene_renderer = SceneRenderer::new();
-        let uilayer = UiLayer::new(
-            &window,
-            imgui_context,
-            gpu_context.get_adapter_string(),
-            connection,
-        );
+        let ui_frontend = ui_factory.create(&window, imgui_context, gpu_context.get_adapter_string());
         Self {
             window: window.clone(),
             input: Input::new(),
             scene_renderer,
             material_preview_renderer: MaterialPreviewRenderer::new(&gpu_context.device),
             imgui_render,
-            uilayer,
+            ui_frontend,
             gpu_context,
             gpu_surface,
             gpu_cache,
@@ -119,9 +113,9 @@ impl Runtime {
 
     /// Forwards a platform event to the UI first, then to the engine input state
     /// unless the UI requests mouse capture.
-    pub(crate) fn handle_platform_event<T>(&mut self, event: &Event<T>) {
-        self.uilayer.handle_event(&self.window, event);
-        if !self.uilayer.want_capture_mouse() {
+    pub(crate) fn handle_platform_event(&mut self, event: &Event<()>) {
+        self.ui_frontend.handle_event(&self.window, event);
+        if !self.ui_frontend.want_capture_mouse() {
             self.input.update_events(event);
         }
     }
@@ -243,9 +237,8 @@ pub fn update_ui<A: Application + HasAssetStore>(
             self.shadow_manager.get_rgba_id(),
             self.material_preview_renderer.texture_key(),
         );
-        let output = self.uilayer.build(&self.window, &textures);
-        self.material_preview_renderer
-            .set_material(output.material_preview);
+        let material_preview = self.ui_frontend.build(&self.window, &textures);
+        self.material_preview_renderer.set_material(material_preview);
     }
 
     pub fn render<A: Application + HasAssetStore>(&mut self, app: &A) {
@@ -286,7 +279,7 @@ pub fn update_ui<A: Application + HasAssetStore>(
             }
 
             self.imgui_render.render(
-                self.uilayer.get_draw_data(),
+                self.ui_frontend.draw_data(),
                 &mut encoder,
                 &target,
                 &self.gpu_context.device,

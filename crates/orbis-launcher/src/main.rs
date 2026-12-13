@@ -1,4 +1,4 @@
-use orbis_engine::{App, EditorConnection, Engine};
+use orbis_engine::{App, EditorConnection, EditorUiFactory, Engine};
 
 use clap::crate_version;
 use clap::{AppSettings, Arg};
@@ -103,6 +103,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     let (connection, channels) = EditorConnection::new();
     let app = App::new(channels);
-    let my_app = Engine::new_with_size(app, connection, width, height);
+    let ui_factory = Box::new(EditorUiFactory::new(connection));
+    let my_app = Engine::new_with_size(app, ui_factory, width, height);
     my_app.run()
 }

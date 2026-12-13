@@ -1,4 +1,4 @@
-use orbis_engine::{App, EditorConnection, Engine};
+use orbis_engine::{App, EditorConnection, EditorUiFactory, Engine};
 
 use std::thread;
 use std::time::Duration;
@@ -16,5 +16,6 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     let (connection, channels) = EditorConnection::new();
     let app = App::new(channels);
-    Engine::new_with_size(app, connection, 2400, 1200).run()
+    let ui_factory = Box::new(EditorUiFactory::new(connection));
+    Engine::new_with_size(app, ui_factory, 2400, 1200).run()
 }
