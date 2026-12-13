@@ -104,7 +104,17 @@ impl<A: Application> Engine<A> {
         debug!("App resumed");
         let Self { app, ui_factory, runtime: runtime_slot, ui_frontend: frontend_slot, .. } = self;
         app.init();
-        let (runtime, frontend) = Runtime::new(window, ui_factory.as_mut());
+        let size = window.inner_size();
+        let (runtime, imgui_context) = Runtime::new(
+            window.clone(),
+            (size.width, size.height),
+            window.scale_factor(),
+        );
+        let frontend = ui_factory.create(
+            &window,
+            imgui_context,
+            runtime.gpu_context.get_adapter_string(),
+        );
         *runtime_slot = Some(runtime);
         *frontend_slot = Some(frontend);
     }
