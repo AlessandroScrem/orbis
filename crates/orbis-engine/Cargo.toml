@@ -16,11 +16,6 @@ name = "hdr_bench"
 path = "benches/load_hdr.rs"
 harness = false
 
-[[bench]]
-name = "entity_hash_bench"
-path = "benches/entity_hash.rs"
-harness = false
-
 [features]
 default = []
 save_tests = []
@@ -30,7 +25,6 @@ raw-window-handle = "0.6.2"
 wgpu = "29.0"
 imgui-wgpu = "0.28.0"
 imgui = { version = "0.12.0", features = ["docking", "tables-api"] }
-legion = { version = "0.4.0", features = ["extended-tuple-impls"] }
 cgmath = "0.18.0"
 bytemuck = { version = "1.16", features = ["derive"] }
 mikktspace = { version = "0.3.0", default-features = false, features = ["glam"] }
