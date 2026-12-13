@@ -38,6 +38,18 @@ pub enum KeyButton {
     Control,
 }
 
+/// Platform-neutral input facts collected for one application update.
+#[derive(Debug, Clone, Default)]
+pub struct InputFrame {
+    pub mouse_delta: [f64; 2],
+    pub keys_down: Vec<KeyButton>,
+    pub mouse_buttons_down: Vec<MouseButton>,
+    pub cursor_moved: bool,
+    pub mouse_wheel_delta: Option<f32>,
+    pub hovered: Option<Option<u64>>,
+    pub selection: Option<Vec<u64>>,
+}
+
 fn map_keyboard(key: WinitKey) -> Option<KeyButton> {
     match key {
         WinitKey::Named(NamedKey::Alt) => Some(KeyButton::Alt),
@@ -75,6 +87,18 @@ impl Input {
             mouse_delta: Vec2::zero(),
             mouse_wheel_movement: None,
             cursor_moved: false,
+        }
+    }
+
+    pub fn frame(&self) -> InputFrame {
+        InputFrame {
+            mouse_delta: [self.mouse_delta.x as f64, self.mouse_delta.y as f64],
+            keys_down: self.keys_down.iter().copied().collect(),
+            mouse_buttons_down: self.mouse_buttons_down.iter().copied().collect(),
+            cursor_moved: self.cursor_moved,
+            mouse_wheel_delta: self.mouse_wheel_movement.map(|movement| movement.y),
+            hovered: None,
+            selection: None,
         }
     }
 
