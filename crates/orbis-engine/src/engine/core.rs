@@ -205,9 +205,9 @@ mod tests {
         assert!(batch.close_requested);
         assert_eq!(batch.window_title.as_deref(), Some("last"));
         assert_eq!(batch.runtime_requests.len(), 2);
-        assert!(matches!(batch.runtime_requests[0], RuntimeRequest::ClearIblMaps));
+        assert!(matches!(&batch.runtime_requests[0], RuntimeRequest::ClearIblMaps));
         assert!(matches!(
-            batch.runtime_requests[1],
+            &batch.runtime_requests[1],
             RuntimeRequest::ReadbackSelection((1, 2), (3, 4))
         ));
     }
