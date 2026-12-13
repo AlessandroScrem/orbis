@@ -1,9 +1,7 @@
 use imgui::{Drag, TreeNodeFlags, Ui};
 
-use crate::{
-    editor::{EntityCommand, EntityId, TransformData},
-    ui::UiContext,
-};
+use orbis_engine::editor::{EntityCommand, EntityId, TransformData};
+use crate::ui::UiContext;
 
 #[derive(Default)]
 struct TransformEdit {
