@@ -1,4 +1,5 @@
 use crate::app::application::AppRenderData;
+use crate::assets::AssetStore;
 use crate::gpu::{BufferKind, GpuCache, GpuContext, GpuManager, GpuSurface};
 use crate::renderer::FrameData;
 use crate::renderer::framebuilder::{FrameBuilder, FrameTasks};
@@ -6,6 +7,7 @@ use crate::renderer::uniform::{CameraUniform, GlobalUniform};
 
 pub(crate) fn prepare_frame_data(
     render_data: AppRenderData,
+    asset_store: &AssetStore,
     gpu_context: &GpuContext,
     gpu_surface: &GpuSurface,
     gpu_cache: &GpuCache,
@@ -13,7 +15,6 @@ pub(crate) fn prepare_frame_data(
 ) -> FrameData {
     let AppRenderData {
         render_objects,
-        asset_store,
         camera,
         selected,
     } = render_data;
