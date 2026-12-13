@@ -7,12 +7,12 @@ use std::path::PathBuf;
 
 pub struct AppRenderData<'a> {
     pub render_objects: &'a RenderObjects,
-    pub asset_store: &'a AssetStore,
     pub camera: CameraFrame,
     pub selected: Option<RenderObjectId>,
 }
 
 pub trait HasAssetStore {
+    fn asset_store(&self) -> &AssetStore;
     fn asset_store_mut(&mut self) -> &mut AssetStore;
 }
 
