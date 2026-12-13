@@ -1,6 +1,7 @@
 use orbis_engine::editor::{
     EditorCommandClient, EditorConnection, EditorEvent, EditorResourceStatsData,
     EditorSettingsData, EditorStatisticsData, EntityId, HierarchyData, IblData, InspectorData,
+    ResourceStatsData,
     InspectorSection, LightData, Query, QueryId, QueryResponse, QueryResult, SceneSettingsData,
     TransformData,
 };
@@ -45,6 +46,37 @@ impl UiCommands {
             ibls: Vec::new(),
             pending_queries: HashMap::new(),
         }
+    }
+
+    pub(crate) fn update_statistics(
+        &mut self,
+        frame: orbis_engine::engine::statistics::EngineFrameStatistics,
+        resources: orbis_engine::engine::statistics::EngineResourceStatistics,
+    ) {
+        self.statistics = Some(EditorStatisticsData {
+            fps: frame.fps,
+            frametime: frame.frame_time,
+            opaque_draw_calls: frame.opaque_draw_calls,
+            opaque_instances: frame.opaque_instances,
+            transmission_draw_calls: frame.transmission_draw_calls,
+            transmission_instances: frame.transmission_instances,
+        });
+
+        let to_editor = |value: orbis_engine::engine::statistics::ResourceUsage| ResourceStatsData {
+            count: value.count,
+            estimated_bytes: value.estimated_bytes,
+        };
+        self.resource_stats = Some(EditorResourceStatsData {
+            textures: to_editor(resources.textures),
+            materials: to_editor(resources.materials),
+            meshes: to_editor(resources.meshes),
+            ibl: to_editor(resources.ibl),
+            gpu_textures: to_editor(resources.gpu_textures),
+            gpu_materials: to_editor(resources.gpu_materials),
+            gpu_meshes: to_editor(resources.gpu_meshes),
+            gpu_shadows: to_editor(resources.gpu_shadows),
+            gpu_ibl: to_editor(resources.gpu_ibl),
+        });
     }
 
     pub(crate) fn command_client(&self) -> &EditorCommandClient {
