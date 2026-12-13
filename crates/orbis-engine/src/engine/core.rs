@@ -141,9 +141,9 @@ impl<A: Application> Engine<A> {
 
     fn update_and_render_frame(app: &mut A, requests: &mut EngineRequestQueue, runtime: &mut Runtime, frontend: &mut dyn UiFrontend) {
         app.on_update(requests);
-        let selected_ibls = runtime.sync_gpu_assets(app.asset_store_mut(), requests);
-        for id in selected_ibls {
-            app.on_ibl_selected(id);
+        let activated_ibls = runtime.sync_gpu_assets(app.asset_store_mut(), requests);
+        for id in activated_ibls {
+            app.on_ibl_activated(id);
         }
         let (statistics, resources) = runtime.update_ui(app.asset_store());
         frontend.update_statistics(statistics, resources);
