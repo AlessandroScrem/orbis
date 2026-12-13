@@ -16,16 +16,42 @@ use winit::{
     window::{Window, WindowAttributes, WindowId},
 };
 
+
+/// Winit-specific half of an application UI frontend.
+pub trait PlatformUi: orbis_engine::UiFrontend {
+    fn handle_event(&mut self, window: &Window, event: &Event<()>);
+    fn want_capture_mouse(&self) -> bool;
+}
+
+/// Creates the application UI after the engine has initialized its ImGui context.
+pub trait UiFrontendFactory {
+    fn create(
+        &mut self,
+        window: Arc<Window>,
+        context: imgui::Context,
+        adapter_string: String,
+    ) -> Box<dyn PlatformUi>;
+}
+
 struct PlatformApplication<A: Application> {
     engine: Engine<A>,
+    ui_factory: Box<dyn UiFrontendFactory>,
+    ui_frontend: Option<Box<dyn PlatformUi>>,
     size: PhysicalSize<u32>,
     window: Option<Arc<Window>>,
 }
 
 impl<A: Application> PlatformApplication<A> {
-    fn new(engine: Engine<A>, width: u32, height: u32) -> Self {
+    fn new(
+        engine: Engine<A>,
+        ui_factory: Box<dyn UiFrontendFactory>,
+        width: u32,
+        height: u32,
+    ) -> Self {
         Self {
             engine,
+            ui_factory,
+            ui_frontend: None,
             size: PhysicalSize::new(width, height),
             window: None,
         }
@@ -149,7 +175,15 @@ impl<A: Application> ApplicationHandler for PlatformApplication<A> {
         }
 
         let window = create_window(event_loop, self.size);
-        self.engine.resume(window.clone());
+        let size = window.inner_size();
+        let Some((context, adapter_string)) = self.engine.resume(
+            window.clone(),
+            (size.width, size.height),
+            window.scale_factor(),
+        ) else {
+            return;
+        };
+        self.ui_frontend = Some(self.ui_factory.create(window.clone(), context, adapter_string));
         self.window = Some(window.clone());
         window.request_redraw();
     }
@@ -164,7 +198,10 @@ impl<A: Application> ApplicationHandler for PlatformApplication<A> {
             return;
         };
         let event: Event<()> = Event::DeviceEvent { device_id, event };
-        let capture_mouse = self.engine.handle_ui_platform_event(window.as_ref(), &event);
+        let capture_mouse = self.ui_frontend.as_mut().is_some_and(|ui| {
+            ui.handle_event(window.as_ref(), &event);
+            ui.want_capture_mouse()
+        });
         if let Some(input_event) = translate_input_event(&event) {
             self.engine.handle_input_event(input_event, capture_mouse);
         }
@@ -201,7 +238,10 @@ impl<A: Application> ApplicationHandler for PlatformApplication<A> {
             window_id,
             event: event.clone(),
         };
-        let capture_mouse = self.engine.handle_ui_platform_event(window.as_ref(), &evt);
+        let capture_mouse = self.ui_frontend.as_mut().is_some_and(|ui| {
+            ui.handle_event(window.as_ref(), &evt);
+            ui.want_capture_mouse()
+        });
         if let Some(input_event) = translate_input_event(&evt) {
             self.engine.handle_input_event(input_event, capture_mouse);
         }
@@ -218,7 +258,8 @@ impl<A: Application> ApplicationHandler for PlatformApplication<A> {
             }
             WindowEvent::RedrawRequested => {
                 if !is_minimized(window.as_ref())
-                    && let Some(title) = self.engine.tick(false, window.as_ref())
+                    && let Some(ui) = self.ui_frontend.as_mut()
+                    && let Some(title) = self.engine.tick(false, ui.as_mut())
                 {
                     set_window_title(window.as_ref(), &title);
                 }
@@ -234,8 +275,9 @@ impl<A: Application> ApplicationHandler for PlatformApplication<A> {
 /// Creates the native event loop and runs the supplied engine.
 pub fn run<A: Application>(
     engine: Engine<A>,
+    ui_factory: Box<dyn UiFrontendFactory>,
     width: u32,
     height: u32,
 ) -> Result<(), Box<dyn std::error::Error>> {
-    PlatformApplication::new(engine, width, height).run()
+    PlatformApplication::new(engine, ui_factory, width, height).run()
 }
