@@ -84,18 +84,15 @@ impl<A: Application> Engine<A> {
     /// Dispatches platform lifecycle messages without routing them through the app command bus.
     pub(crate) fn handle_platform_message(&mut self, event: PlatformEvent) {
         let Some(runtime) = self.runtime.as_mut() else { return; };
-        match event {
+        match &event {
             PlatformEvent::Resized { width, height } => {
-                if width == 0 || height == 0 { return; }
-                runtime.resize(width, height);
-                self.app.on_resize(width, height);
+                if *width == 0 || *height == 0 { return; }
+                runtime.resize(*width, *height);
             }
-            PlatformEvent::CloseRequested => {
-                self.app.on_close();
-                runtime.wait_for_exit = true;
-            }
-            PlatformEvent::DroppedFile(path) => self.app.on_drop(path),
+            PlatformEvent::CloseRequested => runtime.wait_for_exit = true,
+            PlatformEvent::DroppedFile(_) => {}
         }
+        self.app.on_platform_event(event);
     }
 
     /// Sends native events to the UI frontend before updating engine input.
@@ -136,7 +133,7 @@ impl<A: Application> Engine<A> {
         runtime: &mut Runtime,
     ) -> Option<String> {
         app.on_input(runtime.handle_input());
-        runtime.handle_runtime_events(requests, || app.on_close())
+        runtime.handle_runtime_events(requests, || app.on_platform_event(PlatformEvent::CloseRequested))
     }
 
     fn update_and_render_frame(app: &mut A, requests: &mut EngineRequestQueue, runtime: &mut Runtime, frontend: &mut dyn UiFrontend) {
