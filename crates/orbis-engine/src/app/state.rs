@@ -1,7 +1,7 @@
 use std::collections::{HashSet, VecDeque};
 
 use crate::app::domain::events::DomainEvent;
-use crate::app::app_impl::EditorService;
+use crate::app::editor_service::EditorService;
 
 use crate::Camera;
 use crate::Globals;
