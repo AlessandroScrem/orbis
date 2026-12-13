@@ -13,4 +13,4 @@ pub(crate) use application::Application;
 pub(crate) use application::HasAssetStore;
 pub(crate) use application::RuntimeApp;
 pub(crate) use settings::Settings;
-pub(crate) use state::App;
+pub use state::App;

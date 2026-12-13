@@ -18,6 +18,7 @@ mod timestep;
 mod ui;
 mod winit_bridge;
 
+pub use app::App;
 pub use ecs::entity_id::EntityRawU64;
 
 pub(crate) use bounding_box::BoundingBox;
@@ -33,9 +34,9 @@ pub struct Engine {
 }
 
 impl Engine {
-    pub fn new_with_size(width: u32, height: u32) -> Self {
+    pub fn new_with_size(app: App, width: u32, height: u32) -> Self {
         Self {
-            inner: winit_bridge::MyApplication::<app::App>::new_with_size(width, height),
+            inner: winit_bridge::MyApplication::new_with_size(app, width, height),
         }
     }
     pub fn run(self) -> Result<(), Box<dyn std::error::Error>> {

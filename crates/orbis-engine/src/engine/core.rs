@@ -42,14 +42,17 @@ impl EventBus {
     }
 }
 
-#[derive(Default)]
-pub struct Engine<A: RuntimeApp + Default> {
+pub struct Engine<A: RuntimeApp> {
     pub app: A,
     pub runtime: Option<Runtime>,
     pub bus: EventBus,
 }
 
-impl<A: RuntimeApp + Default> Engine<A> {
+impl<A: RuntimeApp> Engine<A> {
+    pub(crate) fn new(app: A) -> Self {
+        Self { app, runtime: None, bus: EventBus::new() }
+    }
+
     pub(crate) fn resume(&mut self, window: crate::winit_bridge::WindowHandle) {
         if self.runtime.is_some() {
             return;

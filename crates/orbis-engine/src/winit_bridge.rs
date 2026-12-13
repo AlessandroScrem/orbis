@@ -13,17 +13,16 @@ use crate::engine::{Engine, RuntimeEvent};
 
 pub(crate) type WindowHandle = Arc<Window>;
 
-#[derive(Default)]
-pub(crate) struct MyApplication<A: RuntimeApp + Default> {
+pub(crate) struct MyApplication<A: RuntimeApp> {
     engine: Engine<A>,
     size: PhysicalSize<u32>,
 }
 
-impl<A: RuntimeApp + Default> MyApplication<A> {
-    pub(crate) fn new_with_size(width: u32, height: u32) -> Self {
+impl<A: RuntimeApp> MyApplication<A> {
+    pub(crate) fn new_with_size(app: A, width: u32, height: u32) -> Self {
         Self {
+            engine: Engine::new(app),
             size: PhysicalSize::new(width, height),
-            ..Default::default()
         }
     }
 
@@ -84,7 +83,7 @@ pub(crate) fn set_window_title(window: &WindowHandle, title: &str) {
     window.set_title(title);
 }
 
-impl<A: RuntimeApp + Default> ApplicationHandler for MyApplication<A> {
+impl<A: RuntimeApp> ApplicationHandler for MyApplication<A> {
     fn resumed(&mut self, event_loop: &ActiveEventLoop) {
         if self.engine.runtime.is_some() {
             return;
