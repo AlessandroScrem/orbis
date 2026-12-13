@@ -1,25 +1,16 @@
 use crate::EntityRawU64;
-use crate::engine::core::EventBus;
-use crate::editor::{EditorCommand, EditorEvent, EntityId, Query, QueryResult};
-
-pub(crate) trait EditorBackend {
-    fn query(&self, query: &Query) -> QueryResult;
-    fn execute_command(&mut self, command: EditorCommand, bus: &mut EventBus) -> Option<EditorEvent>;
-    fn editor_scene_revision(&self) -> u64;
-    fn editor_ibl_revision(&self) -> u64;
-    fn editor_selection(&self) -> Vec<EntityId>;
-}
-
 use crate::app::App;
+use crate::editor::{EditorCommand, EditorEvent, EntityId, Query, QueryResult};
+use crate::engine::core::EventBus;
 
-impl EditorBackend for App {
-    fn query(&self, query: &Query) -> QueryResult {
+impl App {
+    pub(crate) fn editor_query(&self, query: &Query) -> QueryResult {
         match query {
             Query::Hierarchy => QueryResult::Hierarchy(self.hierarchy_data()),
             Query::Entity { entity } => QueryResult::Entity(self.entity_data(*entity)),
             Query::Children { parent } => QueryResult::Children(self.children_data(*parent)),
             Query::Inspector { entity } => QueryResult::Inspector(self.inspector_data(*entity)),
-            Query::Selection => QueryResult::Selection(self.editor_selection()),
+            Query::Selection => QueryResult::Selection(self.editor_selection_ids()),
             Query::Settings => QueryResult::Settings(self.editor_settings()),
             Query::Statistics => QueryResult::Statistics(Default::default()),
             Query::SceneSettings => QueryResult::SceneSettings(self.scene_settings()),
@@ -28,7 +19,7 @@ impl EditorBackend for App {
         }
     }
 
-    fn execute_command(
+    pub(crate) fn execute_editor_command(
         &mut self,
         command: EditorCommand,
         bus: &mut EventBus,
@@ -50,15 +41,7 @@ impl EditorBackend for App {
         }
     }
 
-    fn editor_scene_revision(&self) -> u64 {
-        self.editor_scene_revision
-    }
-
-    fn editor_ibl_revision(&self) -> u64 {
-        self.editor_ibl_revision
-    }
-
-    fn editor_selection(&self) -> Vec<EntityId> {
+    pub(crate) fn editor_selection_ids(&self) -> Vec<EntityId> {
         self.selected.iter().map(EntityRawU64::as_raw_u64).collect()
     }
 }
