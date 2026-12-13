@@ -26,7 +26,6 @@ default = []
 save_tests = []
 
 [dependencies]
-winit = "0.30.9"
 raw-window-handle = "0.6.2"
 wgpu = "29.0"
 imgui-wgpu = "0.28.0"
