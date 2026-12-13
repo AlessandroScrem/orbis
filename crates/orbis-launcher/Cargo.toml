@@ -6,6 +6,7 @@ default-run = "orbis"
 
 [dependencies]
 orbis-engine = { path = "../orbis-engine" }
+orbis-app = { path = "../orbis-app" }
 orbis-editor-ui = { path = "../orbis-editor-ui" }
 orbis-platform = { path = "../orbis-platform" }
 clap = "2.33.0"
