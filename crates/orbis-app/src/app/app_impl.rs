@@ -1,6 +1,6 @@
 use super::App;
 use orbis_engine::engine::Application;
-use orbis_engine::editor::EditorEvent;
+use crate::editor::EditorEvent;
 use crate::app::Settings;
 
 use crate::app::domain::events::SelectionEvent::{Hovered, Select, SelectIbl};
