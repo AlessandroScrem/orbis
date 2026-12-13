@@ -2,7 +2,7 @@ use super::ui_commands::UiCommands;
 use super::{EntityListUi, MenuBarUi, PropertyUi, SettingsUi, ViewportUi};
 use orbis_engine::{UiFrontend, UiTextures};
 use orbis_platform::{PlatformUi, UiFrontendFactory};
-use orbis_engine::editor::EditorCommandClient;
+use orbis_app::editor::EditorCommandClient;
 use crate::ui::tools;
 
 use imgui::Ui;
@@ -69,7 +69,7 @@ impl UiLayer {
         window: Arc<Window>,
         mut context: imgui::Context,
         adapter_string: String,
-        connection: orbis_engine::editor::EditorConnection,
+        connection: orbis_app::editor::EditorConnection,
     ) -> Self {
         tools::set_dark_theme_colors(context.style_mut());
         let io = context.io_mut();
@@ -162,11 +162,11 @@ impl UiLayer {
 }
 
 pub struct EditorUiFactory {
-    connection: Option<orbis_engine::editor::EditorConnection>,
+    connection: Option<orbis_app::editor::EditorConnection>,
 }
 
 impl EditorUiFactory {
-    pub fn new(connection: orbis_engine::editor::EditorConnection) -> Self {
+    pub fn new(connection: orbis_app::editor::EditorConnection) -> Self {
         Self { connection: Some(connection) }
     }
 }
