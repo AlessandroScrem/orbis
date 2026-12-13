@@ -2,9 +2,9 @@
 
 ## Status
 
-This document describes the **target architecture** for the phased separation of the application from the engine. It is an architectural proposal, not a description of the current code layout and not an instruction to perform the whole migration in one change.
+This document describes the **target architecture** and tracks the phased separation of the application from the engine. It is both the architectural reference and a record of the implementation progress; it is not an instruction to perform the whole migration in one change.
 
-The first refactor phase is documentation-only. Later phases will move responsibilities incrementally while keeping the workspace buildable.
+The initial documentation-only phase is complete. The current PR is implementing the application boundary incrementally while keeping the workspace buildable.
 
 ## Goals
 
@@ -356,12 +356,13 @@ This extraction boundary is the next code change. It should be implemented as a 
 
 ### Render extraction implementation status
 
-The first extraction step is now implemented in the current branch:
+The scene extraction and renderer-input boundary are implemented in the current branch:
 
 - Application-side `app::render_extraction` reads the Legion world and application components, including inherited visibility.
 - Renderer-facing `RenderObjects` contains plain mesh/light/bounds data and an opaque `RenderObjectId`; renderer modules no longer query ECS or import application components.
 - `FrameBuilder` consumes those render-facing values and no longer accepts `Globals`.
 - Picking/highlighting frame tasks and shadow selection use the opaque numeric ID rather than `legion::Entity`.
 - Tests cover mesh/light/bounds extraction and inherited hidden state.
+- `RenderFrameInput` now lives in the renderer module and contains the renderer-facing scene data, camera matrices/position and opaque selected-object ID. The CPU `AssetStore` is passed separately to frame preparation rather than being embedded in the frame snapshot.
 
-This is an incremental boundary, not the end of the App/Engine separation. The old `AppRenderData` contract still carries the concrete camera, `Globals`, asset store and selected Legion entity into frame preparation. The next step is to replace that aggregate with engine-owned frame inputs: camera matrices/position, renderer settings, asset access and an opaque selected-object ID. The application must retain the mapping from the opaque ID back to its ECS entity for editor selection.
+This is an incremental boundary, not the end of the App/Engine separation. The next work is to remove application/editor types from the engine lifecycle contract and runtime: `Application` still depends on `EditorServiceChannels` and `IblId`, `RuntimeApp` still requires `HasAssetStore`, and the engine still owns editor UI composition and Winit event-loop integration. Those dependencies must be replaced with narrow, application-neutral contracts before moving the application modules into `orbis-app`.
