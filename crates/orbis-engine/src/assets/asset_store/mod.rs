@@ -446,10 +446,10 @@ mod tests {
     #[test]
     fn register_maps_scene_indices_and_uses_image_pixels() {
         use crate::assets::loaded_scene::{
-            LoadedMaterial, LoadedMesh, LoadedNode, LoadedScene, LoadedSubMesh, LoadedTexture,
+            LoadedMaterial, LoadedMesh, LoadedNode, LoadedScene, LoadedSubMesh, LoadedTexture, LoadedTransform,
             TextureInfo,
         };
-        use crate::ecs::components::TransformComponent;
+        
 
         let mut store = AssetStore::default();
         let scene = LoadedScene {
@@ -482,7 +482,7 @@ mod tests {
             }],
             nodes: vec![LoadedNode {
                 name: "root".into(),
-                local_transform: TransformComponent::default(),
+                local_transform: LoadedTransform::default(),
                 mesh: Some(0),
                 children: Vec::new(),
             }],
