@@ -31,6 +31,14 @@ impl TextureStore {
         self.textures.get(&id)
     }
 
+    pub fn len(&self) -> usize {
+        self.textures.len()
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.textures.is_empty()
+    }
+
     pub(super) fn get_mut(&mut self, id: TextureId) -> Option<&mut TextureAsset> {
         self.textures.get_mut(&id)
     }
