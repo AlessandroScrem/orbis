@@ -1,7 +1,7 @@
 use std::sync::Arc;
 
 use orbis_engine::{
-    Application, Engine, InputEvent, KeyButton, MouseButton, PlatformEvent, UiFrontendFactory,
+    Application, Engine, InputEvent, KeyButton, MouseButton, PlatformEvent,
 };
 use orbis_engine::math::Vec2;
 use winit::{
@@ -228,10 +228,8 @@ impl<A: Application> ApplicationHandler for PlatformApplication<A> {
 /// Creates the native event loop and runs the supplied engine.
 pub fn run<A: Application>(
     engine: Engine<A>,
-    ui_factory: Box<dyn UiFrontendFactory>,
     width: u32,
     height: u32,
 ) -> Result<(), Box<dyn std::error::Error>> {
-    let _ = ui_factory;
     PlatformApplication::new(engine, width, height).run()
 }
