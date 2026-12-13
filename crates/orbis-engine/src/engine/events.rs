@@ -15,9 +15,7 @@ pub enum PlatformEvent {
 pub(crate) enum EngineRequest {
     CloseRequested,
     SetWindowTitle(String),
-    UpdateIblMaps(IblId),
-    ClearIblMaps,
-    ReadbackSelection((u32, u32), (u32, u32)),
+    Runtime(RuntimeRequest),
 }
 
 /// GPU/runtime work after platform lifecycle requests have been handled.
