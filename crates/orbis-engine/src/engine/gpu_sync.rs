@@ -3,8 +3,7 @@ use crate::assets::asset_store::{AssetEventKind, AssetId};
 use crate::assets::texture_asset::TextureDesc;
 use crate::assets::texture_upload::{TextureData, load_and_decode};
 use crate::assets::{IblId, TextureId};
-use crate::engine::{EngineRequest, RuntimeRequest};
-use crate::engine::core::EngineRequestQueue;
+use crate::engine::RuntimeRequest;
 use crate::gpu::texture::GpuTextureBuilder;
 use crate::gpu::{
     BindgroupLayoutKind, GpuCache, GpuContext, GpuManager, GpuMaterial, GpuMesh, GpuTextureCache,
@@ -124,7 +123,7 @@ struct TextureChanges {
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn sync_gpu_assets(
     asset_store: &mut AssetStore,
-    requests: &mut EngineRequestQueue,
+    requests: &mut Vec<RuntimeRequest>,
     gpu_context: &GpuContext,
     gpu_cache: &mut GpuCache,
     texture_loader: &mut TextureLoadService,
@@ -323,7 +322,7 @@ fn sync_meshes(
 /// Reconciles IBL GPU resources against the live CPU assets and HDR textures.
 fn sync_environments(
     asset_store: &AssetStore,
-    requests: &mut EngineRequestQueue,
+    requests: &mut Vec<RuntimeRequest>,
     gpu_context: &GpuContext,
     texture_cache: &GpuTextureCache,
     ibl_manager: &mut IblManager,
@@ -382,15 +381,15 @@ fn sync_environments(
         hdr_vec.push((asset.hrd_id, id));
 
         material_preview_renderer.invalidate_environment();
-        requests.request_engine(EngineRequest::Runtime(RuntimeRequest::UpdateIblMaps(id)));
+        requests.push(RuntimeRequest::UpdateIblMaps(id));
     }
 }
 
-fn select_fallback_ibl(hdr_vec: &[(TextureId, IblId)], bus: &mut EngineRequestQueue) {
+fn select_fallback_ibl(hdr_vec: &[(TextureId, IblId)], requests: &mut Vec<RuntimeRequest>) {
     if let Some((_, id)) = hdr_vec.first() {
-        bus.request_engine(EngineRequest::Runtime(RuntimeRequest::UpdateIblMaps(*id)));
+        requests.push(RuntimeRequest::UpdateIblMaps(*id));
     } else {
-        bus.request_engine(EngineRequest::Runtime(RuntimeRequest::ClearIblMaps));
+        requests.push(RuntimeRequest::ClearIblMaps);
     }
 }
 
