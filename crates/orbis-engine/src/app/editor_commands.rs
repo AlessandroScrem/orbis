@@ -125,17 +125,17 @@ impl App {
                 None
             }
             EntityCommand::AddLight => {
-                bus.send_domain(DomainEvent::Entity(EntityEvent::AddLight));
+                self.send_domain_event(DomainEvent::Entity(EntityEvent::AddLight));
                 None
             }
             EntityCommand::AddParent { entity } => {
-                bus.send_domain(DomainEvent::Entity(EntityEvent::AddParent(
+                self.send_domain_event(DomainEvent::Entity(EntityEvent::AddParent(
                     EntityRawU64::from_raw_u64(entity),
                 )));
                 None
             }
             EntityCommand::SetEnabled { entity, enabled } => {
-                bus.send_domain(DomainEvent::Entity(EntityEvent::DisableEntity(
+                self.send_domain_event(DomainEvent::Entity(EntityEvent::DisableEntity(
                     EntityRawU64::from_raw_u64(entity),
                     !enabled,
                 )));
@@ -149,10 +149,10 @@ impl App {
 
         match command {
             SelectionCommand::Select { entities } => {
-                bus.send_domain(Selection(SelectionEvent::Select(entities)));
+                self.send_domain_event(Selection(SelectionEvent::Select(entities)));
             }
             SelectionCommand::SelectIbl { id } => {
-                bus.send_domain(Selection(SelectionEvent::SelectIbl(id)));
+                self.send_domain_event(Selection(SelectionEvent::SelectIbl(id)));
             }
         }
     }
@@ -161,13 +161,13 @@ impl App {
         use crate::editor::SceneCommand;
 
         match command {
-            SceneCommand::Open(path) => bus.send_domain(DomainEvent::Scene(SceneEvent::Open(path))),
-            SceneCommand::Save => bus.send_domain(DomainEvent::Scene(SceneEvent::Save)),
+            SceneCommand::Open(path) => self.send_domain_event(DomainEvent::Scene(SceneEvent::Open(path))),
+            SceneCommand::Save => self.send_domain_event(DomainEvent::Scene(SceneEvent::Save)),
             SceneCommand::SaveAs(path) => {
-                bus.send_domain(DomainEvent::Scene(SceneEvent::SaveAs(path)))
+                self.send_domain_event(DomainEvent::Scene(SceneEvent::SaveAs(path)))
             }
-            SceneCommand::Clear => bus.send_domain(DomainEvent::Scene(SceneEvent::ClearScene)),
-            SceneCommand::CreateDemoCube => bus.send_domain(DomainEvent::Scene(
+            SceneCommand::Clear => self.send_domain_event(DomainEvent::Scene(SceneEvent::ClearScene)),
+            SceneCommand::CreateDemoCube => self.send_domain_event(DomainEvent::Scene(
                 SceneEvent::CreateDemoCube(TransformComponent::default()),
             )),
         }
@@ -178,10 +178,10 @@ impl App {
 
         match command {
             AssetCommand::LoadGltf(path) => {
-                bus.send_domain(DomainEvent::Assets(AssetEvent::LoadGltf(path)))
+                self.send_domain_event(DomainEvent::Assets(AssetEvent::LoadGltf(path)))
             }
             AssetCommand::AddIbl(path) => {
-                bus.send_domain(DomainEvent::Assets(AssetEvent::AddIbl(path)))
+                self.send_domain_event(DomainEvent::Assets(AssetEvent::AddIbl(path)))
             }
         }
     }
@@ -189,7 +189,7 @@ impl App {
     fn material_command(&mut self, command: MaterialCommand, bus: &mut EventBus) {
         match command {
             MaterialCommand::Update { id, desc } => {
-                bus.send_domain(DomainEvent::Assets(AssetEvent::UpdateMaterial(id, desc)));
+                self.send_domain_event(DomainEvent::Assets(AssetEvent::UpdateMaterial(id, desc)));
             }
         }
     }
@@ -199,15 +199,15 @@ impl App {
 
         match command {
             CameraCommand::Recenter => {
-                bus.send_domain(DomainEvent::Camera(CameraEvent::RecenterCamera))
+                self.send_domain_event(DomainEvent::Camera(CameraEvent::RecenterCamera))
             }
             CameraCommand::SetFov(value) => {
-                bus.send_domain(DomainEvent::Camera(CameraEvent::CameraFov(value)))
+                self.send_domain_event(DomainEvent::Camera(CameraEvent::CameraFov(value)))
             }
             CameraCommand::SetDistance(value) => {
-                bus.send_domain(DomainEvent::Camera(CameraEvent::CameraDistance(value)))
+                self.send_domain_event(DomainEvent::Camera(CameraEvent::CameraDistance(value)))
             }
-            CameraCommand::SetNearFar { near, far } => bus.send_domain(DomainEvent::Camera(
+            CameraCommand::SetNearFar { near, far } => self.send_domain_event(DomainEvent::Camera(
                 CameraEvent::CameraNearFar((near.max(0.1), far.max(near + 0.1))),
             )),
         }
@@ -218,43 +218,43 @@ impl App {
 
         match command {
             GlobalCommand::SetLightEnable(value) => {
-                bus.send_domain(DomainEvent::Global(GlobalEvent::LightEnable(value)))
+                self.send_domain_event(DomainEvent::Global(GlobalEvent::LightEnable(value)))
             }
             GlobalCommand::SetIblEnable(value) => {
-                bus.send_domain(DomainEvent::Global(GlobalEvent::IblEnable(value)))
+                self.send_domain_event(DomainEvent::Global(GlobalEvent::IblEnable(value)))
             }
             GlobalCommand::SetSkyboxEnable(value) => {
-                bus.send_domain(DomainEvent::Global(GlobalEvent::SkyboxEnable(value)))
+                self.send_domain_event(DomainEvent::Global(GlobalEvent::SkyboxEnable(value)))
             }
             GlobalCommand::SetSkyboxBlur(value) => {
-                bus.send_domain(DomainEvent::Global(GlobalEvent::SkyboxEnableBlur(value)))
+                self.send_domain_event(DomainEvent::Global(GlobalEvent::SkyboxEnableBlur(value)))
             }
             GlobalCommand::SetAxisEnable(value) => {
-                bus.send_domain(DomainEvent::Global(GlobalEvent::AxisEnable(value)))
+                self.send_domain_event(DomainEvent::Global(GlobalEvent::AxisEnable(value)))
             }
             GlobalCommand::SetBoundingBoxEnable(value) => {
-                bus.send_domain(DomainEvent::Global(GlobalEvent::BboxEnable(value)))
+                self.send_domain_event(DomainEvent::Global(GlobalEvent::BboxEnable(value)))
             }
             GlobalCommand::SetBoundingBoxAxisAligned(value) => {
-                bus.send_domain(DomainEvent::Global(GlobalEvent::BboxAxisAligned(value)))
+                self.send_domain_event(DomainEvent::Global(GlobalEvent::BboxAxisAligned(value)))
             }
             GlobalCommand::SetMipsWithCompute(value) => {
-                bus.send_domain(DomainEvent::Global(GlobalEvent::MipsCsEnable(value)))
+                self.send_domain_event(DomainEvent::Global(GlobalEvent::MipsCsEnable(value)))
             }
             GlobalCommand::SetEnvironmentRotation(value) => {
-                bus.send_domain(DomainEvent::Global(GlobalEvent::EnvRotation(value)))
+                self.send_domain_event(DomainEvent::Global(GlobalEvent::EnvRotation(value)))
             }
             GlobalCommand::SetDebugCode(value) => {
-                bus.send_domain(DomainEvent::Global(GlobalEvent::DebugCode(value)))
+                self.send_domain_event(DomainEvent::Global(GlobalEvent::DebugCode(value)))
             }
             GlobalCommand::SetExposure(value) => {
-                bus.send_domain(DomainEvent::Global(GlobalEvent::Exposure(value)))
+                self.send_domain_event(DomainEvent::Global(GlobalEvent::Exposure(value)))
             }
             GlobalCommand::SetIblIntensity(value) => {
-                bus.send_domain(DomainEvent::Global(GlobalEvent::IblIntensity(value)))
+                self.send_domain_event(DomainEvent::Global(GlobalEvent::IblIntensity(value)))
             }
             GlobalCommand::SetTonemap(value) => {
-                bus.send_domain(DomainEvent::Global(GlobalEvent::TonemapFilter(value)))
+                self.send_domain_event(DomainEvent::Global(GlobalEvent::TonemapFilter(value)))
             }
         }
     }

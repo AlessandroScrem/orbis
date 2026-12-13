@@ -86,7 +86,7 @@ pub fn handle_scene_event(app: &mut App, event: SceneEvent, bus: &mut EventBus) 
                 transform,
             );
             app.editor_scene_revision = app.editor_scene_revision.wrapping_add(1);
-            bus.send_domain(DomainEvent::Camera(CameraEvent::RecenterCamera));
+            app.send_domain_event(DomainEvent::Camera(CameraEvent::RecenterCamera));
         }
         SceneEvent::AddLightComponent(light_component, tag, transform) => {
             light::add(
@@ -111,7 +111,7 @@ pub fn handle_global_event(app: &mut App, event: GlobalEvent, bus: &mut EventBus
     match event {
         GlobalEvent::LightEnable(flag) => {
             g.light_enable = flag;
-            bus.send_domain(DomainEvent::Entity(EntityEvent::EnableAllLight(flag)));
+            app.send_domain_event(DomainEvent::Entity(EntityEvent::EnableAllLight(flag)));
         }
         GlobalEvent::IblEnable(flag) => g.ibl_enable = flag,
         GlobalEvent::SkyboxEnable(flag) => g.skybox_enable = flag,
@@ -162,7 +162,7 @@ pub fn handle_asset_event(app: &mut App, event: AssetEvent, bus: &mut EventBus) 
         AssetEvent::LoadGltf(path) => {
             if let Some(loaded) = crate::assets::gltf_loader::load_gltf(path) {
                 info!("Loaded: {} Meshes", loaded.meshes.len());
-                bus.send_domain(DomainEvent::Scene(SceneEvent::AddComponent(
+                app.send_domain_event(DomainEvent::Scene(SceneEvent::AddComponent(
                     loaded,
                     TransformComponent::default(),
                 )));
