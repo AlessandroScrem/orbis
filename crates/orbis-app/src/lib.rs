@@ -1,4 +1,6 @@
 mod app;
+mod camera;
+mod globals;
 mod scene;
 
 pub mod editor;
