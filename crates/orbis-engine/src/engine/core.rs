@@ -6,6 +6,25 @@ use crate::input::InputEvent;
 use crate::ui::{UiFrontend, UiFrontendFactory};
 use winit::event::Event;
 
+#[derive(Default)]
+struct EngineRequestBatch {
+    runtime_requests: Vec<RuntimeRequest>,
+    window_title: Option<String>,
+    close_requested: bool,
+}
+
+fn collect_engine_requests(requests: impl IntoIterator<Item = EngineRequest>) -> EngineRequestBatch {
+    let mut batch = EngineRequestBatch::default();
+    for request in requests {
+        match request {
+            EngineRequest::CloseRequested => batch.close_requested = true,
+            EngineRequest::SetWindowTitle(title) => batch.window_title = Some(title),
+            EngineRequest::Runtime(request) => batch.runtime_requests.push(request),
+        }
+    }
+    batch
+}
+
 pub(crate) struct EngineRequestQueue {
     engine_requests: std::collections::VecDeque<EngineRequest>,
 }
@@ -140,20 +159,13 @@ impl<A: Application> Engine<A> {
     ) -> Option<String> {
         app.on_input(runtime.handle_input());
 
-        let mut runtime_requests = Vec::new();
-        let mut window_title = None;
-        for request in requests.drain_engine_requests() {
-            match request {
-                EngineRequest::CloseRequested => {
-                    runtime.wait_for_exit = true;
-                    app.on_platform_event(PlatformEvent::CloseRequested);
-                }
-                EngineRequest::SetWindowTitle(title) => window_title = Some(title),
-                EngineRequest::Runtime(request) => runtime_requests.push(request),
-            }
+        let batch = collect_engine_requests(requests.drain_engine_requests());
+        if batch.close_requested {
+            runtime.wait_for_exit = true;
+            app.on_platform_event(PlatformEvent::CloseRequested);
         }
-        runtime.handle_runtime_requests(runtime_requests);
-        window_title
+        runtime.handle_runtime_requests(batch.runtime_requests);
+        batch.window_title
     }
 
     fn update_and_render_frame(app: &mut A, requests: &mut EngineRequestQueue, runtime: &mut Runtime, frontend: &mut dyn UiFrontend) {
@@ -176,6 +188,29 @@ impl<A: Application> Engine<A> {
 mod tests {
     use super::EngineRequestQueue;
     use crate::engine::EngineRequest;
+
+    #[test]
+    fn engine_requests_are_split_by_owner() {
+        use super::collect_engine_requests;
+        use crate::engine::{EngineRequest, RuntimeRequest};
+
+        let batch = collect_engine_requests([
+            EngineRequest::SetWindowTitle("first".into()),
+            EngineRequest::Runtime(RuntimeRequest::ClearIblMaps),
+            EngineRequest::CloseRequested,
+            EngineRequest::SetWindowTitle("last".into()),
+            EngineRequest::Runtime(RuntimeRequest::ReadbackSelection((1, 2), (3, 4))),
+        ]);
+
+        assert!(batch.close_requested);
+        assert_eq!(batch.window_title.as_deref(), Some("last"));
+        assert_eq!(batch.runtime_requests.len(), 2);
+        assert!(matches!(batch.runtime_requests[0], RuntimeRequest::ClearIblMaps));
+        assert!(matches!(
+            batch.runtime_requests[1],
+            RuntimeRequest::ReadbackSelection((1, 2), (3, 4))
+        ));
+    }
 
     #[test]
     fn request_queue_preserves_order_and_drains_once() {
