@@ -22,6 +22,7 @@ use crate::renderer::scene_renderer::SceneRenderContext;
 use crate::renderer::{MaterialPreviewRenderer, SceneRenderer};
 use crate::ui::UiLayer;
 use crate::winit_bridge::WindowHandle;
+use winit::event::Event;
 
 pub struct Runtime {
     pub window: WindowHandle,
@@ -113,6 +114,15 @@ impl Runtime {
             picking: PickingService,
             texture_loader: TextureLoadService::new(),
             ui_statistics: UiStatistics::default(),
+        }
+    }
+
+    /// Forwards a platform event to the UI first, then to the engine input state
+    /// unless the UI requests mouse capture.
+    pub(crate) fn handle_platform_event<T>(&mut self, event: &Event<T>) {
+        self.uilayer.handle_event(&self.window, event);
+        if !self.uilayer.want_capture_mouse() {
+            self.input.update_events(event);
         }
     }
 

@@ -105,10 +105,7 @@ impl<A: RuntimeApp> ApplicationHandler for MyApplication<A> {
         };
 
         let event: Event<()> = Event::DeviceEvent { device_id, event };
-        runtime.uilayer.handle_event(&runtime.window, &event);
-        if !runtime.uilayer.want_capture_mouse() {
-            runtime.input.update_events(&event);
-        }
+        runtime.handle_platform_event(&event);
     }
 
     fn about_to_wait(&mut self, event_loop: &ActiveEventLoop) {
@@ -152,10 +149,7 @@ impl<A: RuntimeApp> ApplicationHandler for MyApplication<A> {
                 window_id,
                 event: event.clone(),
             };
-            runtime.uilayer.handle_event(&runtime.window, &evt);
-            if !runtime.uilayer.want_capture_mouse() {
-                runtime.input.update_events(&evt);
-            }
+            runtime.handle_platform_event(&evt);
         }
 
         match event {
