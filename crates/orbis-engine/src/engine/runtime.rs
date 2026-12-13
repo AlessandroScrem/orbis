@@ -22,7 +22,6 @@ use std::sync::Arc;
 use winit::window::Window;
 
 pub(crate) struct Runtime {
-    pub(crate) window: Arc<Window>,
     pub gpu_context: GpuContext,
     pub gpu_surface: GpuSurface,
     pub gpu_cache: GpuCache,
@@ -87,7 +86,6 @@ impl Runtime {
         let scene_renderer = SceneRenderer::new();
         let ui_frontend = ui_factory.create(&window, imgui_context, gpu_context.get_adapter_string());
         let runtime = Self {
-            window: window.clone(),
             input: Input::new(),
             scene_renderer,
             material_preview_renderer: MaterialPreviewRenderer::new(&gpu_context.device),
