@@ -1,4 +1,4 @@
-use crate::assets::AssetStore;
+use crate::assets::{AssetStore, IblId};
 use crate::engine::core::EventBus;
 use crate::engine::editor::EditorBackend;
 use crate::renderer::render_objects::{RenderObjectId, RenderObjects};

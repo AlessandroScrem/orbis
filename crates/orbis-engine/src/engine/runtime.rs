@@ -231,7 +231,11 @@ impl Runtime {
             &mut self.material_preview_renderer,
         )
     }
-<A: Application + HasAssetStore + EditorBackend>(&mut self, app: &mut A, bus: &mut EventBus) {
+pub fn update_ui<A: Application + HasAssetStore + EditorBackend>(
+        &mut self,
+        app: &mut A,
+        bus: &mut EventBus,
+    ) {
         let asset_store = app.asset_store();
         self.ui_statistics.update(
             &mut self.editor_service,
