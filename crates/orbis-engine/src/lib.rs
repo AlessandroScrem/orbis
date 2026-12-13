@@ -24,7 +24,6 @@ pub use editor::EditorServiceChannels;
 pub use engine::{Application, EngineRequestSink};
 pub use ui::UiFrontend;
 pub use ui::UiTextures;
-pub use ui::UiFrontendFactory;
 pub use ecs::entity_id::EntityRawU64;
 
 pub(crate) use bounding_box::BoundingBox;
@@ -40,34 +39,38 @@ pub struct Engine<A: Application> {
 }
 
 impl<A: Application> Engine<A> {
-    pub fn new(app: A, ui_factory: Box<dyn UiFrontendFactory>) -> Self {
+    pub fn new(app: A) -> Self {
         Self {
-            inner: engine::core::Engine::new(app, ui_factory),
+            inner: engine::core::Engine::new(app),
         }
     }
 
-    pub fn resume(&mut self, window: std::sync::Arc<winit::window::Window>) {
-        self.inner.resume(window);
+    pub fn resume<W>(
+        &mut self,
+        window: std::sync::Arc<W>,
+        window_size: (u32, u32),
+        hidpi_factor: f64,
+    ) -> Option<(imgui::Context, String)>
+    where
+        W: raw_window_handle::HasWindowHandle
+            + raw_window_handle::HasDisplayHandle
+            + Send
+            + Sync
+            + 'static,
+    {
+        self.inner.resume(window, window_size, hidpi_factor)
     }
 
     pub fn handle_platform_message(&mut self, event: engine::PlatformEvent) {
         self.inner.handle_platform_message(event);
     }
 
-    pub fn handle_ui_platform_event(
-        &mut self,
-        window: &winit::window::Window,
-        event: &winit::event::Event<()>,
-    ) -> bool {
-        self.inner.handle_ui_platform_event(window, event)
-    }
-
     pub fn handle_input_event(&mut self, event: input::InputEvent, capture_mouse: bool) {
         self.inner.handle_input_event(event, capture_mouse);
     }
 
-    pub fn tick(&mut self, minimized: bool, window: &winit::window::Window) -> Option<String> {
-        self.inner.tick(minimized, window)
+    pub fn tick(&mut self, minimized: bool, frontend: &mut dyn UiFrontend) -> Option<String> {
+        self.inner.tick(minimized, frontend)
     }
 
     pub fn should_exit(&self) -> bool {
