@@ -60,7 +60,7 @@ impl App {
 }
 
 impl Application for App {
-    fn init(&mut self, _bus: &mut EventBus) {
+    fn init(&mut self) {
         let timer = std::time::Instant::now();
         self.settings = Settings::load();
         crate::ecs::components::light::new(&mut self.current_scene.world);
@@ -107,7 +107,7 @@ impl Application for App {
             .set_aspect(width.max(1) as f32 / height.max(1) as f32);
     }
 
-    fn on_drop(&mut self, path: std::path::PathBuf, _bus: &mut EventBus) {
+    fn on_drop(&mut self, path: std::path::PathBuf) {
         match path.extension().and_then(|ext| ext.to_str()) {
             Some("json") => self.send_domain_event(DomainEvent::Scene(SceneEvent::Open(path))),
             Some("gltf") | Some("glb") => {

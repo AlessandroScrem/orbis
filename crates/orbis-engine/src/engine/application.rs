@@ -9,13 +9,13 @@ use std::path::PathBuf;
 /// Implementations own application state; the engine only calls these hooks
 /// and consumes the renderer-facing snapshot returned by `render_data`.
 pub trait Application {
-    fn init(&mut self, bus: &mut EventBus);
+    fn init(&mut self);
     fn render_data(&self) -> RenderFrameInput<'_>;
     fn on_input(&mut self, input: InputFrame);
     fn on_update(&mut self, bus: &mut EventBus);
     fn on_events(&mut self, bus: &mut EventBus);
     fn on_resize(&mut self, width: u32, height: u32);
-    fn on_drop(&mut self, path: PathBuf, bus: &mut EventBus);
+    fn on_drop(&mut self, path: PathBuf);
     fn on_close(&mut self);
 }
 

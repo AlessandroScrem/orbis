@@ -72,7 +72,7 @@ impl<A: RuntimeApp> Engine<A> {
 
         debug!("App resumed");
         let Self { app, bus, ui_factory, runtime: runtime_slot, ui_frontend: frontend_slot } = self;
-        app.init(bus);
+        app.init();
         let (runtime, frontend) = Runtime::new(window, ui_factory.as_mut());
         *runtime_slot = Some(runtime);
         *frontend_slot = Some(frontend);
@@ -91,7 +91,7 @@ impl<A: RuntimeApp> Engine<A> {
                 self.app.on_close();
                 runtime.wait_for_exit = true;
             }
-            PlatformEvent::DroppedFile(path) => self.app.on_drop(path, &mut self.bus),
+            PlatformEvent::DroppedFile(path) => self.app.on_drop(path),
         }
     }
 
