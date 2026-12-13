@@ -14,7 +14,7 @@ use crate::globals::Globals;
 use orbis_engine::{
     assets::{
         AssetStore, LoadedMaterial, LoadedMesh, LoadedNode, LoadedScene, LoadedSubMesh,
-        LoadedTexture, MeshVertexData, RegisteredScene, TextureInfo, gltf_loader::load_gltf,
+        LoadedTexture, LoadedTransform, MeshVertexData, RegisteredScene, TextureInfo, gltf_loader::load_gltf,
         register_scene,
     },
     ecs::components::*,
@@ -214,7 +214,7 @@ pub fn spawn_scene(
         let transform = if *node_idx == 0 {
             root_transform.clone()
         } else {
-            node.local_transform.clone()
+            TransformComponent { position: node.local_transform.position, rotation: node.local_transform.rotation, scale: node.local_transform.scale }
         };
         let entity = world.push((
             TagComponent {
@@ -413,7 +413,7 @@ pub(crate) fn demo_cube_scene() -> LoadedScene {
         }],
         nodes: vec![LoadedNode {
             name: "Demo Cube".into(),
-            local_transform: TransformComponent::default(),
+            local_transform: LoadedTransform::default(),
             mesh: Some(0),
             children: Vec::new(),
         }],
