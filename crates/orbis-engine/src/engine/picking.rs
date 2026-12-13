@@ -13,16 +13,10 @@ impl PickingService {
         input: &Input,
         gpu: &GpuContextRef,
         entity_id_texture: &wgpu::Texture,
-        mut on_hovered: impl FnMut(Option<u64>),
-        mut on_selection: impl FnMut(Vec<u64>),
+        mut on_result: impl FnMut(QueryResult),
     ) {
         if let Some(result) = readback.poll_results() {
-            match result {
-                QueryResult::Pick(id) => {
-                    on_hovered(id);
-                }
-                QueryResult::Selection(entities) => on_selection(entities),
-            }
+            on_result(result);
         }
 
         if input.is_cursor_moved() {

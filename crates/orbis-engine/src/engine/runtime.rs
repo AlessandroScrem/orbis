@@ -9,7 +9,7 @@ use crate::engine::editor::{EditorBackend, EditorService};
 use crate::engine::frame_preparation;
 use crate::engine::picking::PickingService;
 use crate::engine::presentation;
-use crate::engine::readback::ReadbackManager;
+use crate::engine::readback::{QueryResult, ReadbackManager};
 use crate::engine::ui_statistics::UiStatistics;
 use crate::gpu::pipeline_manager::PipelineManager;
 use crate::gpu::{
@@ -131,8 +131,10 @@ impl Runtime {
             &self.input,
             &self.gpu_context.as_ref(),
             entity_id_texture,
-            |entity| app.on_hovered(entity),
-            |entities| app.on_selection(entities),
+            |result| match result {
+                QueryResult::Pick(entity) => app.on_hovered(entity),
+                QueryResult::Selection(entities) => app.on_selection(entities),
+            },
         );
         let input = &self.input;
         if input.is_mouse_dragging(MouseButton::Left) && input.any_key_down() {
