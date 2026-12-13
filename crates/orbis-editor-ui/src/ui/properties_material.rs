@@ -1,9 +1,7 @@
 use imgui::{Drag, Image, TreeNodeFlags, Ui};
 
-use orbis_engine::{
-    assets::material_desc::{MaterialDesc, MaterialTextureSlot},
-    editor::{MaterialCommand, MaterialDto},
-};
+use orbis_engine::assets::material_desc::{MaterialDesc, MaterialTextureSlot};
+use orbis_app::editor::{MaterialCommand, MaterialDto};
 use crate::ui::UiContext;
 
 pub fn draw(ui: &Ui, ctx: &mut UiContext, materials: &mut [MaterialDto]) {
