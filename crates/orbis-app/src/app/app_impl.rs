@@ -63,11 +63,13 @@ impl Application for App {
         let timer = std::time::Instant::now();
         self.settings = Settings::load();
         crate::ecs::components::light::new(&mut self.current_scene.world);
-        const HDRPATH: &str = orbis_engine::asset_path!("core/Cannon_Exterior.hdr");
-        let hdr_texture_asset =
-            TextureAsset::from_file(HDRPATH, orbis_engine::assets::texture_asset::TextureUsage::HDR16);
+        let hdr_path = orbis_engine::asset_path("core/Cannon_Exterior.hdr");
+        let hdr_texture_asset = TextureAsset::from_file(
+            hdr_path.clone(),
+            orbis_engine::assets::texture_asset::TextureUsage::HDR16,
+        );
         let hdr_id = self.asset_store.create_texture(hdr_texture_asset);
-        let ibl_id = self.asset_store.create_ibl(IblAsset::new(hdr_id, HDRPATH));
+        let ibl_id = self.asset_store.create_ibl(IblAsset::new(hdr_id, hdr_path));
         self.asset_store.release(hdr_id.into());
         self.send_domain_event(DomainEvent::Selection(SelectIbl(ibl_id)));
         debug!("App initialized in {} ms", timer.elapsed().as_millis());
