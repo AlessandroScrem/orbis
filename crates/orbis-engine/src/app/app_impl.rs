@@ -1,12 +1,11 @@
 use super::App;
-use crate::engine::{Application, HasAssetStore};
+use crate::engine::Application;
 use crate::editor::{EditorEvent, EditorResourceStatsData, EditorStatisticsData};
 use crate::app::Settings;
 
 use crate::app::domain::events::SelectionEvent::{Hovered, Select, SelectIbl};
 use crate::app::domain::events::CameraEvent;
 use crate::app::domain::events::{AssetEvent, DomainEvent, SceneEvent};
-use crate::assets::AssetStore;
 use crate::assets::TextureAsset;
 use crate::assets::ibl_asset::IblAsset;
 use crate::ecs::entity_id::EntityRawU64;
@@ -18,15 +17,6 @@ use crate::renderer::RenderFrameInput;
 use crate::renderer::render_objects::RenderObjectId;
 use crate::renderer::uniform::CameraFrame;
 
-impl HasAssetStore for App {
-    fn asset_store(&self) -> &AssetStore {
-        &self.asset_store
-    }
-
-    fn asset_store_mut(&mut self) -> &mut AssetStore {
-        &mut self.asset_store
-    }
-}
 impl App {
     fn handle_input(&mut self, input: InputFrame) {
         let dragging = input.cursor_moved;
@@ -60,6 +50,14 @@ impl App {
 }
 
 impl Application for App {
+    fn asset_store(&self) -> &crate::assets::AssetStore {
+        &self.asset_store
+    }
+
+    fn asset_store_mut(&mut self) -> &mut crate::assets::AssetStore {
+        &mut self.asset_store
+    }
+
     fn init(&mut self) {
         let timer = std::time::Instant::now();
         self.settings = Settings::load();
