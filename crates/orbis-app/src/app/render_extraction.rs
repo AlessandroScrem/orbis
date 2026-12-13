@@ -2,14 +2,13 @@ use std::collections::{HashMap, HashSet};
 
 use legion::{Entity, EntityStore, World};
 
+use crate::ecs::components::{
+    BoundingBoxComponent, GlobalModelComponent, Hidden, HierarchyComponent, LightComponent,
+    MeshComponent,
+};
 use crate::ecs::entity_id::EntityRawU64;
-
 use crate::globals::Globals;
 use orbis_engine::{
-    
-        BoundingBoxComponent, GlobalModelComponent, Hidden, HierarchyComponent, LightComponent,
-        MeshComponent,
-    },
     math::Vec4,
     renderer::{
         BboxRenderObject, LightRenderObject, MeshRenderObject, RenderObjectId, RenderObjects,
