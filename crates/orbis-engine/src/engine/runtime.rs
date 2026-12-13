@@ -22,10 +22,6 @@ use crate::ui::{UiFrontend, UiFrontendFactory, UiTextures};
 use crate::winit_bridge::WindowHandle;
 use winit::event::Event;
 
-pub(crate) enum RuntimeApplicationEvent {
-    CloseRequested,
-}
-
 pub(crate) struct Runtime {
     pub(crate) window: WindowHandle,
     pub gpu_context: GpuContext,
@@ -140,13 +136,13 @@ impl Runtime {
     pub(crate) fn handle_runtime_events(
         &mut self,
         requests: &mut EngineRequestQueue,
-        mut dispatch_application_event: impl FnMut(RuntimeApplicationEvent),
+        mut on_close_requested: impl FnMut(),
     ) -> Option<String> {
         let mut window_title = None;
         for event in requests.drain_engine_requests() {
             match event {
                 EngineRequest::CloseRequested => {
-                    dispatch_application_event(RuntimeApplicationEvent::CloseRequested);
+                    on_close_requested();
                     self.wait_for_exit = true;
                 }
                 EngineRequest::SetWindowTitle(title) => {
