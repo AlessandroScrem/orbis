@@ -97,7 +97,7 @@ impl<A: Application> Engine<A> {
     }
 
     /// Sends native events to the UI frontend before updating engine input.
-    pub(crate) fn handle_platform_event(&mut self, event: &Event<()>) -> bool {
+    pub(crate) fn handle_ui_platform_event(&mut self, event: &Event<()>) -> bool {
         let Some(runtime) = self.runtime.as_ref() else { return false; };
         let Some(frontend) = self.ui_frontend.as_mut() else { return false; };
         frontend.handle_event(&runtime.window, event);
