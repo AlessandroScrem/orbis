@@ -13,6 +13,7 @@ harness = false
 
 [dependencies]
 orbis-engine = { path = "../orbis-engine" }
+cgmath = "0.18.0"
 legion = { version = "0.4.0", features = ["extended-tuple-impls"] }
 serde = { version = "1.0.228", features = ["derive"] }
 serde_json = "1.0.149"
