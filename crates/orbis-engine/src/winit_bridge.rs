@@ -9,7 +9,7 @@ use winit::{
 };
 
 use crate::engine::RuntimeApp;
-use crate::engine::{Engine, RuntimeEvent};
+use crate::engine::{Engine, PlatformEvent, RuntimeEvent};
 use crate::ui::UiFrontendFactory;
 
 pub(crate) type WindowHandle = Arc<Window>;
@@ -142,10 +142,10 @@ impl<A: RuntimeApp> ApplicationHandler for MyApplication<A> {
 
         match event {
             WindowEvent::CloseRequested => {
-                self.engine.bus.send_runtime(RuntimeEvent::CloseRequested);
+                self.engine.handle_platform_message(PlatformEvent::CloseRequested);
             }
             WindowEvent::Resized(size) => {
-                self.engine.bus.send_runtime(RuntimeEvent::Resize {
+                self.engine.handle_platform_message(PlatformEvent::Resized {
                     width: size.width,
                     height: size.height,
                 });
@@ -158,9 +158,7 @@ impl<A: RuntimeApp> ApplicationHandler for MyApplication<A> {
                 }
             }
             WindowEvent::DroppedFile(path) => {
-                self.engine
-                    .bus
-                    .send_runtime(RuntimeEvent::DroppedFile(path));
+                self.engine.handle_platform_message(PlatformEvent::DroppedFile(path));
             }
             _ => {}
         }

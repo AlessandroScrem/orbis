@@ -1,7 +1,7 @@
 use super::Runtime;
 use crate::engine::RuntimeApp;
 use crate::assets::IblId;
-use crate::engine::RuntimeEvent;
+use crate::engine::{PlatformEvent, RuntimeEvent};
 use crate::prelude::*;
 use crate::ui::{UiFrontend, UiFrontendFactory};
 use winit::event::Event;
@@ -86,6 +86,23 @@ impl<A: RuntimeApp> Engine<A> {
         let (runtime, frontend) = Runtime::new(window, ui_factory.as_mut());
         *runtime_slot = Some(runtime);
         *frontend_slot = Some(frontend);
+    }
+
+    /// Dispatches platform lifecycle messages without routing them through the app command bus.
+    pub(crate) fn handle_platform_message(&mut self, event: PlatformEvent) {
+        let Some(runtime) = self.runtime.as_mut() else { return; };
+        match event {
+            PlatformEvent::Resized { width, height } => {
+                if width == 0 || height == 0 { return; }
+                runtime.resize(width, height);
+                self.app.on_resize(width, height);
+            }
+            PlatformEvent::CloseRequested => {
+                self.app.on_close();
+                runtime.wait_for_exit = true;
+            }
+            PlatformEvent::DroppedFile(path) => self.app.on_drop(path, &mut self.bus),
+        }
     }
 
     /// Sends native events to the UI frontend before updating engine input.

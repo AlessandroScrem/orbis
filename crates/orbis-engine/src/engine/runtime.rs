@@ -147,25 +147,10 @@ impl Runtime {
         let mut window_title = None;
         for event in bus.drain_runtime() {
             match event {
-                RuntimeEvent::Resize { width, height } => {
-                    if width == 0 || height == 0 {
-                        return window_title;
-                    }
-                    presentation::resize(
-                        &self.gpu_context,
-                        &mut self.gpu_surface,
-                        &mut self.gpu_manager,
-                        width,
-                        height,
-                    );
-                    self.refresh_pbrmap_bindgroup();
-                    dispatch_application_event(RuntimeApplicationEvent::Resized { width, height }, bus);
-                }
                 RuntimeEvent::CloseRequested => {
                     dispatch_application_event(RuntimeApplicationEvent::CloseRequested, bus);
                     self.wait_for_exit = true;
                 }
-                RuntimeEvent::DroppedFile(path) => dispatch_application_event(RuntimeApplicationEvent::DroppedFile(path), bus),
                 RuntimeEvent::SetWindowTitle(title) => {
                     window_title = Some(title);
                     info!("Set window title");
@@ -197,6 +182,17 @@ impl Runtime {
             }
         }
         window_title
+    }
+
+    pub(crate) fn resize(&mut self, width: u32, height: u32) {
+        presentation::resize(
+            &self.gpu_context,
+            &mut self.gpu_surface,
+            &mut self.gpu_manager,
+            width,
+            height,
+        );
+        self.refresh_pbrmap_bindgroup();
     }
 
     fn refresh_pbrmap_bindgroup(&mut self) {
