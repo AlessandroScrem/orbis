@@ -2,6 +2,8 @@ use std::collections::{HashMap, HashSet};
 
 use legion::{Entity, EntityStore, World};
 
+use crate::ecs::entity_id::EntityRawU64;
+
 use crate::{
     Globals,
     ecs::components::{
@@ -105,9 +107,10 @@ fn extract_lights(world: &World, visibility: &mut HashMap<Entity, bool>) -> Vec<
             if is_hidden_cached(world, *entity, visibility) {
                 return None;
             }
-            let position = (transform.mat * Vec4::new(0.0, 0.0, 0.0, 1.0))
+            let position: [f32; 3] = (transform.mat * Vec4::new(0.0, 0.0, 0.0, 1.0))
                 .truncate()
                 .into();
+            let position = position.into();
             Some(LightRenderObject {
                 id: RenderObjectId(entity.as_raw_u64()),
                 color: light.color,
