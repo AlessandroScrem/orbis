@@ -29,11 +29,14 @@ pub struct Settings {
 }
 
 impl Settings {
-    const FILE: &'static str = orbis_engine::project_path!("settings.json");
     const MAX_RECENT: usize = 5;
 
+    fn file_path() -> PathBuf {
+        orbis_engine::project_path("settings.json")
+    }
+
     pub fn load() -> Self {
-        match fs::read_to_string(Self::FILE) {
+        match fs::read_to_string(Self::file_path()) {
             Ok(data) => serde_json::from_str(&data).unwrap_or_default(),
             Err(_) => Self::default(),
         }
@@ -42,7 +45,7 @@ impl Settings {
     pub fn save(&self) -> std::io::Result<()> {
         let data = serde_json::to_string_pretty(self).expect("Failed to serialize settings");
 
-        fs::write(Self::FILE, data)
+        fs::write(Self::file_path(), data)
     }
 
     pub fn add_recent_file(&mut self, file: RecentFile) {
