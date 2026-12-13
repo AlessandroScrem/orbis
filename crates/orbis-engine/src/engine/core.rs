@@ -105,3 +105,23 @@ impl<A: RuntimeApp> Engine<A> {
         runtime.render(app);
     }
 }
+
+
+#[cfg(test)]
+mod tests {
+    use super::EventBus;
+    use crate::assets::IblId;
+
+    #[test]
+    fn selected_ibl_notifications_are_drained_once() {
+        let mut bus = EventBus::new();
+        let first = IblId::new(1);
+        let second = IblId::new(2);
+
+        bus.send_ibl_selected(first);
+        bus.send_ibl_selected(second);
+
+        assert_eq!(bus.drain_selected_ibls(), vec![first, second]);
+        assert!(bus.drain_selected_ibls().is_empty());
+    }
+}
