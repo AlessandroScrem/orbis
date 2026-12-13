@@ -26,8 +26,8 @@ pub(crate) enum RuntimeApplicationEvent {
     CloseRequested,
 }
 
-pub struct Runtime {
-    pub window: WindowHandle,
+pub(crate) struct Runtime {
+    pub(crate) window: WindowHandle,
     pub gpu_context: GpuContext,
     pub gpu_surface: GpuSurface,
     pub gpu_cache: GpuCache,
@@ -43,7 +43,7 @@ pub struct Runtime {
     pub imgui_render: ImguiRender,
     pub hdr_vec: Vec<(TextureId, IblId)>,
     active_ibl_id: Option<IblId>,
-    pub wait_for_exit: bool,
+    pub(crate) wait_for_exit: bool,
     texture_loader: TextureLoadService,
     ui_statistics: UiStatistics,
 }
@@ -118,7 +118,7 @@ impl Runtime {
         if !capture_mouse { self.input.update_events(event); }
     }
 
-    pub fn handle_input(&mut self) -> InputFrame {
+    pub(crate) fn handle_input(&mut self) -> InputFrame {
         let entity_id_texture = self
             .gpu_manager
             .get_framebuffer_texture(crate::gpu::FramebufferKind::EntityId);
@@ -137,7 +137,7 @@ impl Runtime {
         input_frame
     }
 
-    pub fn handle_runtime_events(
+    pub(crate) fn handle_runtime_events(
         &mut self,
         requests: &mut EngineRequestQueue,
         mut dispatch_application_event: impl FnMut(RuntimeApplicationEvent),
@@ -203,7 +203,7 @@ impl Runtime {
         }
     }
 
-    pub fn sync_gpu_assets(&mut self, asset_store: &mut AssetStore, requests: &mut EngineRequestQueue) -> Vec<IblId> {
+    pub(crate) fn sync_gpu_assets(&mut self, asset_store: &mut AssetStore, requests: &mut EngineRequestQueue) -> Vec<IblId> {
         super::gpu_sync::sync_gpu_assets(
             asset_store,
             requests,
@@ -218,7 +218,7 @@ impl Runtime {
         )
     }
 
-    pub fn update_ui(&mut self, asset_store: &AssetStore) -> (crate::engine::statistics::EngineFrameStatistics, crate::engine::statistics::EngineResourceStatistics) {
+    pub(crate) fn update_ui(&mut self, asset_store: &AssetStore) -> (crate::engine::statistics::EngineFrameStatistics, crate::engine::statistics::EngineResourceStatistics) {
         let (statistics, resources) = self.ui_statistics.update(
             &self.scene_renderer, asset_store, &self.gpu_cache, &self.shadow_manager, &self.ibl_manager,
         );
@@ -236,7 +236,7 @@ impl Runtime {
         self.material_preview_renderer.set_material(material);
     }
 
-    pub fn render(&mut self, render_input: RenderFrameInput<'_>, asset_store: &AssetStore, draw_data: &imgui::DrawData) {
+    pub(crate) fn render(&mut self, render_input: RenderFrameInput<'_>, asset_store: &AssetStore, draw_data: &imgui::DrawData) {
         let mut encoder = self.gpu_context.create_encoder();
         if let Some(frame) = self.gpu_surface.get_frame() {
             let target = frame.texture.create_view(&Default::default());
