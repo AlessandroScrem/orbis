@@ -2,7 +2,7 @@ use super::{App, Application, HasAssetStore};
 use super::editor_backend::EditorBackend;
 use crate::editor::{EditorCommand, EditorEvent, EditorResourceStatsData, EditorServiceChannels, EditorStatisticsData, Query, QueryResponse, QueryResult};
 use crate::app::Settings;
-use crate::app::application::AppRenderData;
+
 use crate::app::domain::events::SelectionEvent::{Hovered, Select, SelectIbl};
 use crate::app::domain::events::CameraEvent;
 use crate::app::domain::events::{AssetEvent, DomainEvent, SceneEvent};
@@ -35,6 +35,7 @@ impl EditorService {
     }
 }
 use crate::prelude::*;
+use crate::engine::frame_preparation::RenderFrameInput;
 use crate::renderer::render_objects::RenderObjectId;
 use crate::renderer::uniform::CameraFrame;
 
@@ -94,8 +95,8 @@ impl Application for App {
         }
     }
 
-    fn render_data(&self) -> AppRenderData<'_> {
-        AppRenderData {
+    fn render_data(&self) -> RenderFrameInput<'_> {
+        RenderFrameInput {
             render_objects: &self.current_scene.render_objects,
             camera: CameraFrame {
                 view_position: self.camera.get_position().to_homogeneous().into(),

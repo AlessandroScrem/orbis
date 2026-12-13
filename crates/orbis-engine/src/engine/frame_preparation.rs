@@ -1,19 +1,25 @@
-use crate::app::application::AppRenderData;
 use crate::assets::AssetStore;
 use crate::gpu::{BufferKind, GpuCache, GpuContext, GpuManager, GpuSurface};
 use crate::renderer::FrameData;
 use crate::renderer::framebuilder::{FrameBuilder, FrameTasks};
-use crate::renderer::uniform::{CameraUniform, GlobalUniform};
+use crate::renderer::uniform::{CameraFrame, CameraUniform, GlobalUniform};
+use crate::renderer::render_objects::{RenderObjectId, RenderObjects};
+
+pub(crate) struct RenderFrameInput<'a> {
+    pub render_objects: &'a RenderObjects,
+    pub camera: CameraFrame,
+    pub selected: Option<RenderObjectId>,
+}
 
 pub(crate) fn prepare_frame_data(
-    render_data: AppRenderData,
+    render_data: RenderFrameInput<'_>,
     asset_store: &AssetStore,
     gpu_context: &GpuContext,
     gpu_surface: &GpuSurface,
     gpu_cache: &GpuCache,
     gpu_manager: &GpuManager,
 ) -> FrameData {
-    let AppRenderData {
+    let RenderFrameInput {
         render_objects,
         camera,
         selected,
