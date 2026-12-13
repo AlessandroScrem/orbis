@@ -238,7 +238,7 @@ pub fn update_ui<A: Application + HasAssetStore>(
         let (statistics, resources) = self.ui_statistics.update(
             &self.scene_renderer, app.asset_store(), &self.gpu_cache, &self.shadow_manager, &self.ibl_manager,
         );
-        app.update_editor(statistics, resources, bus);
+        app.on_engine_statistics(statistics, resources, bus);
         let textures = self.imgui_render.registry.ui_textures(
             self.shadow_manager.get_rgba_id(),
             self.material_preview_renderer.texture_key(),

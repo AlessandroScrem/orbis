@@ -6,6 +6,7 @@ pub(crate) mod picking;
 pub(crate) mod presentation;
 pub(crate) mod readback;
 pub(crate) mod runtime;
+pub(crate) mod statistics;
 pub(crate) mod ui_statistics;
 
 pub(crate) use core::Engine;

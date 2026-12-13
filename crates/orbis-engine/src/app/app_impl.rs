@@ -63,7 +63,10 @@ impl Application for App {
         debug!("App initialized in {} ms", timer.elapsed().as_millis());
     }
 
-    fn update_editor(&mut self, statistics: EditorStatisticsData, resources: EditorResourceStatsData, bus: &mut EventBus) {
+    fn on_engine_statistics(&mut self, frame: crate::engine::statistics::EngineFrameStatistics, resources: crate::engine::statistics::EngineResourceStatistics, bus: &mut EventBus) {
+        let statistics = EditorStatisticsData { fps: frame.fps, frametime: frame.frame_time, opaque_draw_calls: frame.opaque_draw_calls, opaque_instances: frame.opaque_instances, transmission_draw_calls: frame.transmission_draw_calls, transmission_instances: frame.transmission_instances };
+        let to_editor = |value: crate::engine::statistics::ResourceUsage| crate::editor::ResourceStatsData { count: value.count, estimated_bytes: value.estimated_bytes };
+        let resources = EditorResourceStatsData { textures: to_editor(resources.textures), materials: to_editor(resources.materials), meshes: to_editor(resources.meshes), ibl: to_editor(resources.ibl), gpu_textures: to_editor(resources.gpu_textures), gpu_materials: to_editor(resources.gpu_materials), gpu_meshes: to_editor(resources.gpu_meshes), gpu_shadows: to_editor(resources.gpu_shadows), gpu_ibl: to_editor(resources.gpu_ibl) };
         let Some(mut service) = self.editor_service.take() else { return; };
         if service.statistics != statistics { service.statistics = statistics; let _ = service.channels.event_tx.send(EditorEvent::StatisticsChanged); }
         if service.resource_stats != resources { service.resource_stats = resources; let _ = service.channels.event_tx.send(EditorEvent::ResourceStatsChanged); }
