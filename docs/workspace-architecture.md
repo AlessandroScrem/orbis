@@ -314,15 +314,17 @@ The engine must not instantiate a concrete application in `lib.rs`. The launcher
 
 The concrete API will be introduced only after the scene extraction and event ownership have been traced end-to-end. This avoids freezing a misleading abstraction that would immediately need to be broken during the crate split.
 
-## Implementation sequence for the boundary
+## Implementation sequence and remaining work
 
-1. Trace and isolate scene-to-render extraction, identifying the minimum engine-owned frame input.
-2. Move domain event dispatch and editor command/query processing behind application-owned APIs; remove the engine's `EditorBackend` dependency.
-3. Replace direct engine-to-domain input events with neutral input/interaction data and explicit application-to-engine requests.
-4. Change the lifecycle coordinator to accept an application from the launcher rather than constructing `App` internally.
-5. Only then create `orbis-app` and move the application modules.
+The initial extraction sequence is now implemented:
 
-Each step must compile and preserve the current interaction/rendering behavior. If a step requires changing behavior, it must be isolated and tested separately.
+1. Scene-to-render extraction produces plain renderer-facing data and opaque object IDs.
+2. Domain event dispatch, editor commands/queries, DTOs and editor communication are owned by `orbis-app`.
+3. Platform input is translated into neutral input facts; application-to-engine work uses `EngineRequestSink`.
+4. The lifecycle coordinator accepts an application supplied by the launcher.
+5. `orbis-app`, `orbis-platform` and the editor UI are separate workspace crates with one-way dependencies.
+
+The remaining work is API hardening and validation: reduce the public AssetStore surface to stable capabilities, verify all crate dependencies and public exports, and keep the full workspace build/tests green. Each change must preserve the current interaction/rendering behavior; behavior changes must be isolated and tested separately.
 
 
 
