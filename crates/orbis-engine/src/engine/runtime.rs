@@ -1,6 +1,5 @@
 use super::RuntimeEvent;
 use super::gpu_sync::TextureLoadService;
-use crate::engine::{Application, HasAssetStore};
 use crate::assets::AssetStore;
 use crate::assets::{IblId, TextureId};
 use crate::engine::core::EventBus;
@@ -18,10 +17,16 @@ use crate::input::{Input, InputFrame};
 use crate::prelude::info;
 use crate::renderer::ImguiRender;
 use crate::renderer::scene_renderer::SceneRenderContext;
-use crate::renderer::{MaterialPreviewRenderer, SceneRenderer};
+use crate::renderer::{MaterialPreviewRenderer, RenderFrameInput, SceneRenderer};
 use crate::ui::{UiFrontend, UiFrontendFactory};
 use crate::winit_bridge::WindowHandle;
 use winit::event::Event;
+
+pub(crate) enum RuntimeApplicationEvent {
+    Resized { width: u32, height: u32 },
+    CloseRequested,
+    DroppedFile(std::path::PathBuf),
+}
 
 pub struct Runtime {
     pub window: WindowHandle,
@@ -139,10 +144,10 @@ impl Runtime {
         self.input.clear();
     }
 
-    pub fn handle_runtime_events<A: Application>(
+    pub fn handle_runtime_events(
         &mut self,
-        app: &mut A,
         bus: &mut EventBus,
+        mut dispatch_application_event: impl FnMut(RuntimeApplicationEvent, &mut EventBus),
     ) -> Option<String> {
         let mut window_title = None;
         for event in bus.drain_runtime() {
@@ -159,13 +164,13 @@ impl Runtime {
                         height,
                     );
                     self.refresh_pbrmap_bindgroup();
-                    app.on_resize(width, height);
+                    dispatch_application_event(RuntimeApplicationEvent::Resized { width, height }, bus);
                 }
                 RuntimeEvent::CloseRequested => {
-                    app.on_close();
+                    dispatch_application_event(RuntimeApplicationEvent::CloseRequested, bus);
                     self.wait_for_exit = true;
                 }
-                RuntimeEvent::DroppedFile(path) => app.on_drop(path, bus),
+                RuntimeEvent::DroppedFile(path) => dispatch_application_event(RuntimeApplicationEvent::DroppedFile(path), bus),
                 RuntimeEvent::SetWindowTitle(title) => {
                     window_title = Some(title);
                     info!("Set window title");
@@ -223,16 +228,15 @@ impl Runtime {
             &mut self.material_preview_renderer,
         )
     }
-pub fn update_ui<A: Application + HasAssetStore>(
-        &mut self,
-        app: &mut A,
-        bus: &mut EventBus,
-    ) {
+
+    pub fn update_ui(&mut self, asset_store: &AssetStore, bus: &mut EventBus) {
         let (statistics, resources) = self.ui_statistics.update(
-            &self.scene_renderer, app.asset_store(), &self.gpu_cache, &self.shadow_manager, &self.ibl_manager,
+            &self.scene_renderer, asset_store, &self.gpu_cache, &self.shadow_manager, &self.ibl_manager,
         );
         bus.send_statistics(statistics, resources);
-        app.on_events(bus);
+    }
+
+    pub fn build_ui(&mut self) {
         let textures = self.imgui_render.registry.ui_textures(
             self.shadow_manager.get_rgba_id(),
             self.material_preview_renderer.texture_key(),
@@ -241,13 +245,13 @@ pub fn update_ui<A: Application + HasAssetStore>(
         self.material_preview_renderer.set_material(material_preview);
     }
 
-    pub fn render<A: Application + HasAssetStore>(&mut self, app: &A) {
+    pub fn render(&mut self, render_input: RenderFrameInput<'_>, asset_store: &AssetStore) {
         let mut encoder = self.gpu_context.create_encoder();
         if let Some(frame) = self.gpu_surface.get_frame() {
             let target = frame.texture.create_view(&Default::default());
             let frame_data = frame_preparation::prepare_frame_data(
-                app.render_data(),
-                app.asset_store(),
+                render_input,
+                asset_store,
                 &self.gpu_context,
                 &self.gpu_surface,
                 &self.gpu_cache,

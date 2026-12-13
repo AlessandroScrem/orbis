@@ -113,7 +113,13 @@ impl<A: RuntimeApp> Engine<A> {
         runtime: &mut Runtime,
     ) -> Option<String> {
         runtime.handle_input(bus);
-        runtime.handle_runtime_events(app, bus)
+        runtime.handle_runtime_events(bus, |event, bus| match event {
+            super::runtime::RuntimeApplicationEvent::Resized { width, height } => {
+                app.on_resize(width, height);
+            }
+            super::runtime::RuntimeApplicationEvent::CloseRequested => app.on_close(),
+            super::runtime::RuntimeApplicationEvent::DroppedFile(path) => app.on_drop(path, bus),
+        })
     }
 
     fn update_and_render_frame(app: &mut A, bus: &mut EventBus, runtime: &mut Runtime) {
@@ -122,8 +128,11 @@ impl<A: RuntimeApp> Engine<A> {
         for id in selected_ibls {
             bus.send_ibl_selected(id);
         }
-        runtime.update_ui(app, bus);
-        runtime.render(app);
+        runtime.update_ui(app.asset_store(), bus);
+        app.on_events(bus);
+        runtime.build_ui();
+        let render_input = app.render_data();
+        runtime.render(render_input, app.asset_store());
     }
 }
 
