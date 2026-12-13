@@ -7,14 +7,13 @@ use crate::assets::IblId;
 pub enum PlatformEvent {
     Resized { width: u32, height: u32 },
     CloseRequested,
+    DroppedFile(PathBuf),
 }
-
 
 /// Events sent by the platform bridge or application to the engine runtime.
 #[derive(Debug)]
 pub enum RuntimeEvent {
     CloseRequested,
-    DroppedFile(PathBuf),
     SetWindowTitle(String),
     UpdateIblMaps(IblId),
     ClearIblMaps,
