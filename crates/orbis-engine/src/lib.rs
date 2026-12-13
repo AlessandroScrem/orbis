@@ -1,5 +1,8 @@
 pub mod assets;
 pub mod bounding_box;
+pub mod camera;
+pub mod ecs;
+pub mod globals;
 pub mod editor;
 pub mod engine;
 mod error;
