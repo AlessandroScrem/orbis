@@ -199,7 +199,7 @@ impl Runtime {
         }
     }
 
-    pub(crate) fn sync_gpu_assets(&mut self, asset_store: &mut AssetStore, requests: &mut EngineRequestQueue) -> Vec<IblId> {
+    pub(crate) fn sync_gpu_assets(&mut self, asset_store: &mut AssetStore, requests: &mut EngineRequestQueue) {
         super::gpu_sync::sync_gpu_assets(
             asset_store,
             requests,
@@ -211,7 +211,7 @@ impl Runtime {
             &mut self.imgui_render,
             &mut self.hdr_vec,
             &mut self.material_preview_renderer,
-        )
+        );
     }
 
     pub(crate) fn update_ui(&mut self, asset_store: &AssetStore) -> (crate::engine::statistics::EngineFrameStatistics, crate::engine::statistics::EngineResourceStatistics) {
