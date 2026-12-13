@@ -47,15 +47,17 @@ impl Runtime {
     pub(crate) fn new(window: Arc<Window>, ui_factory: &mut dyn UiFrontendFactory) -> (Self, Box<dyn UiFrontend>) {
         let mut imgui_context = imgui::Context::create();
         let gpu_context = GpuContext::default();
+        let window_size = window.inner_size();
         let gpu_surface = GpuSurface::new(
             gpu_context.adapter(),
             gpu_context.instance(),
             window.clone(),
+            (window_size.width, window_size.height),
         );
         let mut imgui_render = ImguiRender::new(
             &gpu_context.device,
             &gpu_context.queue,
-            &window,
+            window.scale_factor(),
             &mut imgui_context,
             gpu_surface.get_config().format,
         );
