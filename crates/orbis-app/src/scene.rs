@@ -6,6 +6,7 @@ use std::{
 use legion::*;
 use serde::{Deserialize, Serialize};
 
+use crate::ecs::components::*;
 use crate::app::{
     domain::events::{DomainEvent, SceneEvent},
     render_extraction::build_render_objects,
@@ -17,7 +18,7 @@ use orbis_engine::{
         LoadedTexture, LoadedTransform, MeshVertexData, RegisteredScene, TextureInfo, gltf_loader::load_gltf,
         register_scene,
     },
-    ecs::components::*,
+    ,
     engine::application::EngineRequestSink,
     renderer::RenderObjects,
 };
