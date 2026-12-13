@@ -16,7 +16,7 @@ use crate::assets::{
 };
 
 /// The global asset handles and source node data produced by scene registration.
-pub(crate) struct RegisteredScene {
+pub struct RegisteredScene {
     pub meshes: Vec<MeshId>,
     pub nodes: Vec<LoadedNode>,
     pub name: String,
@@ -30,7 +30,7 @@ struct RegisteredTexture {
 }
 
 /// Converts scene-local references into global asset IDs and registers dependencies.
-pub(crate) fn register_scene(
+pub fn register_scene(
     asset_store: &mut AssetStore,
     loaded: LoadedScene,
 ) -> Option<RegisteredScene> {
