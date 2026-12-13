@@ -1,4 +1,4 @@
-use orbis_engine::Engine;
+use orbis_engine::{App, Engine};
 
 use std::thread;
 use std::time::Duration;
@@ -14,5 +14,5 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     // Avvio normale della tua app
     println!("CI runner: app  started ... \n\t will be stopped after 30 secs..\n");
 
-    Engine::new_with_size(2400, 1200).run()
+    Engine::new_with_size(App::default(), 2400, 1200).run()
 }
