@@ -137,7 +137,7 @@ impl<A: Application> Engine<A> {
     ) -> Option<String> {
         app.on_input(runtime.handle_input());
         runtime.handle_runtime_events(requests, |event| match event {
-            super::runtime::ApplicationlicationEvent::CloseRequested => app.on_close(),
+            super::runtime::RuntimeApplicationEvent::CloseRequested => app.on_close(),
         })
     }
 
