@@ -198,14 +198,6 @@ impl AssetStore {
         }
     }
 
-    /// Releases one owned reference for each ID in the batch.
-    /// Assets with no remaining references are removed with their dependencies.
-    pub fn release_many(&mut self, ids: impl IntoIterator<Item = AssetId>) {
-        for id in ids {
-            self.release(id);
-        }
-    }
-
     /// Relinquishes one owned reference. When the count reaches zero, the asset
     /// is removed and its dependency references are released recursively.
     /// This ID-based API cannot identify which owner is releasing a reference.
