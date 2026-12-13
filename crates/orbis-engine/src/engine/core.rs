@@ -148,6 +148,34 @@ mod tests {
     }
 
     #[test]
+    fn input_frames_are_drained_once_in_order() {
+        let mut bus = EventBus::new();
+        let first = crate::input::InputFrame {
+            mouse_wheel_delta: Some(1.0),
+            ..Default::default()
+        };
+        let second = crate::input::InputFrame {
+            mouse_wheel_delta: Some(2.0),
+            ..Default::default()
+        };
+
+        bus.send_input_frame(first.clone());
+        bus.send_input_frame(second.clone());
+
+        assert_eq!(bus.drain_input_frames().len(), 2);
+        assert_eq!(
+            bus.drain_input_frames(),
+            Vec::<crate::input::InputFrame>::new()
+        );
+
+        bus.send_input_frame(first.clone());
+        bus.send_input_frame(second.clone());
+        let drained = bus.drain_input_frames();
+        assert_eq!(drained[0].mouse_wheel_delta, first.mouse_wheel_delta);
+        assert_eq!(drained[1].mouse_wheel_delta, second.mouse_wheel_delta);
+    }
+
+    #[test]
     fn selected_ibl_notifications_are_drained_once() {
         let mut bus = EventBus::new();
         let first = IblId::new(1);
