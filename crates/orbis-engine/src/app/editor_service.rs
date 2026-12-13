@@ -12,8 +12,8 @@ pub(crate) struct EditorService {
 }
 
 impl EditorService {
-    fn new(channels: EditorServiceChannels) -> Self { Self { channels, last_scene_revision: 0, last_selection: Vec::new(), last_ibl_revision: 0, statistics: Default::default(), resource_stats: Default::default() } }
-    fn process<B: EditorBackend>(&mut self, backend: &mut B, bus: &mut EventBus) {
+    pub(crate) fn new(channels: EditorServiceChannels) -> Self { Self { channels, last_scene_revision: 0, last_selection: Vec::new(), last_ibl_revision: 0, statistics: Default::default(), resource_stats: Default::default() } }
+    pub(crate) fn process<B: EditorBackend>(&mut self, backend: &mut B, bus: &mut EventBus) {
         while let Ok(command) = self.channels.command_rx.try_recv() { if let Some(event) = backend.execute_command(command, bus) { let _ = self.channels.event_tx.send(event); } }
         while let Ok(request) = self.channels.query_rx.try_recv() {
             let result = match &request.query { Query::Statistics => QueryResult::Statistics(self.statistics.clone()), Query::ResourceStats => QueryResult::ResourceStats(self.resource_stats.clone()), _ => backend.query(&request.query) };

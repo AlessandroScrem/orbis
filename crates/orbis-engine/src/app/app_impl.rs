@@ -1,6 +1,5 @@
 use super::{App, Application, HasAssetStore};
 use super::editor_service::EditorService;
-use super::editor_backend::EditorBackend;
 use crate::editor::{EditorEvent, EditorResourceStatsData, EditorServiceChannels, EditorStatisticsData};
 use crate::app::Settings;
 
