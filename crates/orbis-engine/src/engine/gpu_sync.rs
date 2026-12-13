@@ -3,7 +3,7 @@ use crate::assets::asset_store::{AssetEventKind, AssetId};
 use crate::assets::texture_asset::TextureDesc;
 use crate::assets::texture_upload::{TextureData, load_and_decode};
 use crate::assets::{IblId, TextureId};
-use crate::engine::EngineRequest;
+use crate::engine::{EngineRequest, RuntimeRequest};
 use crate::engine::core::EngineRequestQueue;
 use crate::gpu::texture::GpuTextureBuilder;
 use crate::gpu::{
@@ -382,15 +382,15 @@ fn sync_environments(
         hdr_vec.push((asset.hrd_id, id));
 
         material_preview_renderer.invalidate_environment();
-        requests.request_engine(EngineRequest::UpdateIblMaps(id));
+        requests.request_engine(EngineRequest::Runtime(RuntimeRequest::UpdateIblMaps(id)));
     }
 }
 
 fn select_fallback_ibl(hdr_vec: &[(TextureId, IblId)], bus: &mut EngineRequestQueue) {
     if let Some((_, id)) = hdr_vec.first() {
-        bus.request_engine(EngineRequest::UpdateIblMaps(*id));
+        bus.request_engine(EngineRequest::Runtime(RuntimeRequest::UpdateIblMaps(*id)));
     } else {
-        bus.request_engine(EngineRequest::ClearIblMaps);
+        bus.request_engine(EngineRequest::Runtime(RuntimeRequest::ClearIblMaps));
     }
 }
 
