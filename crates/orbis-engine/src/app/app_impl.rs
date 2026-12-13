@@ -10,6 +10,21 @@ use crate::assets::ibl_asset::IblAsset;
 use crate::engine::core::EventBus;
 use crate::prelude::*;
 
+fn asset_file_path(relative_path: &str) -> std::path::PathBuf {
+    if let Ok(executable) = std::env::current_exe() {
+        if let Some(directory) = executable.parent() {
+            let packaged_path = directory.join("assets").join(relative_path);
+            if packaged_path.is_file() {
+                return packaged_path;
+            }
+        }
+    }
+
+    std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("assets")
+        .join(relative_path)
+}
+
 impl HasAssetStore for App {
     fn asset_store_mut(&mut self) -> &mut AssetStore {
         &mut self.asset_store
@@ -20,11 +35,13 @@ impl Application for App {
         let timer = std::time::Instant::now();
         self.settings = Settings::load();
         crate::ecs::components::light::new(&mut self.current_scene.world);
-        const HDRPATH: &str = crate::asset_path!("core/Cannon_Exterior.hdr");
-        let hdr_texture_asset =
-            TextureAsset::from_file(HDRPATH, crate::assets::texture_asset::TextureUsage::HDR16);
+        let hdr_path = asset_file_path("core/Cannon_Exterior.hdr");
+        let hdr_texture_asset = TextureAsset::from_file(
+            &hdr_path,
+            crate::assets::texture_asset::TextureUsage::HDR16,
+        );
         let hdr_id = self.asset_store.create_texture(hdr_texture_asset);
-        let ibl_id = self.asset_store.create_ibl(IblAsset::new(hdr_id, HDRPATH));
+        let ibl_id = self.asset_store.create_ibl(IblAsset::new(hdr_id, hdr_path));
         self.asset_store.release(hdr_id.into());
         bus.send_domain(DomainEvent::Selection(SelectIbl(ibl_id)));
         debug!("App initialized in {} ms", timer.elapsed().as_millis());
