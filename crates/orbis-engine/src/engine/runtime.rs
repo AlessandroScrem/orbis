@@ -3,7 +3,7 @@ use super::gpu_sync::TextureLoadService;
 use crate::engine::{Application, HasAssetStore};
 use crate::assets::AssetStore;
 use crate::assets::{IblId, TextureId};
-use crate::editor::{EditorConnection, EditorServiceChannels};
+use crate::editor::EditorConnection;
 use crate::engine::core::EventBus;
 use crate::engine::frame_preparation;
 use crate::engine::picking::PickingService;
@@ -92,7 +92,7 @@ impl Runtime {
             gpu_context.get_adapter_string(),
             connection,
         );
-        let runtime = Self {
+        Self {
             window: window.clone(),
             input: Input::new(),
             scene_renderer,
@@ -113,8 +113,7 @@ impl Runtime {
             picking: PickingService,
             texture_loader: TextureLoadService::new(),
             ui_statistics: UiStatistics::default(),
-        };
-        runtime
+        }
     }
 
     pub fn handle_input<A: Application>(&mut self, app: &mut A) {
