@@ -5,31 +5,31 @@ use crate::{BoundingBox, assets::vertexdata::MeshVertexData, ecs::components::Tr
 pub struct LoadedScene {
     pub meshes: Vec<LoadedMesh>,
     pub materials: Vec<LoadedMaterial>,
-    pub(crate) textures: Vec<Option<LoadedTexture>>,
-    pub(crate) nodes: Vec<LoadedNode>,
-    pub(crate) name: String,
+    pub textures: Vec<Option<LoadedTexture>>,
+    pub nodes: Vec<LoadedNode>,
+    pub name: String,
 }
 
 pub struct LoadedMesh {
-    pub(crate) vertices: Vec<MeshVertexData>,
-    pub(crate) indices: Vec<u32>,
-    pub(crate) submeshes: Vec<LoadedSubMesh>,
-    pub(crate) bounds: BoundingBox,
-    pub(crate) name: String,
+    pub vertices: Vec<MeshVertexData>,
+    pub indices: Vec<u32>,
+    pub submeshes: Vec<LoadedSubMesh>,
+    pub bounds: BoundingBox,
+    pub name: String,
 }
 
 pub struct LoadedSubMesh {
-    pub(crate) index_range: std::ops::Range<u32>,
-    pub(crate) material: usize,
+    pub index_range: std::ops::Range<u32>,
+    pub material: usize,
 }
 
 /// Format-independent node in the imported scene hierarchy.
 #[derive(Debug, Clone)]
 pub struct LoadedNode {
-    pub(crate) name: String,
-    pub(crate) local_transform: TransformComponent,
-    pub(crate) mesh: Option<usize>,
-    pub(crate) children: Vec<usize>,
+    pub name: String,
+    pub local_transform: TransformComponent,
+    pub mesh: Option<usize>,
+    pub children: Vec<usize>,
 }
 
 pub struct LoadedTexture {
