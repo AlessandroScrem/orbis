@@ -2,7 +2,7 @@ use legion::{Entity, EntityStore, IntoQuery};
 
 use orbis_engine::EntityRawU64;
 use crate::app::App;
-use crate::ecs::components::{
+use orbis_engine::ecs::components::{
     BoundingBoxComponent, HierarchyComponent, LightComponent, MeshComponent, TagComponent,
     TransformComponent,
 };
@@ -44,7 +44,7 @@ impl App {
                 .map(|d| d.name)
                 .unwrap_or_else(|| "<unnamed>".into());
             let visible =
-                !crate::ecs::components::hierarchy::is_hidden(&self.current_scene.world, *entity);
+                !orbis_engine::ecs::components::hierarchy::is_hidden(&self.current_scene.world, *entity);
             let is_light = entry
                 .as_ref()
                 .map(|e| e.get_component::<LightComponent>().is_ok())
@@ -173,7 +173,7 @@ impl App {
             sections.push(InspectorSection::Light(light));
         }
 
-        let visible = !crate::ecs::components::hierarchy::is_hidden(
+        let visible = !orbis_engine::ecs::components::hierarchy::is_hidden(
             &self.current_scene.world,
             EntityRawU64::from_raw_u64(id),
         );
