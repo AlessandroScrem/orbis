@@ -1,5 +1,5 @@
 use super::{
-    EditorResourceStatsData, EditorSettingsData, EditorStatisticsData, EntityData, EntityId,
+    EditorSettingsData, EntityData, EntityId,
     HierarchyData, IblData, InspectorData, SceneSettingsData,
 };
 
@@ -14,8 +14,6 @@ pub enum Query {
     Inspector { entity: EntityId },
     Selection,
     Settings,
-    Statistics,
-    ResourceStats,
     SceneSettings,
     Ibls,
 }
@@ -41,8 +39,6 @@ pub enum QueryResult {
     Inspector(Option<InspectorData>),
     Selection(Vec<EntityId>),
     Settings(EditorSettingsData),
-    Statistics(EditorStatisticsData),
-    ResourceStats(EditorResourceStatsData),
     SceneSettings(SceneSettingsData),
     Ibls(Vec<IblData>),
 }
