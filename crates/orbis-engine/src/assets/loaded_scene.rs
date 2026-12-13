@@ -4,7 +4,7 @@ use crate::{BoundingBox, assets::vertexdata::MeshVertexData, ecs::components::Tr
 #[derive(Default)]
 pub struct LoadedScene {
     pub meshes: Vec<LoadedMesh>,
-    pub(crate) materials: Vec<LoadedMaterial>,
+    pub materials: Vec<LoadedMaterial>,
     pub(crate) textures: Vec<Option<LoadedTexture>>,
     pub(crate) nodes: Vec<LoadedNode>,
     pub(crate) name: String,
