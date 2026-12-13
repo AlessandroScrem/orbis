@@ -19,6 +19,7 @@ use winit::{
 struct PlatformApplication<A: Application> {
     engine: Engine<A>,
     size: PhysicalSize<u32>,
+    window: Option<Arc<Window>>,
 }
 
 impl<A: Application> PlatformApplication<A> {
@@ -26,6 +27,7 @@ impl<A: Application> PlatformApplication<A> {
         Self {
             engine,
             size: PhysicalSize::new(width, height),
+            window: None,
         }
     }
 
@@ -142,12 +144,13 @@ fn set_window_title(window: &Window, title: &str) {
 
 impl<A: Application> ApplicationHandler for PlatformApplication<A> {
     fn resumed(&mut self, event_loop: &ActiveEventLoop) {
-        if self.engine.window().is_some() {
+        if self.window.is_some() {
             return;
         }
 
         let window = create_window(event_loop, self.size);
         self.engine.resume(window.clone());
+        self.window = Some(window.clone());
         window.request_redraw();
     }
 
@@ -157,8 +160,11 @@ impl<A: Application> ApplicationHandler for PlatformApplication<A> {
         device_id: winit::event::DeviceId,
         event: DeviceEvent,
     ) {
+        let Some(window) = self.window.as_ref() else {
+            return;
+        };
         let event: Event<()> = Event::DeviceEvent { device_id, event };
-        let capture_mouse = self.engine.handle_ui_platform_event(&event);
+        let capture_mouse = self.engine.handle_ui_platform_event(window.as_ref(), &event);
         if let Some(input_event) = translate_input_event(&event) {
             self.engine.handle_input_event(input_event, capture_mouse);
         }
@@ -170,11 +176,11 @@ impl<A: Application> ApplicationHandler for PlatformApplication<A> {
             return;
         }
 
-        let Some(window) = self.engine.window() else {
+        let Some(window) = self.window.as_ref() else {
             return;
         };
 
-        if is_minimized(&window) {
+        if is_minimized(window.as_ref()) {
             return;
         }
 
@@ -187,7 +193,7 @@ impl<A: Application> ApplicationHandler for PlatformApplication<A> {
         window_id: WindowId,
         event: WindowEvent,
     ) {
-        let Some(window) = self.engine.window() else {
+        let Some(window) = self.window.as_ref() else {
             return;
         };
 
@@ -195,7 +201,7 @@ impl<A: Application> ApplicationHandler for PlatformApplication<A> {
             window_id,
             event: event.clone(),
         };
-        let capture_mouse = self.engine.handle_ui_platform_event(&evt);
+        let capture_mouse = self.engine.handle_ui_platform_event(window.as_ref(), &evt);
         if let Some(input_event) = translate_input_event(&evt) {
             self.engine.handle_input_event(input_event, capture_mouse);
         }
@@ -211,10 +217,10 @@ impl<A: Application> ApplicationHandler for PlatformApplication<A> {
                 });
             }
             WindowEvent::RedrawRequested => {
-                if !is_minimized(&window)
-                    && let Some(title) = self.engine.tick(false)
+                if !is_minimized(window.as_ref())
+                    && let Some(title) = self.engine.tick(false, window.as_ref())
                 {
-                    set_window_title(&window, &title);
+                    set_window_title(window.as_ref(), &title);
                 }
             }
             WindowEvent::DroppedFile(path) => {
