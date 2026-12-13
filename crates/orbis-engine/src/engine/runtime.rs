@@ -3,9 +3,8 @@ use super::gpu_sync::TextureLoadService;
 use crate::app::{Application, HasAssetStore};
 use crate::assets::AssetStore;
 use crate::assets::{IblId, TextureId};
-use crate::editor::EditorConnection;
+use crate::editor::{EditorConnection, EditorServiceChannels};
 use crate::engine::core::EventBus;
-use crate::engine::editor::{EditorBackend, EditorService};
 use crate::engine::frame_preparation;
 use crate::engine::picking::PickingService;
 use crate::engine::presentation;
@@ -43,13 +42,12 @@ pub struct Runtime {
     pub hdr_vec: Vec<(TextureId, IblId)>,
     active_ibl_id: Option<IblId>,
     pub wait_for_exit: bool,
-    pub editor_service: EditorService,
     texture_loader: TextureLoadService,
     ui_statistics: UiStatistics,
 }
 
 impl Runtime {
-    pub(crate) fn new(window: WindowHandle) -> Self {
+    pub(crate) fn new(window: WindowHandle) -> (Self, EditorServiceChannels) {
         let mut imgui_context = imgui::Context::create();
         let gpu_context = GpuContext::default();
         let gpu_surface = GpuSurface::new(
@@ -89,14 +87,13 @@ impl Runtime {
         );
         let scene_renderer = SceneRenderer::new();
         let (connection, channels) = EditorConnection::new();
-        let editor_service = EditorService::new(channels);
         let uilayer = UiLayer::new(
             &window,
             imgui_context,
             gpu_context.get_adapter_string(),
             connection,
         );
-        Self {
+        let runtime = Self {
             window: window.clone(),
             input: Input::new(),
             scene_renderer,
@@ -115,10 +112,10 @@ impl Runtime {
             wait_for_exit: false,
             readback: ReadbackManager::default(),
             picking: PickingService,
-            editor_service,
             texture_loader: TextureLoadService::new(),
             ui_statistics: UiStatistics::default(),
-        }
+        };
+        (runtime, channels)
     }
 
     pub fn handle_input<A: Application>(&mut self, app: &mut A, bus: &mut EventBus) {
@@ -233,21 +230,15 @@ impl Runtime {
             &mut self.material_preview_renderer,
         )
     }
-pub fn update_ui<A: Application + HasAssetStore + EditorBackend>(
+pub fn update_ui<A: Application + HasAssetStore>(
         &mut self,
         app: &mut A,
         bus: &mut EventBus,
     ) {
-        let asset_store = app.asset_store();
-        self.ui_statistics.update(
-            &mut self.editor_service,
-            &self.scene_renderer,
-            asset_store,
-            &self.gpu_cache,
-            &self.shadow_manager,
-            &self.ibl_manager,
+        let (statistics, resources) = self.ui_statistics.update(
+            &self.scene_renderer, app.asset_store(), &self.gpu_cache, &self.shadow_manager, &self.ibl_manager,
         );
-        self.editor_service.process(app, bus);
+        app.update_editor(statistics, resources, bus);
         let textures = self.imgui_render.registry.ui_textures(
             self.shadow_manager.get_rgba_id(),
             self.material_preview_renderer.texture_key(),

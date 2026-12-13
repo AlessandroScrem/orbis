@@ -1,6 +1,6 @@
 use crate::assets::{AssetStore, IblId};
 use crate::engine::core::EventBus;
-use crate::engine::editor::EditorBackend;
+use crate::editor::{EditorResourceStatsData, EditorServiceChannels, EditorStatisticsData};
 use crate::renderer::render_objects::{RenderObjectId, RenderObjects};
 use crate::renderer::uniform::CameraFrame;
 use std::path::PathBuf;
@@ -16,11 +16,12 @@ pub trait HasAssetStore {
     fn asset_store_mut(&mut self) -> &mut AssetStore;
 }
 
-pub trait RuntimeApp: Application + HasAssetStore + EditorBackend {}
-impl<T> RuntimeApp for T where T: Application + HasAssetStore + EditorBackend {}
+pub trait RuntimeApp: Application + HasAssetStore {}
+impl<T> RuntimeApp for T where T: Application + HasAssetStore {}
 
 pub trait Application {
-    fn init(&mut self, bus: &mut EventBus);
+    fn init(&mut self, bus: &mut EventBus, editor_channels: EditorServiceChannels);
+    fn update_editor(&mut self, statistics: EditorStatisticsData, resources: EditorResourceStatsData, bus: &mut EventBus);
     fn render_data(&self) -> AppRenderData<'_>;
     fn on_update(&mut self, bus: &mut EventBus);
     fn on_resize(&mut self, width: u32, height: u32);

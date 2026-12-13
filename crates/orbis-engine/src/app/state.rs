@@ -1,6 +1,7 @@
 use std::collections::{HashSet, VecDeque};
 
 use crate::app::domain::events::DomainEvent;
+use crate::app::app_impl::EditorService;
 
 use crate::Camera;
 use crate::Globals;
@@ -23,6 +24,7 @@ pub struct App {
     pub(crate) editor_ibl_revision: u64,
     pub(crate) transform_edit: Option<(Entity, crate::editor::TransformData)>,
     pub(crate) domain_events: VecDeque<DomainEvent>,
+    pub(crate) editor_service: Option<EditorService>,
 }
 
 impl App {

@@ -47,8 +47,9 @@ impl<A: RuntimeApp> Engine<A> {
 
         debug!("App resumed");
         let Self { app, bus, .. } = self;
-        app.init(bus);
-        self.runtime = Some(Runtime::new(window));
+        let (runtime, editor_channels) = Runtime::new(window);
+        app.init(bus, editor_channels);
+        self.runtime = Some(runtime);
     }
 
     /// Runs one frame in this order:

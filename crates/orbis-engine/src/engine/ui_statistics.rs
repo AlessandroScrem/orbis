@@ -1,7 +1,6 @@
 use crate::assets::AssetStore;
 use crate::assets::ResourceStats;
 use crate::editor::{EditorResourceStatsData, EditorStatisticsData, ResourceStatsData};
-use crate::engine::editor::EditorService;
 use crate::gpu::{GpuCache, HasGpuStats, IblManager, ShadowManager};
 use crate::renderer::SceneRenderer;
 
@@ -22,13 +21,12 @@ impl Default for UiStatistics {
 impl UiStatistics {
     pub(crate) fn update(
         &mut self,
-        editor_service: &mut EditorService,
         scene_renderer: &SceneRenderer,
         asset_store: &AssetStore,
         gpu_cache: &GpuCache,
         shadow_manager: &ShadowManager,
         ibl_manager: &IblManager,
-    ) {
+    ) -> (EditorStatisticsData, EditorResourceStatsData) {
         let now = std::time::Instant::now();
         let dt = now
             .duration_since(self.last_update)
@@ -38,16 +36,16 @@ impl UiStatistics {
         self.smoothed_dt = self.smoothed_dt * 0.9 + dt * 0.1;
 
         let frame = scene_renderer.get_render_stats();
-        editor_service.set_statistics(EditorStatisticsData {
+        let statistics = EditorStatisticsData {
             fps: 1.0 / self.smoothed_dt,
             frametime: self.smoothed_dt,
             opaque_draw_calls: frame.opaque.draw_calls,
             opaque_instances: frame.opaque.instances,
             transmission_draw_calls: frame.transmission.draw_calls,
             transmission_instances: frame.transmission.instances,
-        });
+        };
 
-        editor_service.set_resource_stats(EditorResourceStatsData {
+        let resources = EditorResourceStatsData {
             textures: asset_stats(asset_store.stats.textures.clone()),
             materials: asset_stats(asset_store.stats.materials.clone()),
             meshes: asset_stats(asset_store.stats.meshes.clone()),
@@ -57,7 +55,8 @@ impl UiStatistics {
             gpu_meshes: gpu_stats(gpu_cache.mesh.get_stats()),
             gpu_shadows: gpu_stats(shadow_manager.get_stats()),
             gpu_ibl: gpu_stats(ibl_manager.get_stats()),
-        });
+        };
+        (statistics, resources)
     }
 }
 

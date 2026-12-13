@@ -1,7 +1,18 @@
 use crate::EntityRawU64;
+use crate::engine::core::EventBus;
+use crate::editor::{EditorCommand, EditorEvent, EntityId, Query, QueryResult};
+
+pub(crate) trait EditorBackend {
+    fn query(&self, query: &Query) -> QueryResult;
+    fn execute_command(&mut self, command: EditorCommand, bus: &mut EventBus) -> Option<EditorEvent>;
+    fn editor_scene_revision(&self) -> u64;
+    fn editor_ibl_revision(&self) -> u64;
+    fn editor_selection(&self) -> Vec<EntityId>;
+}
+
 use crate::app::App;
 use crate::editor::{EditorCommand, EditorEvent, EntityId, Query, QueryResult};
-use crate::engine::{core::EventBus, editor::EditorBackend};
+use crate::engine::core::EventBus;
 
 impl EditorBackend for App {
     fn query(&self, query: &Query) -> QueryResult {
