@@ -3,12 +3,12 @@ use crate::editor::{EditorCommand, EditorEvent, EditorResourceStatsData, EditorS
 use crate::engine::core::EventBus;
 
 pub(crate) struct EditorService {
-    channels: EditorServiceChannels,
+    pub(super) channels: EditorServiceChannels,
     last_scene_revision: u64,
     last_selection: Vec<u64>,
     last_ibl_revision: u64,
-    statistics: EditorStatisticsData,
-    resource_stats: EditorResourceStatsData,
+    pub(super) statistics: EditorStatisticsData,
+    pub(super) resource_stats: EditorResourceStatsData,
 }
 
 impl EditorService {
