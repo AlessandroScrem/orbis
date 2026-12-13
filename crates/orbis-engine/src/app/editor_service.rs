@@ -1,5 +1,5 @@
 use crate::app::App;
-use crate::editor::{EditorEvent, EditorResourceStatsData, EditorServiceChannels, EditorStatisticsData, Query, QueryResponse, QueryResult};
+use crate::editor::{EditorEvent, EditorServiceChannels, QueryResponse};
 use crate::engine::application::EngineRequestSink;
 
 pub(crate) struct EditorService {
@@ -7,8 +7,6 @@ pub(crate) struct EditorService {
     last_scene_revision: u64,
     last_selection: Vec<u64>,
     last_ibl_revision: u64,
-    pub(super) statistics: EditorStatisticsData,
-    pub(super) resource_stats: EditorResourceStatsData,
 }
 
 impl EditorService {
@@ -18,8 +16,6 @@ impl EditorService {
             last_scene_revision: 0,
             last_selection: Vec::new(),
             last_ibl_revision: 0,
-            statistics: Default::default(),
-            resource_stats: Default::default(),
         }
     }
 
@@ -31,11 +27,7 @@ impl EditorService {
         }
 
         while let Ok(request) = self.channels.query_rx.try_recv() {
-            let result = match &request.query {
-                Query::Statistics => QueryResult::Statistics(self.statistics.clone()),
-                Query::ResourceStats => QueryResult::ResourceStats(self.resource_stats.clone()),
-                _ => app.editor_query(&request.query),
-            };
+            let result = app.editor_query(&request.query);
             let _ = self.channels.response_tx.send(QueryResponse {
                 id: request.id,
                 result,
