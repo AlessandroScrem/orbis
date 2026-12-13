@@ -4,7 +4,7 @@
 
 This document describes the **target architecture** and tracks the phased separation of the application from the engine. It is both the architectural reference and a record of the implementation progress; it is not an instruction to perform the whole migration in one change.
 
-The initial documentation-only phase is complete. The current PR is implementing the application boundary incrementally while keeping the workspace buildable.
+The application and platform crate extraction is implemented. The remaining work is public API hardening, documentation alignment and final workspace validation.
 
 ## Goals
 
@@ -213,7 +213,7 @@ Platform event
     -> present
 ```
 
-The exact order of UI composition and rendering preparation may be refined during implementation. The invariant is that application update and UI behavior do not directly perform GPU synchronization or rendering.
+In the current implementation, `orbis-platform` forwards native events to the UI adapter and translates input into neutral events. The engine forwards input facts to `orbis-app`; the app updates domain/ECS state and services editor queries; the UI frontend builds draw data; the engine synchronizes GPU assets, renders and presents. UI behavior never performs GPU synchronization directly.
 
 The engine owns rendering and GPU resource lifecycle. The application owns application state and decides what should change. The launcher coordinates their lifecycle without becoming a place for domain logic.
 
@@ -280,7 +280,7 @@ The application and platform crates have now been extracted as real workspace me
 - The application submits renderer-facing `RenderFrameInput` values with extracted `RenderObjects`, camera frame values and an opaque selected-object ID. The renderer does not query Legion or receive application ECS entities.
 - Engine requests remain behind `EngineRequestSink`; the engine's request queue is private to the lifecycle coordinator. The platform-neutral `InputFrame` and `PlatformEvent` contracts are the only lifecycle input facts passed to the application.
 
-The main remaining API-hardening task is to review the now-public AssetStore/store surface and decide which asset queries and mutation operations are stable engine capabilities versus implementation details. Workspace CI must validate the complete crate graph after each extraction step.
+The AssetStore review confirms that external code can read assets through typed stores (`get`, `iter`, `len`, `is_empty`) while insert/remove operations remain internal to the store/AssetStore implementation. Public AssetStore operations cover application needs such as texture/IBL creation, scene registration, reference retention/release and material updates. Linux CI on commit `190c711` passed both workspace build and tests; Windows/macOS jobs are intentionally skipped by the Linux-only PR workflow.
 
 ## Boundary contract: decisions for the first extraction
 
@@ -318,7 +318,7 @@ Before choosing the exact snapshot representation, inspect the existing scene-to
 
 ### 4. Make application composition explicit
 
-The engine must not instantiate a concrete application in `lib.rs`. The launcher will construct the application and pass it to the lifecycle coordinator. The engine-facing application trait must contain only lifecycle hooks and neutral inputs/outputs; it must not mention `DomainEvent`, `EditorBackend`, `RenderObjects`, `GpuManager` or UI panel types.
+The engine does not instantiate a concrete application. The launcher constructs `App` and passes it to `Engine`. The engine-facing `Application` trait contains lifecycle hooks and neutral platform/input facts plus renderer-facing frame data (`RenderFrameInput`); it does not mention `DomainEvent`, editor services, Legion entities, `GpuManager` or UI panel types. `RenderObjects` is a renderer DTO, not an application-domain model.
 
 The concrete API will be introduced only after the scene extraction and event ownership have been traced end-to-end. This avoids freezing a misleading abstraction that would immediately need to be broken during the crate split.
 
@@ -332,7 +332,7 @@ The initial extraction sequence is now implemented:
 4. The lifecycle coordinator accepts an application supplied by the launcher.
 5. `orbis-app`, `orbis-platform` and the editor UI are separate workspace crates with one-way dependencies.
 
-The remaining work is API hardening and validation: reduce the public AssetStore surface to stable capabilities, verify all crate dependencies and public exports, and keep the full workspace build/tests green. Each change must preserve the current interaction/rendering behavior; behavior changes must be isolated and tested separately.
+The remaining work is a final review of AssetStore's public mutation boundary, removal of stale documentation and verification that the final PR head remains green. The current Linux workspace build and test suite are green. Any behavior changes must remain isolated and tested separately.
 
 
 
