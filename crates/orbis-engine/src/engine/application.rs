@@ -1,4 +1,4 @@
-use crate::assets::{AssetStore, IblId};
+use crate::assets::AssetStore;
 use crate::engine::core::EventBus;
 use crate::editor::EditorServiceChannels;
 use crate::engine::statistics::{EngineFrameStatistics, EngineResourceStatistics};
@@ -21,7 +21,6 @@ pub trait Application {
     fn on_update(&mut self, bus: &mut EventBus);
     fn on_resize(&mut self, width: u32, height: u32);
     fn on_input(&mut self, input: InputFrame);
-    fn on_ibl_selected(&mut self, id: IblId);
     fn on_drop(&mut self, path: PathBuf, bus: &mut EventBus);
     fn on_close(&mut self);
 }
