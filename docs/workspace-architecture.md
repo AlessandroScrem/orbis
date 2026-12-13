@@ -259,3 +259,66 @@ The separation is successful when:
 - platform/windowing code contains no application-specific behavior;
 - the launcher is the only composition root;
 - the workspace remains testable and buildable after each migration phase.
+
+## Current implementation findings
+
+The current code does not yet satisfy the boundaries above. The first extraction must address these concrete dependencies before moving application files:
+
+- `engine::core::EventBus` stores both `DomainEvent` and `RuntimeEvent`. This makes the engine event coordinator depend on application-owned domain types.
+- `engine::runtime::Runtime` creates and processes the editor service, invokes `Application` callbacks, translates mouse gestures directly into application camera events, and reads application render data.
+- `app::application::AppRenderData` exposes renderer internals (`RenderObjects`), CPU asset storage, camera/global state and Legion entities as one application-to-engine contract.
+- `engine::editor::EditorBackend` is implemented by the concrete application and is consumed by the engine runtime. Editor queries, commands and revision tracking are application concerns.
+- `lib.rs` constructs the concrete `app::App`; the executable therefore cannot compose an independently supplied application yet.
+
+These are dependency problems, not file-placement problems. Moving the affected modules before replacing these dependencies would preserve the coupling across crate boundaries.
+
+## Boundary contract: decisions for the first extraction
+
+The following rules constrain the implementation of the application boundary. They intentionally describe ownership and data flow rather than prematurely fixing public Rust type names.
+
+### 1. Separate event ownership
+
+- Domain events and their queue/dispatch belong to the application.
+- Runtime events and runtime requests belong to the engine/platform boundary.
+- Engine input handling must not construct application domain events. It should expose input facts or neutral interaction data; the application interprets those facts and updates its own state.
+- The application may request engine operations through an explicit command/result boundary. The engine must not send application domain events.
+- A shared event bus must not contain both application domain events and engine runtime events.
+
+In particular, resize, close, dropped-file and window-title handling are runtime/platform concerns. Camera orbit/pan/zoom and selection semantics are application concerns, even when their raw input originates in the platform.
+
+### 2. Keep editor services application-owned
+
+Editor commands, queries, DTOs, revisions and panel state belong to the application. The engine may provide rendering facilities needed by the UI, but it must not require an `EditorBackend` implementation or process editor commands.
+
+The launcher or application composition layer will connect the editor frontend to application command/query handlers. The engine runtime will receive only the UI rendering output it needs to render.
+
+### 3. Replace the aggregate render-data contract
+
+The current `AppRenderData` is not a suitable public boundary: it combines app state with renderer implementation types and engine-owned asset storage.
+
+The replacement must be split by responsibility:
+
+- Application-owned scene/domain state remains private to the application.
+- The engine owns extraction of renderer-facing objects from engine scene/ECS data, or exposes a narrow scene submission API for the application to use.
+- The renderer consumes an engine-owned frame input/snapshot. It must not query application state or know editor selection/domain types.
+- Selection highlighting and debug visualization must be expressed as renderer-facing data, not by exposing a Legion `Entity` or the application's `Globals` object to the renderer.
+- CPU asset registration remains an engine capability; GPU synchronization remains engine-owned. The application should not receive GPU cache/manager references.
+
+Before choosing the exact snapshot representation, inspect the existing scene-to-`RenderObjects` extraction path and identify which data is truly reusable engine scene data versus editor-only state. Do not introduce a second copy of scene or asset data merely to satisfy the interface.
+
+### 4. Make application composition explicit
+
+The engine must not instantiate a concrete application in `lib.rs`. The launcher will construct the application and pass it to the lifecycle coordinator. The engine-facing application trait must contain only lifecycle hooks and neutral inputs/outputs; it must not mention `DomainEvent`, `EditorBackend`, `RenderObjects`, `GpuManager` or UI panel types.
+
+The concrete API will be introduced only after the scene extraction and event ownership have been traced end-to-end. This avoids freezing a misleading abstraction that would immediately need to be broken during the crate split.
+
+## Implementation sequence for the boundary
+
+1. Trace and isolate scene-to-render extraction, identifying the minimum engine-owned frame input.
+2. Move domain event dispatch and editor command/query processing behind application-owned APIs; remove the engine's `EditorBackend` dependency.
+3. Replace direct engine-to-domain input events with neutral input/interaction data and explicit application-to-engine requests.
+4. Change the lifecycle coordinator to accept an application from the launcher rather than constructing `App` internally.
+5. Only then create `orbis-app` and move the application modules.
+
+Each step must compile and preserve the current interaction/rendering behavior. If a step requires changing behavior, it must be isolated and tested separately.
+
