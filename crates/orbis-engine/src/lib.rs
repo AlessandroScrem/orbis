@@ -23,6 +23,7 @@ pub use assets::{MaterialId, TextureId};
 pub use editor::EditorConnection;
 pub use editor::EditorServiceChannels;
 pub use ui::UiFrontend;
+pub use ui::UiTextures;
 pub use ui::UiFrontendFactory;
 pub use ecs::entity_id::EntityRawU64;
 

@@ -168,7 +168,7 @@ impl EditorUiFactory {
 }
 
 impl UiFrontendFactory for EditorUiFactory {
-    fn create(&mut self, window: &Window, context: imgui::Context, adapter_string: String) -> Box<dyn super::UiFrontend> {
+    fn create(&mut self, window: &Window, context: imgui::Context, adapter_string: String) -> Box<dyn UiFrontend> {
         let connection = self.connection.take().expect("editor UI factory can only create one frontend");
         Box::new(UiLayer::new(window, context, adapter_string, connection))
     }
