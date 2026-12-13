@@ -1,8 +1,14 @@
 use crate::assets::AssetStore;
 use crate::engine::core::EventBus;
+use crate::engine::EngineRequest;
 use crate::renderer::RenderFrameInput;
 use crate::input::InputFrame;
 use std::path::PathBuf;
+
+/// Narrow command port through which an application can request engine work.
+pub trait EngineRequestSink {
+    fn request_engine(&mut self, request: EngineRequest);
+}
 
 /// Application behavior consumed by the engine lifecycle.
 ///
@@ -12,7 +18,7 @@ pub trait Application {
     fn init(&mut self);
     fn render_data(&self) -> RenderFrameInput<'_>;
     fn on_input(&mut self, input: InputFrame);
-    fn on_update(&mut self, bus: &mut EventBus);
+    fn on_update(&mut self, requests: &mut dyn EngineRequestSink);
     fn on_events(&mut self, bus: &mut EventBus);
     fn on_resize(&mut self, width: u32, height: u32);
     fn on_drop(&mut self, path: PathBuf);

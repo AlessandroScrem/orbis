@@ -78,9 +78,9 @@ impl Application for App {
         self.handle_input(input);
     }
 
-    fn on_update(&mut self, bus: &mut EventBus) {
-        self.update_domain_event(bus);
-        self.current_scene.update_scene(bus, &self.globals);
+    fn on_update(&mut self, requests: &mut dyn crate::engine::application::EngineRequestSink) {
+        self.update_domain_event(requests);
+        self.current_scene.update_scene(requests, &self.globals);
     }
 
     fn on_events(&mut self, bus: &mut EventBus) {

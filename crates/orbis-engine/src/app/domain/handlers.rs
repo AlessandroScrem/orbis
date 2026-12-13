@@ -7,12 +7,12 @@ use crate::assets::IblAsset;
 use crate::ecs::components::light;
 use crate::ecs::components::*;
 use crate::engine::EngineRequest;
-use crate::engine::core::EventBus;
+use crate::engine::application::EngineRequestSink;
 use crate::prelude::*;
 use crate::scene;
 
 impl App {
-    pub fn update_domain_event(&mut self, bus: &mut EventBus) {
+    pub fn update_domain_event(&mut self, requests: &mut dyn EngineRequestSink) {
         let mut domain_events = self.drain_domain_events();
         while let Some(event) = domain_events.pop() {
             match event {
@@ -20,8 +20,8 @@ impl App {
                 DomainEvent::Global(event) => handle_global_event(self, event),
                 DomainEvent::Entity(event) => handle_entity_event(self, event),
                 DomainEvent::Assets(event) => handle_asset_event(self, event),
-                DomainEvent::Selection(event) => handle_selection_event(self, event, bus),
-                DomainEvent::Scene(event) => handle_scene_event(self, event, bus),
+                DomainEvent::Selection(event) => handle_selection_event(self, event, requests),
+                DomainEvent::Scene(event) => handle_scene_event(self, event),
             }
         }
     }
@@ -39,7 +39,7 @@ pub fn handle_camera_event(app: &mut App, event: CameraEvent) {
     }
 }
 
-pub fn handle_scene_event(app: &mut App, event: SceneEvent, _bus: &mut EventBus) {
+pub fn handle_scene_event(app: &mut App, event: SceneEvent) {
     match event {
         SceneEvent::ClearScene => {
             app.current_scene.clear_scene(&mut app.asset_store);
@@ -182,7 +182,7 @@ pub fn handle_asset_event(app: &mut App, event: AssetEvent) {
     }
 }
 
-pub fn handle_selection_event(app: &mut App, event: SelectionEvent, bus: &mut EventBus) {
+pub fn handle_selection_event(app: &mut App, event: SelectionEvent, requests: &mut dyn EngineRequestSink) {
     match event {
         SelectionEvent::Hovered(entity) => app.hovered = entity,
         SelectionEvent::Select(entities) => {
@@ -194,7 +194,7 @@ pub fn handle_selection_event(app: &mut App, event: SelectionEvent, bus: &mut Ev
         SelectionEvent::SelectIbl(ibl_id) => {
             app.selected_ibl = Some(ibl_id);
             app.editor_ibl_revision = app.editor_ibl_revision.wrapping_add(1);
-            bus.request_engine(EngineRequest::UpdateIblMaps(ibl_id));
+            requests.request_engine(EngineRequest::UpdateIblMaps(ibl_id));
         }
     }
 }

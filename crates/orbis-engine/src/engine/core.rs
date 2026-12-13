@@ -18,6 +18,12 @@ impl Default for EventBus {
     }
 }
 
+impl super::application::EngineRequestSink for EventBus {
+    fn request_engine(&mut self, request: EngineRequest) {
+        self.engine_requests.push_back(request);
+    }
+}
+
 impl EventBus {
     pub fn new() -> Self {
         Self {
@@ -27,11 +33,7 @@ impl EventBus {
         }
     }
 
-    pub fn request_engine(&mut self, event: EngineRequest) {
-        self.engine_requests.push_back(event);
-    }
-
-    pub fn drain_engine_requests(&mut self) -> Vec<EngineRequest> {
+        pub fn drain_engine_requests(&mut self) -> Vec<EngineRequest> {
         self.engine_requests.drain(..).collect()
     }
 

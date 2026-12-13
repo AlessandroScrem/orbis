@@ -15,7 +15,7 @@ use crate::{
         register_scene,
     },
     ecs::components::*,
-    engine::{EngineRequest, core::EventBus},
+    engine::{EngineRequest, application::EngineRequestSink},
     app::render_extraction::build_render_objects,
     renderer::render_objects::RenderObjects,
 };
@@ -66,7 +66,7 @@ impl Default for Scene {
 }
 
 impl Scene {
-    pub fn update_scene(&mut self, bus: &mut EventBus, globals: &Globals) {
+    pub fn update_scene(&mut self, requests: &mut dyn EngineRequestSink, globals: &Globals) {
         self.schedule.execute(&mut self.world, &mut self.resources);
         self.render_objects = build_render_objects(&self.world, globals);
 
@@ -77,7 +77,7 @@ impl Scene {
                 .and_then(|path| Path::new(path).file_name())
                 .and_then(|name| name.to_str())
                 .unwrap_or("Untitled scene *");
-            bus.request_engine(EngineRequest::SetWindowTitle(title.into()));
+            requests.request_engine(EngineRequest::SetWindowTitle(title.into()));
             self.dirty = false;
         }
     }
