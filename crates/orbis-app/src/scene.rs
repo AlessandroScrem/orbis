@@ -377,8 +377,8 @@ pub(crate) fn demo_cube_scene() -> LoadedScene {
         indices.extend_from_slice(&[base, base + 1, base + 2, base, base + 2, base + 3]);
     }
 
-    let texture_path =
-        PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("assets/cube/Cube_BaseColor.png");
+    let texture_path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../orbis-engine/assets/cube/Cube_BaseColor.png");
     let image = image::open(&texture_path)
         .expect("demo cube base-color image must be available")
         .into_rgba8();
