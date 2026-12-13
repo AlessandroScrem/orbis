@@ -4,11 +4,11 @@ pub mod bounding_box;
 mod camera;
 mod ecs;
 pub mod editor;
-mod engine;
+pub mod engine;
 mod error;
 mod globals;
 mod gpu;
-mod input;
+pub mod input;
 pub mod math;
 pub mod renderer;
 mod scene;
@@ -19,9 +19,10 @@ mod ui;
 mod winit_bridge;
 
 pub use app::App;
-pub use assets::{MaterialId, TextureId};
+pub use assets::{AssetStore, MaterialId, TextureId};
 pub use editor::EditorConnection;
 pub use editor::EditorServiceChannels;
+pub use engine::{Application, EventBus, HasAssetStore, RuntimeApp, RuntimeEvent};
 pub use ui::UiFrontend;
 pub use ui::UiTextures;
 pub use ui::UiFrontendFactory;
@@ -35,16 +36,24 @@ pub(crate) mod prelude {
     pub use log::{debug, error, info, trace, warn};
 }
 
-pub struct Engine {
-    inner: winit_bridge::MyApplication<app::App>,
+pub struct Engine<A: RuntimeApp> {
+    inner: winit_bridge::MyApplication<A>,
 }
 
-impl Engine {
-    pub fn new_with_size(app: App, ui_factory: Box<dyn UiFrontendFactory>, width: u32, height: u32) -> Self {
+impl<A: RuntimeApp> Engine<A> {
+    pub fn new_with_size(
+        app: A,
+        ui_factory: Box<dyn UiFrontendFactory>,
+        width: u32,
+        height: u32,
+    ) -> Self {
         Self {
-            inner: winit_bridge::MyApplication::new_with_size(app, ui_factory, width, height),
+            inner: winit_bridge::MyApplication::new_with_size(
+                app, ui_factory, width, height,
+            ),
         }
     }
+
     pub fn run(self) -> Result<(), Box<dyn std::error::Error>> {
         self.inner.run()
     }

@@ -85,11 +85,10 @@ impl From<TextureId> for AssetId {
 pub struct IblId(u32);
 
 impl IblId {
-    #[cfg(test)]
     pub const fn new(value: u32) -> Self {
         Self(value)
     }
-    #[cfg(test)]
+
     pub const fn raw(self) -> u32 {
         self.0
     }

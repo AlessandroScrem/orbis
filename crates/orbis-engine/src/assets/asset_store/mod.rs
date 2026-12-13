@@ -20,7 +20,8 @@ use crate::assets::{
 };
 
 pub use self::asset_id::{MaterialId, TextureId};
-pub(crate) use self::asset_id::{AssetId, AssetIdAllocator, IblId, MeshId};
+pub(crate) use self::asset_id::{AssetId, AssetIdAllocator, MeshId};
+pub use self::asset_id::IblId;
 use self::dependency_graph::DependencyGraph;
 pub(crate) use self::resource_stats::ResourceStats;
 
@@ -46,7 +47,7 @@ pub(crate) struct AssetStats {
 }
 
 #[derive(Default)]
-pub(crate) struct AssetStore {
+pub struct AssetStore {
     pub(crate) meshes: MeshStore,
     pub(crate) textures: TextureStore,
     pub(crate) materials: MaterialStore,

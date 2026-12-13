@@ -1,4 +1,4 @@
-pub(crate) mod asset_store;
+pub mod asset_store;
 mod file;
 mod image_decoder;
 mod loaded_scene;
@@ -13,9 +13,10 @@ pub(crate) mod mesh_asset;
 pub(crate) mod texture_asset;
 pub(crate) mod texture_upload;
 
-pub(crate) use self::asset_store::AssetStore;
+pub use self::asset_store::AssetStore;
 pub use self::asset_store::{MaterialId, TextureId};
-pub(crate) use self::asset_store::{IblId, MeshId, ResourceStats};
+pub use self::asset_store::IblId;
+pub(crate) use self::asset_store::{MeshId, ResourceStats};
 pub(crate) use self::ibl_asset::IblAsset;
 pub(crate) use self::loaded_scene::{
     LoadedMaterial, LoadedMesh, LoadedNode, LoadedScene, LoadedSubMesh, LoadedTexture, TextureInfo,

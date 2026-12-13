@@ -1,5 +1,5 @@
 #[derive(Clone, Debug, Default, PartialEq)]
-pub(crate) struct EngineFrameStatistics {
+pub struct EngineFrameStatistics {
     pub fps: f32,
     pub frame_time: f32,
     pub opaque_draw_calls: u32,
@@ -9,13 +9,13 @@ pub(crate) struct EngineFrameStatistics {
 }
 
 #[derive(Clone, Debug, Default, PartialEq)]
-pub(crate) struct ResourceUsage {
+pub struct ResourceUsage {
     pub count: usize,
     pub estimated_bytes: usize,
 }
 
 #[derive(Clone, Debug, Default, PartialEq)]
-pub(crate) struct EngineResourceStatistics {
+pub struct EngineResourceStatistics {
     pub textures: ResourceUsage,
     pub materials: ResourceUsage,
     pub meshes: ResourceUsage,
