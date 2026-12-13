@@ -5,7 +5,7 @@ use crate::renderer::uniform::CameraFrame;
 ///
 /// The application prepares this snapshot from its own scene state; the
 /// renderer consumes it without knowing about application ECS entities.
-pub(crate) struct RenderFrameInput<'a> {
+pub struct RenderFrameInput<'a> {
     pub render_objects: &'a RenderObjects,
     pub camera: CameraFrame,
     pub selected: Option<RenderObjectId>,

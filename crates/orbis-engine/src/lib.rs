@@ -1,6 +1,6 @@
 mod app;
 pub mod assets;
-mod bounding_box;
+pub mod bounding_box;
 mod camera;
 mod ecs;
 pub mod editor;
@@ -9,8 +9,8 @@ mod error;
 mod globals;
 mod gpu;
 mod input;
-mod math;
-mod renderer;
+pub mod math;
+pub mod renderer;
 mod scene;
 mod test_utils;
 mod timer;
