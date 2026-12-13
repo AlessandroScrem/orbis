@@ -6,7 +6,7 @@ use std::{
 use legion::*;
 use serde::{Deserialize, Serialize};
 
-use crate::{
+use orbis_engine::{
     Globals,
     app::domain::events::{DomainEvent, SceneEvent},
     assets::{
@@ -17,7 +17,7 @@ use crate::{
     ecs::components::*,
     engine::application::EngineRequestSink,
     app::render_extraction::build_render_objects,
-    renderer::render_objects::RenderObjects,
+    renderer::RenderObjects,
 };
 
 #[derive(Serialize, Deserialize, Default)]
@@ -52,7 +52,7 @@ pub struct Scene {
 impl Default for Scene {
     fn default() -> Self {
         let world = World::default();
-        let schedule = crate::ecs::create_current_scene_schedule_builder();
+        let schedule = orbis_engine::ecs::create_current_scene_schedule_builder();
         let resources = Resources::default();
         Scene {
             filename: None,
