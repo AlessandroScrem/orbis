@@ -487,8 +487,8 @@ mod tests {
             }
         ));
 
-        assert_eq!(asset_store.meshes.iter().count(), 1);
-        assert_eq!(asset_store.textures.iter().count(), 1);
+        assert_eq!(asset_store.meshes.len(), 1);
+        assert_eq!(asset_store.textures.len(), 1);
     }
 
     #[test]
@@ -524,8 +524,8 @@ mod tests {
         assert!(asset_store.meshes.get(mesh_id).is_none());
         assert!(asset_store.materials.get(material_id).is_none());
         assert!(asset_store.textures.get(texture_id).is_none());
-        assert_eq!(asset_store.meshes.iter().count(), 0);
-        assert_eq!(asset_store.materials.iter().count(), 0);
-        assert_eq!(asset_store.textures.iter().count(), 0);
+        assert_eq!(asset_store.meshes.len(), 0);
+        assert_eq!(asset_store.materials.len(), 0);
+        assert_eq!(asset_store.textures.len(), 0);
     }
 }
