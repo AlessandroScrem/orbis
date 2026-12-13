@@ -1,6 +1,6 @@
 use orbis_engine::EntityRawU64;
 use crate::app::App;
-use orbis_engine::editor::{EditorCommand, EditorEvent, EntityId, Query, QueryResult};
+use crate::editor::{EditorCommand, EditorEvent, EntityId, Query, QueryResult};
 use orbis_engine::engine::application::EngineRequestSink;
 
 impl App {
