@@ -100,6 +100,7 @@ impl<A: RuntimeApp> Engine<A> {
         for id in selected_ibls {
             bus.send_ibl_selected(id);
         }
+        app.on_events(bus);
         runtime.update_ui(app, bus);
         runtime.render(app);
     }
