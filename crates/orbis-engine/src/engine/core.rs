@@ -10,7 +10,6 @@ pub struct EventBus {
     runtime: std::collections::VecDeque<RuntimeEvent>,
     selected_ibls: std::collections::VecDeque<IblId>,
     statistics: Option<(super::statistics::EngineFrameStatistics, super::statistics::EngineResourceStatistics)>,
-    input_frames: std::collections::VecDeque<crate::input::InputFrame>,
 }
 
 impl Default for EventBus {
@@ -25,7 +24,6 @@ impl EventBus {
             runtime: std::collections::VecDeque::new(),
             selected_ibls: std::collections::VecDeque::new(),
             statistics: None,
-            input_frames: std::collections::VecDeque::new(),
         }
     }
 
@@ -35,14 +33,6 @@ impl EventBus {
 
     pub fn drain_runtime(&mut self) -> Vec<RuntimeEvent> {
         self.runtime.drain(..).collect()
-    }
-
-    pub fn send_input_frame(&mut self, input: crate::input::InputFrame) {
-        self.input_frames.push_back(input);
-    }
-
-    pub fn drain_input_frames(&mut self) -> Vec<crate::input::InputFrame> {
-        self.input_frames.drain(..).collect()
     }
 
     pub fn send_ibl_selected(&mut self, id: IblId) {
@@ -142,7 +132,7 @@ impl<A: RuntimeApp> Engine<A> {
         bus: &mut EventBus,
         runtime: &mut Runtime,
     ) -> Option<String> {
-        runtime.handle_input(bus);
+        app.on_input(runtime.handle_input());
         runtime.handle_runtime_events(bus, |event, bus| match event {
             super::runtime::RuntimeApplicationEvent::CloseRequested => app.on_close(),
         })
@@ -183,31 +173,6 @@ mod tests {
 
         assert_eq!(bus.drain_statistics(), Some((frame, resources)));
         assert!(bus.drain_statistics().is_none());
-    }
-
-    #[test]
-    fn input_frames_are_drained_once_in_order() {
-        let mut bus = EventBus::new();
-        let first = crate::input::InputFrame {
-            mouse_wheel_delta: Some(1.0),
-            ..Default::default()
-        };
-        let second = crate::input::InputFrame {
-            mouse_wheel_delta: Some(2.0),
-            ..Default::default()
-        };
-
-        bus.send_input_frame(first.clone());
-        bus.send_input_frame(second.clone());
-
-        assert_eq!(bus.drain_input_frames().len(), 2);
-        assert!(bus.drain_input_frames().is_empty());
-
-        bus.send_input_frame(first.clone());
-        bus.send_input_frame(second.clone());
-        let drained = bus.drain_input_frames();
-        assert_eq!(drained[0].mouse_wheel_delta, first.mouse_wheel_delta);
-        assert_eq!(drained[1].mouse_wheel_delta, second.mouse_wheel_delta);
     }
 
     #[test]

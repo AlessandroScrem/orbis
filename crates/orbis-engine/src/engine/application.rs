@@ -1,6 +1,7 @@
 use crate::assets::AssetStore;
 use crate::engine::core::EventBus;
 use crate::renderer::RenderFrameInput;
+use crate::input::InputFrame;
 use std::path::PathBuf;
 
 /// Application behavior consumed by the engine lifecycle.
@@ -10,6 +11,7 @@ use std::path::PathBuf;
 pub trait Application {
     fn init(&mut self, bus: &mut EventBus);
     fn render_data(&self) -> RenderFrameInput<'_>;
+    fn on_input(&mut self, input: InputFrame);
     fn on_update(&mut self, bus: &mut EventBus);
     fn on_events(&mut self, bus: &mut EventBus);
     fn on_resize(&mut self, width: u32, height: u32);

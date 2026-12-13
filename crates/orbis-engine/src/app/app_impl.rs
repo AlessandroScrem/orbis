@@ -75,10 +75,11 @@ impl Application for App {
         debug!("App initialized in {} ms", timer.elapsed().as_millis());
     }
 
+    fn on_input(&mut self, input: InputFrame) {
+        self.handle_input(input);
+    }
+
     fn on_update(&mut self, bus: &mut EventBus) {
-        for input in bus.drain_input_frames() {
-            self.handle_input(input);
-        }
         self.update_domain_event(bus);
         self.current_scene.update_scene(bus, &self.globals);
     }

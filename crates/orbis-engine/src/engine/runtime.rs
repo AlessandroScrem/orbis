@@ -118,7 +118,7 @@ impl Runtime {
         if !capture_mouse { self.input.update_events(event); }
     }
 
-    pub fn handle_input(&mut self, bus: &mut EventBus) {
+    pub fn handle_input(&mut self) -> InputFrame {
         let entity_id_texture = self
             .gpu_manager
             .get_framebuffer_texture(crate::gpu::FramebufferKind::EntityId);
@@ -133,8 +133,8 @@ impl Runtime {
                 QueryResult::Selection(entities) => input_frame.selection = Some(entities),
             },
         );
-        bus.send_input_frame(input_frame);
         self.input.clear();
+        input_frame
     }
 
     pub fn handle_runtime_events(
