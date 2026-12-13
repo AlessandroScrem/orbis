@@ -4,8 +4,8 @@ use legion::{Entity, EntityStore, World};
 
 use orbis_engine::EntityRawU64;
 
+use crate::globals::Globals;
 use orbis_engine::{
-    Globals,
     ecs::components::{
         BoundingBoxComponent, GlobalModelComponent, Hidden, HierarchyComponent, LightComponent,
         MeshComponent,
