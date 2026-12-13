@@ -56,11 +56,14 @@ impl Application for App {
     }
 
     fn on_update(&mut self, bus: &mut EventBus) {
+        self.update_domain_event(bus);
+        self.current_scene.update_scene(bus, &self.globals);
+    }
+
+    fn on_events(&mut self, bus: &mut EventBus) {
         for id in bus.drain_selected_ibls() {
             self.send_domain_event(DomainEvent::Selection(SelectIbl(id)));
         }
-        self.update_domain_event(bus);
-        self.current_scene.update_scene(bus, &self.globals);
     }
 
     fn on_resize(&mut self, width: u32, height: u32) {
