@@ -25,6 +25,14 @@ impl MaterialStore {
         self.materials.get(&id)
     }
 
+    pub fn len(&self) -> usize {
+        self.materials.len()
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.materials.is_empty()
+    }
+
     pub(super) fn get_mut(&mut self, id: MaterialId) -> Option<&mut MaterialAsset> {
         self.materials.get_mut(&id)
     }
