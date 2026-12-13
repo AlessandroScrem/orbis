@@ -8,7 +8,7 @@ use crate::app::{
     domain::events::{AssetEvent, CameraEvent, DomainEvent, EntityEvent, GlobalEvent, SceneEvent},
 };
 use orbis_engine::ecs::components::{LightComponent, TagComponent, TransformComponent};
-use orbis_engine::editor::{
+use crate::editor::{
     EditorCommand, EditorEvent, EntityCommand, MaterialCommand, PickCommand, TransformData,
 };
 use orbis_engine::engine::application::EngineRequestSink;
@@ -143,8 +143,8 @@ impl App {
         }
     }
 
-    fn selection_command(&mut self, command: orbis_engine::editor::SelectionCommand) {
-        use orbis_engine::editor::SelectionCommand;
+    fn selection_command(&mut self, command: crate::editor::SelectionCommand) {
+        use crate::editor::SelectionCommand;
 
         match command {
             SelectionCommand::Select { entities } => {
@@ -156,8 +156,8 @@ impl App {
         }
     }
 
-    fn scene_command(&mut self, command: orbis_engine::editor::SceneCommand) {
-        use orbis_engine::editor::SceneCommand;
+    fn scene_command(&mut self, command: crate::editor::SceneCommand) {
+        use crate::editor::SceneCommand;
 
         match command {
             SceneCommand::Open(path) => self.send_domain_event(DomainEvent::Scene(SceneEvent::Open(path))),
@@ -172,8 +172,8 @@ impl App {
         }
     }
 
-    fn asset_command(&mut self, command: orbis_engine::editor::AssetCommand) {
-        use orbis_engine::editor::AssetCommand;
+    fn asset_command(&mut self, command: crate::editor::AssetCommand) {
+        use crate::editor::AssetCommand;
 
         match command {
             AssetCommand::LoadGltf(path) => {
@@ -193,8 +193,8 @@ impl App {
         }
     }
 
-    fn camera_command(&mut self, command: orbis_engine::editor::CameraCommand) {
-        use orbis_engine::editor::CameraCommand;
+    fn camera_command(&mut self, command: crate::editor::CameraCommand) {
+        use crate::editor::CameraCommand;
 
         match command {
             CameraCommand::Recenter => {
@@ -212,8 +212,8 @@ impl App {
         }
     }
 
-    fn global_command(&mut self, command: orbis_engine::editor::GlobalCommand) {
-        use orbis_engine::editor::GlobalCommand;
+    fn global_command(&mut self, command: crate::editor::GlobalCommand) {
+        use crate::editor::GlobalCommand;
 
         match command {
             GlobalCommand::SetLightEnable(value) => {
