@@ -1,4 +1,4 @@
-use cgmath::SquareMatrix;
+use cgmath::One;
 use orbis_engine::BoundingBox;
 use orbis_engine::math::Mat4;
 use legion::Entity;
