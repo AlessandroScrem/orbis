@@ -18,10 +18,11 @@ use crate::renderer::ImguiRender;
 use crate::renderer::scene_renderer::SceneRenderContext;
 use crate::renderer::{MaterialPreviewRenderer, RenderFrameInput, SceneRenderer};
 use crate::ui::{UiFrontend, UiFrontendFactory, UiTextures};
-use crate::winit_bridge::WindowHandle;
+use std::sync::Arc;
+use winit::window::Window;
 
 pub(crate) struct Runtime {
-    pub(crate) window: WindowHandle,
+    pub(crate) window: Arc<Window>,
     pub gpu_context: GpuContext,
     pub gpu_surface: GpuSurface,
     pub gpu_cache: GpuCache,
@@ -43,7 +44,7 @@ pub(crate) struct Runtime {
 }
 
 impl Runtime {
-    pub(crate) fn new(window: WindowHandle, ui_factory: &mut dyn UiFrontendFactory) -> (Self, Box<dyn UiFrontend>) {
+    pub(crate) fn new(window: Arc<Window>, ui_factory: &mut dyn UiFrontendFactory) -> (Self, Box<dyn UiFrontend>) {
         let mut imgui_context = imgui::Context::create();
         let gpu_context = GpuContext::default();
         let gpu_surface = GpuSurface::new(
