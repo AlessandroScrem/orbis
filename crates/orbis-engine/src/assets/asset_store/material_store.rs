@@ -4,7 +4,7 @@ use crate::assets::MaterialAsset;
 use crate::assets::asset_store::MaterialId;
 
 #[derive(Default)]
-pub(crate) struct MaterialStore {
+pub struct MaterialStore {
     ids: crate::assets::asset_store::AssetIdAllocator<MaterialId>,
     materials: HashMap<MaterialId, MaterialAsset>,
     keys: HashMap<String, MaterialId>,
@@ -21,7 +21,7 @@ impl MaterialStore {
         (id, true)
     }
 
-    pub(crate) fn get(&self, id: MaterialId) -> Option<&MaterialAsset> {
+    pub fn get(&self, id: MaterialId) -> Option<&MaterialAsset> {
         self.materials.get(&id)
     }
 
@@ -36,7 +36,7 @@ impl MaterialStore {
     }
 
     #[cfg(test)]
-    pub(crate) fn iter(&self) -> impl Iterator<Item = (MaterialId, &MaterialAsset)> {
+    pub fn iter(&self) -> impl Iterator<Item = (MaterialId, &MaterialAsset)> {
         self.materials.iter().map(|(id, asset)| (*id, asset))
     }
 }
