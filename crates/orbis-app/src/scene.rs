@@ -253,7 +253,9 @@ pub fn spawn_scene(
     }
 
     // Each entity owns its mesh reference; release the temporary references returned by registration.
-    asset_store.release_many(mesh_ids.iter().copied().map(Into::into));
+    for mesh_id in mesh_ids.iter().copied() {
+        asset_store.release(mesh_id.into());
+    }
 
     for node_idx in mesh_node_indices.iter() {
         let node = &nodes[*node_idx];
