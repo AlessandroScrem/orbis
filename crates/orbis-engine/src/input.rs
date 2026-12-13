@@ -21,7 +21,7 @@ pub enum KeyButton {
 
 /// Platform-neutral input facts produced by the platform adapter.
 #[derive(Debug, Clone, Copy)]
-pub(crate) enum InputEvent {
+pub enum InputEvent {
     Key { key: KeyButton, pressed: bool },
     MouseButton { button: MouseButton, pressed: bool },
     MouseWheel(Vec2),
