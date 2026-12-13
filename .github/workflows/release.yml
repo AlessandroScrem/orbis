@@ -10,6 +10,13 @@ on:
         description: Existing Git tag to build and release (for example Rev03)
         required: true
         type: string
+  pull_request:
+    paths:
+      - ".github/workflows/release.yml"
+      - "crates/orbis-engine/src/app/app_impl.rs"
+      - "crates/orbis-engine/src/app/settings.rs"
+      - "docs/releasing.md"
+      - "README.md"
 
 permissions:
   contents: write
@@ -80,6 +87,7 @@ jobs:
 
   release:
     name: Create draft GitHub Release
+    if: github.event_name != 'pull_request'
     needs: build
     runs-on: ubuntu-latest
 
