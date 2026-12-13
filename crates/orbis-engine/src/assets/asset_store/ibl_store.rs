@@ -5,7 +5,7 @@ use crate::assets::IblAsset;
 use crate::assets::asset_store::IblId;
 
 #[derive(Default)]
-pub(crate) struct IblStore {
+pub struct IblStore {
     ids: crate::assets::asset_store::AssetIdAllocator<IblId>,
     ibls: HashMap<IblId, IblAsset>,
     keys: HashMap<PathBuf, IblId>,
@@ -22,7 +22,7 @@ impl IblStore {
         (id, true)
     }
 
-    pub(crate) fn get(&self, id: IblId) -> Option<&IblAsset> {
+    pub fn get(&self, id: IblId) -> Option<&IblAsset> {
         self.ibls.get(&id)
     }
 
@@ -32,7 +32,7 @@ impl IblStore {
         Some(asset)
     }
 
-    pub(crate) fn iter(&self) -> impl Iterator<Item = (IblId, &IblAsset)> {
+    pub fn iter(&self) -> impl Iterator<Item = (IblId, &IblAsset)> {
         self.ibls.iter().map(|(id, asset)| (*id, asset))
     }
 }
