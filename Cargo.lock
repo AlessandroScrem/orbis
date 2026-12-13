@@ -2790,6 +2790,7 @@ version = "0.1.0"
 dependencies = [
  "imgui",
  "imgui-winit-support",
+ "orbis-app",
  "orbis-engine",
  "orbis-platform",
  "rfd",
