@@ -10,11 +10,19 @@ pub enum PlatformEvent {
     DroppedFile(PathBuf),
 }
 
-/// Events sent by the platform bridge or application to the engine runtime.
+/// Requests issued by the application to the engine coordinator.
 #[derive(Debug)]
 pub(crate) enum EngineRequest {
     CloseRequested,
     SetWindowTitle(String),
+    UpdateIblMaps(IblId),
+    ClearIblMaps,
+    ReadbackSelection((u32, u32), (u32, u32)),
+}
+
+/// GPU/runtime work after platform lifecycle requests have been handled.
+#[derive(Debug)]
+pub(crate) enum RuntimeRequest {
     UpdateIblMaps(IblId),
     ClearIblMaps,
     ReadbackSelection((u32, u32), (u32, u32)),
