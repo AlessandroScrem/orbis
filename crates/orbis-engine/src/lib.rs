@@ -54,20 +54,20 @@ impl<A: Application> Engine<A> {
         self.inner.handle_platform_message(event);
     }
 
-    pub fn handle_ui_platform_event(&mut self, event: &winit::event::Event<()>) -> bool {
-        self.inner.handle_ui_platform_event(event)
+    pub fn handle_ui_platform_event(
+        &mut self,
+        window: &winit::window::Window,
+        event: &winit::event::Event<()>,
+    ) -> bool {
+        self.inner.handle_ui_platform_event(window, event)
     }
 
     pub fn handle_input_event(&mut self, event: input::InputEvent, capture_mouse: bool) {
         self.inner.handle_input_event(event, capture_mouse);
     }
 
-    pub fn tick(&mut self, minimized: bool) -> Option<String> {
-        self.inner.tick(minimized)
-    }
-
-    pub fn window(&self) -> Option<std::sync::Arc<winit::window::Window>> {
-        self.inner.runtime.as_ref().map(|runtime| runtime.window.clone())
+    pub fn tick(&mut self, minimized: bool, window: &winit::window::Window) -> Option<String> {
+        self.inner.tick(minimized, window)
     }
 
     pub fn should_exit(&self) -> bool {
