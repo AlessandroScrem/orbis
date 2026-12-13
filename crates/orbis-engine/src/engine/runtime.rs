@@ -47,7 +47,7 @@ pub struct Runtime {
 }
 
 impl Runtime {
-    pub(crate) fn new(window: WindowHandle) -> (Self, EditorServiceChannels) {
+    pub(crate) fn new(window: WindowHandle, connection: EditorConnection) -> Self {
         let mut imgui_context = imgui::Context::create();
         let gpu_context = GpuContext::default();
         let gpu_surface = GpuSurface::new(
@@ -86,7 +86,6 @@ impl Runtime {
             gpu_surface.get_config().format,
         );
         let scene_renderer = SceneRenderer::new();
-        let (connection, channels) = EditorConnection::new();
         let uilayer = UiLayer::new(
             &window,
             imgui_context,
@@ -115,7 +114,7 @@ impl Runtime {
             texture_loader: TextureLoadService::new(),
             ui_statistics: UiStatistics::default(),
         };
-        (runtime, channels)
+        runtime
     }
 
     pub fn handle_input<A: Application>(&mut self, app: &mut A) {

@@ -58,7 +58,8 @@ impl<A: RuntimeApp> Engine<A> {
 
         debug!("App resumed");
         let Self { app, bus, .. } = self;
-        let (runtime, editor_channels) = Runtime::new(window);
+        let (connection, editor_channels) = crate::editor::EditorConnection::new();
+        let runtime = Runtime::new(window, connection);
         app.init(bus, editor_channels);
         self.runtime = Some(runtime);
     }
