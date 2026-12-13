@@ -26,7 +26,7 @@ impl App {
     ) -> Option<EditorEvent> {
         match command {
             EditorCommand::Exit => {
-                requests.request_engine(crate::engine::EngineRequest::CloseRequested);
+                requests.request_close();
                 None
             }
             command => {
