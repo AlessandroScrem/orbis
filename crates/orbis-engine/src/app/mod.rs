@@ -3,6 +3,7 @@ pub(crate) mod application;
 pub(crate) mod camera_logic;
 pub(crate) mod domain;
 pub(crate) mod editor_backend;
+pub(crate) mod editor_service;
 pub(crate) mod editor_commands;
 pub(crate) mod editor_queries;
 pub(crate) mod render_extraction;
