@@ -1,13 +1,13 @@
 use legion::EntityStore;
 
-use orbis_engine::EntityRawU64;
+use crate::ecs::entity_id::EntityRawU64;
 use crate::app::domain::events::DomainEvent::Selection;
 use crate::app::domain::events::SelectionEvent;
 use crate::app::{
     App,
     domain::events::{AssetEvent, CameraEvent, DomainEvent, EntityEvent, GlobalEvent, SceneEvent},
 };
-use orbis_engine::ecs::components::{LightComponent, TagComponent, TransformComponent};
+use crate::ecs::components::{LightComponent, TagComponent, TransformComponent};
 use crate::editor::{
     EditorCommand, EditorEvent, EntityCommand, MaterialCommand, PickCommand, TransformData,
 };
