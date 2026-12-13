@@ -6,7 +6,7 @@ use orbis_engine::ecs::components::{
     BoundingBoxComponent, HierarchyComponent, LightComponent, MeshComponent, TagComponent,
     TransformComponent,
 };
-use orbis_engine::editor::{
+use crate::editor::{
     BoundingBoxData, EditorSettingsData, EntityData, EntityId, HierarchyData, HierarchyNode,
     IblData, InspectorData, InspectorSection, LightData, MaterialDto, MeshData, SceneSettingsData,
     TransformData,
