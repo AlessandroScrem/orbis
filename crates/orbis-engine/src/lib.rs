@@ -66,6 +66,19 @@ impl<A: Application> Engine<A> {
     }
 }
 
+
+/// Resolves a path inside the engine crate's asset directory.
+pub fn asset_path(path: impl AsRef<std::path::Path>) -> std::path::PathBuf {
+    std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("assets")
+        .join(path)
+}
+
+/// Resolves a path relative to the engine crate directory.
+pub fn project_path(path: impl AsRef<std::path::Path>) -> std::path::PathBuf {
+    std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join(path)
+}
+
 #[macro_export]
 macro_rules! impl_debug_drop {
     ($t:ty) => {
