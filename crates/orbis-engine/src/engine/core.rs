@@ -96,7 +96,7 @@ impl<A: Application> Engine<A> {
         }
     }
 
-    pub(crate) fn resume(&mut self, window: crate::winit_bridge::WindowHandle) {
+    pub(crate) fn resume(&mut self, window: std::sync::Arc<winit::window::Window>) {
         if self.runtime.is_some() {
             return;
         }
