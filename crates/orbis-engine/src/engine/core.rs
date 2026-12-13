@@ -144,11 +144,7 @@ impl<A: RuntimeApp> Engine<A> {
     ) -> Option<String> {
         runtime.handle_input(bus);
         runtime.handle_runtime_events(bus, |event, bus| match event {
-            super::runtime::RuntimeApplicationEvent::Resized { width, height } => {
-                app.on_resize(width, height);
-            }
             super::runtime::RuntimeApplicationEvent::CloseRequested => app.on_close(),
-            super::runtime::RuntimeApplicationEvent::DroppedFile(path) => app.on_drop(path, bus),
         })
     }
 

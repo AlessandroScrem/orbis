@@ -9,7 +9,7 @@ use winit::{
 };
 
 use crate::engine::RuntimeApp;
-use crate::engine::{Engine, PlatformEvent, RuntimeEvent};
+use crate::engine::{Engine, PlatformEvent};
 use crate::ui::UiFrontendFactory;
 
 pub(crate) type WindowHandle = Arc<Window>;

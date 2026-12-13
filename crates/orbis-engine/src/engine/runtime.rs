@@ -23,9 +23,7 @@ use crate::winit_bridge::WindowHandle;
 use winit::event::Event;
 
 pub(crate) enum RuntimeApplicationEvent {
-    Resized { width: u32, height: u32 },
     CloseRequested,
-    DroppedFile(std::path::PathBuf),
 }
 
 pub struct Runtime {
