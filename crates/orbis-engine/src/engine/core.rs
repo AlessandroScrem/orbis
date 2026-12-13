@@ -79,13 +79,21 @@ pub(crate) struct Engine<A: Application> {
     pub app: A,
     pub runtime: Option<Runtime>,
     requests: EngineRequestQueue,
+    runtime_requests: Vec<RuntimeRequest>,
     ui_factory: Box<dyn UiFrontendFactory>,
     ui_frontend: Option<Box<dyn UiFrontend>>,
 }
 
 impl<A: Application> Engine<A> {
     pub(crate) fn new(app: A, ui_factory: Box<dyn UiFrontendFactory>) -> Self {
-        Self { app, runtime: None, requests: EngineRequestQueue::new(), ui_factory, ui_frontend: None }
+        Self {
+            app,
+            runtime: None,
+            requests: EngineRequestQueue::new(),
+            runtime_requests: Vec::new(),
+            ui_factory,
+            ui_frontend: None,
+        }
     }
 
     pub(crate) fn resume(&mut self, window: crate::winit_bridge::WindowHandle) {
@@ -137,24 +145,25 @@ impl<A: Application> Engine<A> {
     /// Window-system APIs remain in `winit_bridge`; this method only coordinates
     /// the engine and runtime layers.
     pub(crate) fn tick(&mut self, minimized: bool) -> Option<String> {
-        let Self { app, requests, runtime, ui_frontend, .. } = self;
+        let Self { app, requests, runtime_requests, runtime, ui_frontend, .. } = self;
         let Some(runtime) = runtime else {
             return None;
         };
 
-        let window_title = Self::process_frame_events(app, requests, runtime);
+        let window_title = Self::process_frame_events(app, requests, runtime_requests, runtime);
         if minimized {
             return window_title;
         }
 
         let frontend = ui_frontend.as_mut().expect("UI frontend must be initialized with the runtime");
-        Self::update_and_render_frame(app, requests, runtime, frontend.as_mut());
+        Self::update_and_render_frame(app, requests, runtime_requests, runtime, frontend.as_mut());
         window_title
     }
 
     fn process_frame_events(
         app: &mut A,
         requests: &mut EngineRequestQueue,
+        runtime_requests: &mut Vec<RuntimeRequest>,
         runtime: &mut Runtime,
     ) -> Option<String> {
         app.on_input(runtime.handle_input());
@@ -164,13 +173,20 @@ impl<A: Application> Engine<A> {
             runtime.wait_for_exit = true;
             app.on_platform_event(PlatformEvent::CloseRequested);
         }
-        runtime.handle_runtime_requests(batch.runtime_requests);
+        runtime_requests.extend(batch.runtime_requests);
+        runtime.handle_runtime_requests(runtime_requests.drain(..));
         batch.window_title
     }
 
-    fn update_and_render_frame(app: &mut A, requests: &mut EngineRequestQueue, runtime: &mut Runtime, frontend: &mut dyn UiFrontend) {
+    fn update_and_render_frame(
+        app: &mut A,
+        requests: &mut EngineRequestQueue,
+        runtime_requests: &mut Vec<RuntimeRequest>,
+        runtime: &mut Runtime,
+        frontend: &mut dyn UiFrontend,
+    ) {
         app.on_update(requests);
-        runtime.sync_gpu_assets(app.asset_store_mut(), requests);
+        runtime.sync_gpu_assets(app.asset_store_mut(), runtime_requests);
         let (statistics, resources) = runtime.update_ui(app.asset_store());
         frontend.update_statistics(statistics, resources);
         app.on_events(requests);
