@@ -10,6 +10,7 @@ use crate::assets::TextureAsset;
 use crate::assets::ibl_asset::IblAsset;
 use crate::ecs::entity_id::EntityRawU64;
 use crate::engine::application::EngineRequestSink;
+use crate::engine::PlatformEvent;
 
 use crate::prelude::*;
 use crate::input::{InputFrame, MouseButton};
@@ -88,18 +89,25 @@ impl Application for App {
         }
     }
 
-    fn on_resize(&mut self, width: u32, height: u32) {
-        self.camera
-            .set_aspect(width.max(1) as f32 / height.max(1) as f32);
-    }
-
-    fn on_drop(&mut self, path: std::path::PathBuf) {
-        match path.extension().and_then(|ext| ext.to_str()) {
-            Some("json") => self.send_domain_event(DomainEvent::Scene(SceneEvent::Open(path))),
-            Some("gltf") | Some("glb") => {
-                self.send_domain_event(DomainEvent::Assets(AssetEvent::LoadGltf(path)))
+    fn on_platform_event(&mut self, event: PlatformEvent) {
+        match event {
+            PlatformEvent::Resized { width, height } => {
+                self.camera
+                    .set_aspect(width.max(1) as f32 / height.max(1) as f32);
             }
-            _ => {}
+            PlatformEvent::DroppedFile(path) => {
+                match path.extension().and_then(|ext| ext.to_str()) {
+                    Some("json") => self.send_domain_event(DomainEvent::Scene(SceneEvent::Open(path))),
+                    Some("gltf") | Some("glb") => {
+                        self.send_domain_event(DomainEvent::Assets(AssetEvent::LoadGltf(path)))
+                    }
+                    _ => {}
+                }
+            }
+            PlatformEvent::CloseRequested => {
+                let _ = self.settings.save();
+                info!("Exit requested; App stopping");
+            }
         }
     }
 
@@ -119,10 +127,5 @@ impl Application for App {
                 None
             },
         }
-    }
-
-    fn on_close(&mut self) {
-        let _ = self.settings.save();
-        info!("Exit requested; App stopping");
     }
 }
