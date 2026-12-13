@@ -129,7 +129,7 @@ impl ImguiRender {
     pub fn new(
         device: &Device,
         queue: &Queue,
-        window: &winit::window::Window,
+        hidpi_factor: f64,
         context: &mut imgui::Context,
         texture_format: wgpu::TextureFormat,
     ) -> Self {
@@ -138,7 +138,6 @@ impl ImguiRender {
             ..Default::default()
         };
 
-        let hidpi_factor = window.scale_factor();
         println!("Scale factor {}", hidpi_factor);
         let font_size = (9.0 * hidpi_factor) as f32;
 
