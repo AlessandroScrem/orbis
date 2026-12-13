@@ -12,10 +12,8 @@ impl App {
             Query::Inspector { entity } => QueryResult::Inspector(self.inspector_data(*entity)),
             Query::Selection => QueryResult::Selection(self.editor_selection_ids()),
             Query::Settings => QueryResult::Settings(self.editor_settings()),
-            Query::Statistics => QueryResult::Statistics(Default::default()),
             Query::SceneSettings => QueryResult::SceneSettings(self.scene_settings()),
             Query::Ibls => QueryResult::Ibls(self.ibl_data()),
-            Query::ResourceStats => QueryResult::ResourceStats(Default::default()),
         }
     }
 
