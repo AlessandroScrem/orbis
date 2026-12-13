@@ -24,7 +24,7 @@ GitHub creates a draft Release associated with that exact tag.
 ## Create a release from an existing tag
 
 Existing tags do not trigger a `push` event retroactively. To build one of
-them, open **Actions → Release → Run workflow**, select the `dev` branch, and
+them, open **Actions → Release → Run workflow**, select the repository's default branch (`master`), and
 enter the existing tag name (for example `Rev03`) in the `tag` field.
 
 The workflow checks out the selected tag, not the current `dev` branch, so
