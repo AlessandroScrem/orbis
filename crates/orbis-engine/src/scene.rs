@@ -134,28 +134,23 @@ impl Scene {
     pub fn open_scene<P: AsRef<Path>>(
         &mut self,
         filename: P,
-        bus: &mut EventBus,
-    ) -> anyhow::Result<()> {
+    ) -> anyhow::Result<Vec<DomainEvent>> {
         let json = fs::read_to_string(&filename)?;
         let scene_file: SceneFile = serde_json::from_str(&json)?;
+        let mut events = Vec::new();
 
         for scene in scene_file.scenes {
             let pathname = std::path::PathBuf::from(&scene.path);
             let root_transform = scene.transform.clone();
             if scene.path == "demo-cube" {
-                bus.send_domain(DomainEvent::Scene(SceneEvent::CreateDemoCube(
-                    root_transform,
-                )));
+                events.push(DomainEvent::Scene(SceneEvent::CreateDemoCube(root_transform)));
             } else if let Some(loaded) = load_gltf(pathname) {
-                bus.send_domain(DomainEvent::Scene(SceneEvent::AddComponent(
-                    loaded,
-                    root_transform,
-                )));
+                events.push(DomainEvent::Scene(SceneEvent::AddComponent(loaded, root_transform)));
             }
             println!("Loading scene: {}", scene.path);
         }
         for light in scene_file.lights {
-            bus.send_domain(DomainEvent::Scene(SceneEvent::AddLightComponent(
+            events.push(DomainEvent::Scene(SceneEvent::AddLightComponent(
                 light.light_component,
                 light.tag,
                 light.transform,
@@ -165,7 +160,7 @@ impl Scene {
 
         self.filename = Some(filename.as_ref().to_string_lossy().to_string());
         self.dirty = true;
-        Ok(())
+        Ok(events)
     }
 }
 

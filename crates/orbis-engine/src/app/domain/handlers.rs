@@ -61,7 +61,10 @@ pub fn handle_scene_event(app: &mut App, event: SceneEvent, bus: &mut EventBus) 
         SceneEvent::Open(path) => {
             app.current_scene.clear_scene(&mut app.asset_store);
             app.selected.clear();
-            if app.current_scene.open_scene(&path, bus).is_ok() {
+            if let Ok(events) = app.current_scene.open_scene(&path) {
+                for event in events {
+                    app.send_domain_event(event);
+                }
                 add_recent_file(app, path);
             }
         }

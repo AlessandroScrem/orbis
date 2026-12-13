@@ -1,5 +1,3 @@
-use crate::app::domain::events::DomainEvent::Selection;
-use crate::app::domain::events::SelectionEvent::SelectIbl;
 use crate::assets::AssetStore;
 use crate::assets::asset_store::{AssetEventKind, AssetId};
 use crate::assets::texture_asset::TextureDesc;
@@ -135,7 +133,8 @@ pub(crate) fn sync_gpu_assets(
     imgui_render: &mut ImguiRender,
     hdr_vec: &mut Vec<(TextureId, IblId)>,
     material_preview_renderer: &mut MaterialPreviewRenderer,
-) {
+) -> Vec<IblId> {
+    let mut selected_ibls = Vec::new();
     let changes = collect_asset_changes(asset_store);
 
     let texture_changes = sync_textures(
@@ -172,9 +171,12 @@ pub(crate) fn sync_gpu_assets(
         ibl_manager,
         hdr_vec,
         material_preview_renderer,
+        &mut selected_ibls,
         changes.ibls_removed,
         &texture_changes,
     );
+
+    selected_ibls
 }
 
 /// Drains the event queue and groups changes by asset type.
@@ -330,6 +332,7 @@ fn sync_environments(
     ibl_manager: &mut IblManager,
     hdr_vec: &mut Vec<(TextureId, IblId)>,
     material_preview_renderer: &mut MaterialPreviewRenderer,
+    selected_ibls: &mut Vec<IblId>,
     removed_ibls: Vec<IblId>,
     texture_changes: &TextureChanges,
 ) {
@@ -357,7 +360,9 @@ fn sync_environments(
     }
 
     if ibl_removed {
-        select_fallback_ibl(hdr_vec, bus);
+        if let Some(id) = select_fallback_ibl(hdr_vec, bus) {
+            selected_ibls.push(id);
+        }
         material_preview_renderer.invalidate_environment();
     }
 
@@ -383,17 +388,18 @@ fn sync_environments(
         hdr_vec.push((asset.hrd_id, id));
 
         material_preview_renderer.invalidate_environment();
-        bus.send_domain(Selection(SelectIbl(id)));
+        selected_ibls.push(id);
         bus.send_runtime(RuntimeEvent::UpdateIblMaps(id));
     }
 }
 
-fn select_fallback_ibl(hdr_vec: &[(TextureId, IblId)], bus: &mut EventBus) {
+fn select_fallback_ibl(hdr_vec: &[(TextureId, IblId)], bus: &mut EventBus) -> Option<IblId> {
     if let Some((_, id)) = hdr_vec.first() {
-        bus.send_domain(Selection(SelectIbl(*id)));
         bus.send_runtime(RuntimeEvent::UpdateIblMaps(*id));
+        Some(*id)
     } else {
         bus.send_runtime(RuntimeEvent::ClearIblMaps);
+        None
     }
 }
 
