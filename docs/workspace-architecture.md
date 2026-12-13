@@ -127,7 +127,6 @@ flowchart TD
     L --> P[orbis-platform]
     L --> E[orbis-engine]
     A --> E
-    P --> L
 ```
 
 The diagram represents composition rather than a requirement for a direct Rust dependency from the platform crate to the launcher. In code, the launcher owns the integration and passes platform capabilities into engine startup through narrow interfaces.
