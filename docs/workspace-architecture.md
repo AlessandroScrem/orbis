@@ -69,7 +69,7 @@ This is a logical target, not a requirement that every directory become a separa
 
 The reusable engine library. It owns engine capabilities and implementation details:
 
-- ECS integration and engine-level systems/utilities;
+- renderer-facing scene data contracts and reusable scene/asset primitives (application ECS implementations remain application-owned);
 - scene primitives and reusable scene functionality;
 - CPU asset identity, storage and dependency management;
 - GPU context/resources, GPU caches and synchronization;
@@ -101,15 +101,19 @@ The application library owns the behavior and state of one concrete application:
 
 - application lifecycle and state;
 - application-specific ECS components and systems;
-- editor workflows, selection and inspection;
+- editor workflows, selection, inspection and editor command/query protocol;
 - scene setup and application-level scene loading policy;
 - domain events and commands;
-- editor panels, menus, inspectors and other UI composition;
+- application-level UI state and the contracts consumed by the editor frontend;
 - application-specific settings and interaction logic.
 
 The application may use the engine's public API, but it must not reach into renderer internals or manipulate GPU managers directly.
 
 A different application should be able to use `orbis-engine` without depending on `orbis-app`.
+
+### `orbis-editor-ui`
+
+The editor presentation crate owns ImGui panels, menus, inspectors and editor-specific visual composition. It consumes the editor protocol from `orbis-app` and implements the engine's UI frontend contract. It does not own application domain state or Winit event-loop integration.
 
 ### `orbis-launcher`
 
