@@ -30,6 +30,14 @@ impl MeshStore {
         self.meshes.get(&id)
     }
 
+    pub fn len(&self) -> usize {
+        self.meshes.len()
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.meshes.is_empty()
+    }
+
     pub(super) fn remove(&mut self, id: MeshId) -> Option<MeshAsset> {
         let asset = self.meshes.remove(&id)?;
         self.keys.remove(&asset.mesh_source);
