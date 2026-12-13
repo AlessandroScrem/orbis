@@ -124,10 +124,16 @@ impl<A: Application> Engine<A> {
     }
 
     /// Sends native events to the UI frontend before updating engine input.
-    pub(crate) fn handle_ui_platform_event(&mut self, event: &Event<()>) -> bool {
-        let Some(runtime) = self.runtime.as_ref() else { return false; };
+    pub(crate) fn handle_ui_platform_event(
+        &mut self,
+        window: &winit::window::Window,
+        event: &Event<()>,
+    ) -> bool {
+        if self.runtime.is_none() {
+            return false;
+        }
         let Some(frontend) = self.ui_frontend.as_mut() else { return false; };
-        frontend.handle_event(&runtime.window, event);
+        frontend.handle_event(window, event);
         frontend.want_capture_mouse()
     }
 
@@ -144,7 +150,7 @@ impl<A: Application> Engine<A> {
     ///
     /// Window-system APIs are handled by `orbis-platform`; this method only coordinates
     /// the engine and runtime layers.
-    pub(crate) fn tick(&mut self, minimized: bool) -> Option<String> {
+    pub(crate) fn tick(&mut self, minimized: bool, window: &winit::window::Window) -> Option<String> {
         let Self { app, requests, runtime_requests, runtime, ui_frontend, .. } = self;
         let Some(runtime) = runtime else {
             return None;
@@ -156,7 +162,7 @@ impl<A: Application> Engine<A> {
         }
 
         let frontend = ui_frontend.as_mut().expect("UI frontend must be initialized with the runtime");
-        Self::update_and_render_frame(app, requests, runtime_requests, runtime, frontend.as_mut());
+        Self::update_and_render_frame(app, requests, runtime_requests, runtime, window, frontend.as_mut());
         window_title
     }
 
@@ -183,6 +189,7 @@ impl<A: Application> Engine<A> {
         requests: &mut EngineRequestQueue,
         runtime_requests: &mut Vec<RuntimeRequest>,
         runtime: &mut Runtime,
+        window: &winit::window::Window,
         frontend: &mut dyn UiFrontend,
     ) {
         app.on_update(requests);
@@ -191,7 +198,7 @@ impl<A: Application> Engine<A> {
         frontend.update_statistics(statistics, resources);
         app.on_events(requests);
         let textures = runtime.ui_textures();
-        let material_preview = frontend.build(&runtime.window, &textures);
+        let material_preview = frontend.build(window, &textures);
         runtime.set_material_preview(material_preview);
         let render_input = app.render_data();
         runtime.render(render_input, app.asset_store(), frontend.draw_data());
