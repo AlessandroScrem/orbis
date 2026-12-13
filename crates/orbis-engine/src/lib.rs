@@ -21,6 +21,8 @@ pub use ui::UiTextures;
 pub use ecs::entity_id::EntityRawU64;
 
 pub use bounding_box::BoundingBox;
+pub use camera::Camera;
+pub use globals::Globals;
 
 pub(crate) mod prelude {
     pub use log::{debug, error, info, trace, warn};
