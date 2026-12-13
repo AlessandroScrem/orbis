@@ -35,7 +35,7 @@ impl App {
                     self.dispatch_editor_command(command, requests);
                     Some(EditorEvent::SettingsChanged)
                 } else {
-                    self.dispatch_editor_command(command, bus)
+                    self.dispatch_editor_command(command, requests)
                 }
             }
         }

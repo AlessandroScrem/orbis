@@ -54,7 +54,7 @@ impl<A: RuntimeApp> Engine<A> {
         }
 
         debug!("App resumed");
-        let Self { app, bus, ui_factory, runtime: runtime_slot, ui_frontend: frontend_slot } = self;
+        let Self { app, ui_factory, runtime: runtime_slot, ui_frontend: frontend_slot, .. } = self;
         app.init();
         let (runtime, frontend) = Runtime::new(window, ui_factory.as_mut());
         *runtime_slot = Some(runtime);

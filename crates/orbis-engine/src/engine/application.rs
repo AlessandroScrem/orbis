@@ -1,5 +1,4 @@
 use crate::assets::{AssetStore, IblId};
-use crate::engine::core::EventBus;
 use crate::engine::statistics::{EngineFrameStatistics, EngineResourceStatistics};
 use crate::engine::EngineRequest;
 use crate::renderer::RenderFrameInput;
