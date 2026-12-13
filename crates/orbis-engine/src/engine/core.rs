@@ -3,8 +3,9 @@ use crate::engine::Application;
 use crate::engine::{PlatformEvent, EngineRequest, RuntimeRequest};
 use crate::prelude::*;
 use crate::input::InputEvent;
-use crate::ui::{UiFrontend, UiFrontendFactory};
-use winit::event::Event;
+use crate::ui::UiFrontend;
+use raw_window_handle::{HasDisplayHandle, HasWindowHandle};
+use std::sync::Arc;
 
 #[derive(Default)]
 struct EngineRequestBatch {
@@ -80,43 +81,37 @@ pub(crate) struct Engine<A: Application> {
     pub runtime: Option<Runtime>,
     requests: EngineRequestQueue,
     runtime_requests: Vec<RuntimeRequest>,
-    ui_factory: Box<dyn UiFrontendFactory>,
-    ui_frontend: Option<Box<dyn UiFrontend>>,
 }
 
 impl<A: Application> Engine<A> {
-    pub(crate) fn new(app: A, ui_factory: Box<dyn UiFrontendFactory>) -> Self {
+    pub(crate) fn new(app: A) -> Self {
         Self {
             app,
             runtime: None,
             requests: EngineRequestQueue::new(),
             runtime_requests: Vec::new(),
-            ui_factory,
-            ui_frontend: None,
         }
     }
 
-    pub(crate) fn resume(&mut self, window: std::sync::Arc<winit::window::Window>) {
+    pub(crate) fn resume<W>(
+        &mut self,
+        window: Arc<W>,
+        window_size: (u32, u32),
+        hidpi_factor: f64,
+    ) -> Option<(imgui::Context, String)>
+    where
+        W: HasWindowHandle + HasDisplayHandle + Send + Sync + 'static,
+    {
         if self.runtime.is_some() {
-            return;
+            return None;
         }
 
         debug!("App resumed");
-        let Self { app, ui_factory, runtime: runtime_slot, ui_frontend: frontend_slot, .. } = self;
-        app.init();
-        let size = window.inner_size();
-        let (runtime, imgui_context) = Runtime::new(
-            window.clone(),
-            (size.width, size.height),
-            window.scale_factor(),
-        );
-        let frontend = ui_factory.create(
-            &window,
-            imgui_context,
-            runtime.gpu_context.get_adapter_string(),
-        );
-        *runtime_slot = Some(runtime);
-        *frontend_slot = Some(frontend);
+        self.app.init();
+        let (runtime, imgui_context) = Runtime::new(window, window_size, hidpi_factor);
+        let adapter_string = runtime.gpu_context.get_adapter_string();
+        self.runtime = Some(runtime);
+        Some((imgui_context, adapter_string))
     }
 
     /// Dispatches platform lifecycle messages without routing them through the app command bus.
@@ -133,20 +128,6 @@ impl<A: Application> Engine<A> {
         self.app.on_platform_event(event);
     }
 
-    /// Sends native events to the UI frontend before updating engine input.
-    pub(crate) fn handle_ui_platform_event(
-        &mut self,
-        window: &winit::window::Window,
-        event: &Event<()>,
-    ) -> bool {
-        if self.runtime.is_none() {
-            return false;
-        }
-        let Some(frontend) = self.ui_frontend.as_mut() else { return false; };
-        frontend.handle_event(window, event);
-        frontend.want_capture_mouse()
-    }
-
     pub(crate) fn handle_input_event(&mut self, event: InputEvent, capture_mouse: bool) {
         if let Some(runtime) = self.runtime.as_mut() {
             runtime.handle_input_event(event, capture_mouse);
@@ -160,8 +141,8 @@ impl<A: Application> Engine<A> {
     ///
     /// Window-system APIs are handled by `orbis-platform`; this method only coordinates
     /// the engine and runtime layers.
-    pub(crate) fn tick(&mut self, minimized: bool, window: &winit::window::Window) -> Option<String> {
-        let Self { app, requests, runtime_requests, runtime, ui_frontend, .. } = self;
+    pub(crate) fn tick(&mut self, minimized: bool, frontend: &mut dyn UiFrontend) -> Option<String> {
+        let Self { app, requests, runtime_requests, runtime, .. } = self;
         let Some(runtime) = runtime else {
             return None;
         };
@@ -171,8 +152,7 @@ impl<A: Application> Engine<A> {
             return window_title;
         }
 
-        let frontend = ui_frontend.as_mut().expect("UI frontend must be initialized with the runtime");
-        Self::update_and_render_frame(app, requests, runtime_requests, runtime, window, frontend.as_mut());
+        Self::update_and_render_frame(app, requests, runtime_requests, runtime, frontend);
         window_title
     }
 
@@ -199,7 +179,6 @@ impl<A: Application> Engine<A> {
         requests: &mut EngineRequestQueue,
         runtime_requests: &mut Vec<RuntimeRequest>,
         runtime: &mut Runtime,
-        window: &winit::window::Window,
         frontend: &mut dyn UiFrontend,
     ) {
         app.on_update(requests);
@@ -208,7 +187,7 @@ impl<A: Application> Engine<A> {
         frontend.update_statistics(statistics, resources);
         app.on_events(requests);
         let textures = runtime.ui_textures();
-        let material_preview = frontend.build(window, &textures);
+        let material_preview = frontend.build(&textures);
         runtime.set_material_preview(material_preview);
         let render_input = app.render_data();
         runtime.render(render_input, app.asset_store(), frontend.draw_data());
