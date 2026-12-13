@@ -4,7 +4,7 @@ mod visibility;
 
 use legion::Schedule;
 
-pub(crate) fn create_current_scene_schedule_builder() -> Schedule {
+pub fn create_current_scene_schedule_builder() -> Schedule {
     Schedule::builder()
         .add_system(hierarchy::update_hieararchy_system())
         .flush()
