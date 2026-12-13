@@ -15,10 +15,9 @@ use crate::globals::Globals;
 use orbis_engine::{
     assets::{
         AssetStore, LoadedMaterial, LoadedMesh, LoadedNode, LoadedScene, LoadedSubMesh,
-        LoadedTexture, LoadedTransform, MeshVertexData, RegisteredScene, TextureInfo, gltf_loader::load_gltf,
-        register_scene,
+        LoadedTexture, LoadedTransform, MeshVertexData, RegisteredScene, TextureInfo,
+        gltf_loader::load_gltf, register_scene,
     },
-    ,
     engine::application::EngineRequestSink,
     renderer::RenderObjects,
 };
