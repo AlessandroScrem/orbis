@@ -22,17 +22,17 @@ impl super::application::EngineRequestSink for EngineRequestQueue {
 }
 
 impl EngineRequestQueue {
-    pub fn new() -> Self {
+    pub(crate) fn new() -> Self {
         Self {
             engine_requests: std::collections::VecDeque::new(),
         }
     }
 
-    pub fn request_engine(&mut self, request: EngineRequest) {
+    pub(crate) fn request_engine(&mut self, request: EngineRequest) {
         self.engine_requests.push_back(request);
     }
 
-    pub fn drain_engine_requests(&mut self) -> Vec<EngineRequest> {
+    pub(crate) fn drain_engine_requests(&mut self) -> Vec<EngineRequest> {
         self.engine_requests.drain(..).collect()
     }
 
@@ -143,3 +143,23 @@ impl<A: RuntimeApp> Engine<A> {
 }
 
 
+
+#[cfg(test)]
+mod tests {
+    use super::EngineRequestQueue;
+    use crate::engine::EngineRequest;
+
+    #[test]
+    fn request_queue_preserves_order_and_drains_once() {
+        let mut requests = EngineRequestQueue::new();
+        requests.request_engine(EngineRequest::SetWindowTitle("first".into()));
+        requests.request_engine(EngineRequest::SetWindowTitle("second".into()));
+
+        let drained = requests.drain_engine_requests();
+        assert!(matches!(&drained[..], [
+            EngineRequest::SetWindowTitle(first),
+            EngineRequest::SetWindowTitle(second)
+        ] if first == "first" && second == "second"));
+        assert!(requests.drain_engine_requests().is_empty());
+    }
+}

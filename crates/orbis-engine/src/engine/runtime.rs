@@ -139,11 +139,11 @@ impl Runtime {
 
     pub fn handle_runtime_events(
         &mut self,
-        bus: &mut EngineRequestQueue,
+        requests: &mut EngineRequestQueue,
         mut dispatch_application_event: impl FnMut(RuntimeApplicationEvent),
     ) -> Option<String> {
         let mut window_title = None;
-        for event in bus.drain_engine_requests() {
+        for event in requests.drain_engine_requests() {
             match event {
                 EngineRequest::CloseRequested => {
                     dispatch_application_event(RuntimeApplicationEvent::CloseRequested);
@@ -206,7 +206,7 @@ impl Runtime {
     pub fn sync_gpu_assets(&mut self, asset_store: &mut AssetStore, bus: &mut EngineRequestQueue) -> Vec<IblId> {
         super::gpu_sync::sync_gpu_assets(
             asset_store,
-            bus,
+            requests,
             &self.gpu_context,
             &mut self.gpu_cache,
             &mut self.texture_loader,

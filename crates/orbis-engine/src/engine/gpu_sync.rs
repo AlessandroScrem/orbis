@@ -124,7 +124,7 @@ struct TextureChanges {
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn sync_gpu_assets(
     asset_store: &mut AssetStore,
-    bus: &mut EngineRequestQueue,
+    requests: &mut EngineRequestQueue,
     gpu_context: &GpuContext,
     gpu_cache: &mut GpuCache,
     texture_loader: &mut TextureLoadService,
@@ -165,7 +165,7 @@ pub(crate) fn sync_gpu_assets(
 
     sync_environments(
         asset_store,
-        bus,
+        requests,
         gpu_context,
         &gpu_cache.textures,
         ibl_manager,
@@ -326,7 +326,7 @@ fn sync_meshes(
 /// Reconciles IBL GPU resources against the live CPU assets and HDR textures.
 fn sync_environments(
     asset_store: &AssetStore,
-    bus: &mut EngineRequestQueue,
+    requests: &mut EngineRequestQueue,
     gpu_context: &GpuContext,
     texture_cache: &GpuTextureCache,
     ibl_manager: &mut IblManager,
@@ -360,7 +360,7 @@ fn sync_environments(
     }
 
     if ibl_removed {
-        if let Some(id) = select_fallback_ibl(hdr_vec, bus) {
+        if let Some(id) = select_fallback_ibl(hdr_vec, requests) {
             selected_ibls.push(id);
         }
         material_preview_renderer.invalidate_environment();
@@ -389,7 +389,7 @@ fn sync_environments(
 
         material_preview_renderer.invalidate_environment();
         selected_ibls.push(id);
-        bus.request_engine(EngineRequest::UpdateIblMaps(id));
+        requests.request_engine(EngineRequest::UpdateIblMaps(id));
     }
 }
 
