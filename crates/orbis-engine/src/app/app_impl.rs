@@ -88,10 +88,6 @@ impl Application for App {
         }
     }
 
-    fn on_ibl_activated(&mut self, id: crate::assets::IblId) {
-        self.send_domain_event(DomainEvent::Selection(SelectIbl(id)));
-    }
-
     fn on_resize(&mut self, width: u32, height: u32) {
         self.camera
             .set_aspect(width.max(1) as f32 / height.max(1) as f32);
