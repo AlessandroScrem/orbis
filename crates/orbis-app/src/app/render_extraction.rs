@@ -2,16 +2,16 @@ use std::collections::{HashMap, HashSet};
 
 use legion::{Entity, EntityStore, World};
 
-use crate::ecs::entity_id::EntityRawU64;
+use orbis_engine::EntityRawU64;
 
-use crate::{
+use orbis_engine::{
     Globals,
     ecs::components::{
         BoundingBoxComponent, GlobalModelComponent, Hidden, HierarchyComponent, LightComponent,
         MeshComponent,
     },
     math::Vec4,
-    renderer::render_objects::{
+    renderer::{
         BboxRenderObject, LightRenderObject, MeshRenderObject, RenderObjectId, RenderObjects,
         RenderSettings,
     },
@@ -149,8 +149,8 @@ fn extract_bboxes(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::ecs::components::{BoundingBoxComponent, HierarchyComponent, TagComponent, TransformComponent};
-    use crate::{BoundingBox, assets::MeshId};
+    use orbis_engine::ecs::components::{BoundingBoxComponent, HierarchyComponent, TagComponent, TransformComponent};
+    use orbis_engine::{BoundingBox, assets::MeshId};
 
     #[test]
     fn extracts_mesh_light_and_bounds_as_renderer_data() {
