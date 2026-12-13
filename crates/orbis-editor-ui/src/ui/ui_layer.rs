@@ -176,6 +176,9 @@ impl UiFrontendFactory for EditorUiFactory {
 
 impl UiFrontend for UiLayer {
     fn want_capture_mouse(&self) -> bool { UiLayer::want_capture_mouse(self) }
+    fn update_statistics(&mut self, frame: orbis_engine::engine::statistics::EngineFrameStatistics, resources: orbis_engine::engine::statistics::EngineResourceStatistics) {
+        self.commands.update_statistics(frame, resources);
+    }
     fn handle_event(&mut self, window: &Window, event: &Event<()>) { UiLayer::handle_event(self, window, event); }
     fn build(&mut self, window: &Window, textures: &UiTextures) -> Option<orbis_engine::MaterialId> {
         UiLayer::build(self, window, textures).material_preview
