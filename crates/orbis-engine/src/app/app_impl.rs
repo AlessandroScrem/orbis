@@ -1,7 +1,7 @@
 use super::{App, Application, HasAssetStore};
 use crate::app::Settings;
 use crate::app::application::AppRenderData;
-use crate::app::domain::events::SelectionEvent::{Hovered, SelectIbl};
+use crate::app::domain::events::SelectionEvent::{Hovered, Select, SelectIbl};
 use crate::app::domain::events::CameraEvent;
 use crate::app::domain::events::{AssetEvent, DomainEvent, SceneEvent};
 use crate::assets::AssetStore;
@@ -91,6 +91,10 @@ impl Application for App {
         self.send_domain_event(DomainEvent::Selection(Hovered(
             entity.map(EntityRawU64::from_raw_u64),
         )));
+    }
+
+    fn on_selection(&mut self, entities: Vec<u64>) {
+        self.send_domain_event(DomainEvent::Selection(Select(entities)));
     }
 
     fn on_ibl_selected(&mut self, id: crate::assets::IblId) {

@@ -131,8 +131,8 @@ impl Runtime {
             &self.input,
             &self.gpu_context.as_ref(),
             entity_id_texture,
-            &self.editor_service,
             |entity| app.on_hovered(entity),
+            |entities| app.on_selection(entities),
         );
         let input = &self.input;
         if input.is_mouse_dragging(MouseButton::Left) && input.any_key_down() {

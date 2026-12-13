@@ -1,5 +1,3 @@
-use crate::editor::{EditorCommand, SelectionCommand};
-use crate::engine::editor::EditorService;
 use crate::engine::readback::{QueryResult, ReadbackManager};
 use crate::gpu::context::GpuContextRef;
 use crate::input::Input;
@@ -15,19 +13,15 @@ impl PickingService {
         input: &Input,
         gpu: &GpuContextRef,
         entity_id_texture: &wgpu::Texture,
-        editor_service: &EditorService,
         mut on_hovered: impl FnMut(Option<u64>),
+        mut on_selection: impl FnMut(Vec<u64>),
     ) {
         if let Some(result) = readback.poll_results() {
             match result {
                 QueryResult::Pick(id) => {
                     on_hovered(id);
                 }
-                QueryResult::Selection(entities) => {
-                    editor_service.send_command(EditorCommand::Selection(
-                        SelectionCommand::Select { entities },
-                    ));
-                }
+                QueryResult::Selection(entities) => on_selection(entities),
             }
         }
 
