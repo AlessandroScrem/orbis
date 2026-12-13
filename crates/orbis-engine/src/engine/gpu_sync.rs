@@ -133,8 +133,7 @@ pub(crate) fn sync_gpu_assets(
     imgui_render: &mut ImguiRender,
     hdr_vec: &mut Vec<(TextureId, IblId)>,
     material_preview_renderer: &mut MaterialPreviewRenderer,
-) -> Vec<IblId> {
-    let mut activated_ibls = Vec::new();
+) {
     let changes = collect_asset_changes(asset_store);
 
     let texture_changes = sync_textures(
@@ -171,12 +170,10 @@ pub(crate) fn sync_gpu_assets(
         ibl_manager,
         hdr_vec,
         material_preview_renderer,
-        &mut activated_ibls,
         changes.ibls_removed,
         &texture_changes,
     );
 
-    activated_ibls
 }
 
 /// Drains the event queue and groups changes by asset type.
@@ -332,7 +329,6 @@ fn sync_environments(
     ibl_manager: &mut IblManager,
     hdr_vec: &mut Vec<(TextureId, IblId)>,
     material_preview_renderer: &mut MaterialPreviewRenderer,
-    activated_ibls: &mut Vec<IblId>,
     removed_ibls: Vec<IblId>,
     texture_changes: &TextureChanges,
 ) {
@@ -360,9 +356,7 @@ fn sync_environments(
     }
 
     if ibl_removed {
-        if let Some(id) = select_fallback_ibl(hdr_vec, requests) {
-            activated_ibls.push(id);
-        }
+        select_fallback_ibl(hdr_vec, requests);
         material_preview_renderer.invalidate_environment();
     }
 
@@ -388,18 +382,15 @@ fn sync_environments(
         hdr_vec.push((asset.hrd_id, id));
 
         material_preview_renderer.invalidate_environment();
-        activated_ibls.push(id);
         requests.request_engine(EngineRequest::UpdateIblMaps(id));
     }
 }
 
-fn select_fallback_ibl(hdr_vec: &[(TextureId, IblId)], bus: &mut EngineRequestQueue) -> Option<IblId> {
+fn select_fallback_ibl(hdr_vec: &[(TextureId, IblId)], bus: &mut EngineRequestQueue) {
     if let Some((_, id)) = hdr_vec.first() {
         bus.request_engine(EngineRequest::UpdateIblMaps(*id));
-        Some(*id)
     } else {
         bus.request_engine(EngineRequest::ClearIblMaps);
-        None
     }
 }
 
