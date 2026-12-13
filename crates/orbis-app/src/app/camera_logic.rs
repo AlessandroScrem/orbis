@@ -3,7 +3,7 @@ use std::collections::HashSet;
 use orbis_engine::BoundingBox;
 use crate::camera::Camera;
 use crate::app::App;
-use crate::ecs::components::BoundingBoxComponent;
+use orbis_engine::ecs::components::BoundingBoxComponent;
 use crate::prelude::*;
 use legion::Entity;
 use legion::EntityStore;
