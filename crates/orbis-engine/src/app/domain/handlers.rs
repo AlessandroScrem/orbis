@@ -6,7 +6,7 @@ use crate::app::*;
 use crate::assets::IblAsset;
 use crate::ecs::components::light;
 use crate::ecs::components::*;
-use crate::engine::RuntimeEvent;
+use crate::engine::EngineRequest;
 use crate::engine::core::EventBus;
 use crate::prelude::*;
 use crate::scene;
@@ -194,7 +194,7 @@ pub fn handle_selection_event(app: &mut App, event: SelectionEvent, bus: &mut Ev
         SelectionEvent::SelectIbl(ibl_id) => {
             app.selected_ibl = Some(ibl_id);
             app.editor_ibl_revision = app.editor_ibl_revision.wrapping_add(1);
-            bus.send_runtime(RuntimeEvent::UpdateIblMaps(ibl_id));
+            bus.request_engine(EngineRequest::UpdateIblMaps(ibl_id));
         }
     }
 }

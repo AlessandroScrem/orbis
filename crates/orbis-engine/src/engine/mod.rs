@@ -13,5 +13,5 @@ pub(crate) mod ui_statistics;
 pub use application::{Application, HasAssetStore, RuntimeApp};
 pub use core::EventBus;
 pub(crate) use core::Engine;
-pub use events::{PlatformEvent, RuntimeEvent};
+pub use events::{PlatformEvent, EngineRequest};
 pub(crate) use runtime::Runtime;

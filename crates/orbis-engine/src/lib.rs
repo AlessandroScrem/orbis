@@ -22,7 +22,7 @@ pub use app::App;
 pub use assets::{AssetStore, MaterialId, TextureId};
 pub use editor::EditorConnection;
 pub use editor::EditorServiceChannels;
-pub use engine::{Application, EventBus, HasAssetStore, RuntimeApp, RuntimeEvent};
+pub use engine::{Application, EventBus, HasAssetStore, RuntimeApp, EngineRequest};
 pub use ui::UiFrontend;
 pub use ui::UiTextures;
 pub use ui::UiFrontendFactory;

@@ -26,7 +26,7 @@ impl App {
     ) -> Option<EditorEvent> {
         match command {
             EditorCommand::Exit => {
-                bus.send_runtime(crate::engine::RuntimeEvent::CloseRequested);
+                bus.request_engine(crate::engine::EngineRequest::CloseRequested);
                 None
             }
             command => {

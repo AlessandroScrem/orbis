@@ -1,13 +1,13 @@
 use super::Runtime;
 use crate::engine::RuntimeApp;
 use crate::assets::IblId;
-use crate::engine::{PlatformEvent, RuntimeEvent};
+use crate::engine::{PlatformEvent, EngineRequest};
 use crate::prelude::*;
 use crate::ui::{UiFrontend, UiFrontendFactory};
 use winit::event::Event;
 
 pub struct EventBus {
-    runtime: std::collections::VecDeque<RuntimeEvent>,
+    engine_requests: std::collections::VecDeque<EngineRequest>,
     selected_ibls: std::collections::VecDeque<IblId>,
     statistics: Option<(super::statistics::EngineFrameStatistics, super::statistics::EngineResourceStatistics)>,
 }
@@ -21,18 +21,18 @@ impl Default for EventBus {
 impl EventBus {
     pub fn new() -> Self {
         Self {
-            runtime: std::collections::VecDeque::new(),
+            engine_requests: std::collections::VecDeque::new(),
             selected_ibls: std::collections::VecDeque::new(),
             statistics: None,
         }
     }
 
-    pub fn send_runtime(&mut self, event: RuntimeEvent) {
-        self.runtime.push_back(event);
+    pub fn request_engine(&mut self, event: EngineRequest) {
+        self.engine_requests.push_back(event);
     }
 
-    pub fn drain_runtime(&mut self) -> Vec<RuntimeEvent> {
-        self.runtime.drain(..).collect()
+    pub fn drain_engine_requests(&mut self) -> Vec<EngineRequest> {
+        self.engine_requests.drain(..).collect()
     }
 
     pub fn send_ibl_selected(&mut self, id: IblId) {

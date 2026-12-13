@@ -1,4 +1,4 @@
-use super::RuntimeEvent;
+use super::EngineRequest;
 use super::gpu_sync::TextureLoadService;
 use crate::assets::AssetStore;
 use crate::assets::{IblId, TextureId};
@@ -143,17 +143,17 @@ impl Runtime {
         mut dispatch_application_event: impl FnMut(RuntimeApplicationEvent, &mut EventBus),
     ) -> Option<String> {
         let mut window_title = None;
-        for event in bus.drain_runtime() {
+        for event in bus.drain_engine_requests() {
             match event {
-                RuntimeEvent::CloseRequested => {
+                EngineRequest::CloseRequested => {
                     dispatch_application_event(RuntimeApplicationEvent::CloseRequested, bus);
                     self.wait_for_exit = true;
                 }
-                RuntimeEvent::SetWindowTitle(title) => {
+                EngineRequest::SetWindowTitle(title) => {
                     window_title = Some(title);
                     info!("Set window title");
                 }
-                RuntimeEvent::UpdateIblMaps(id) => {
+                EngineRequest::UpdateIblMaps(id) => {
                     self.active_ibl_id = Some(id);
                     self.material_preview_renderer.invalidate_environment();
                     self.gpu_manager.replace_pbrmap_skybox_bindgroup(
@@ -162,12 +162,12 @@ impl Runtime {
                         &self.gpu_context.device,
                     );
                 }
-                RuntimeEvent::ClearIblMaps => {
+                EngineRequest::ClearIblMaps => {
                     self.material_preview_renderer.invalidate_environment();
                     self.gpu_manager
                         .clear_ibl_bindgroups(&self.gpu_context.as_ref());
                 }
-                RuntimeEvent::ReadbackSelection(pos, size) => {
+                EngineRequest::ReadbackSelection(pos, size) => {
                     PickingService::request_selection(
                         &mut self.readback,
                         &self.gpu_context.as_ref(),

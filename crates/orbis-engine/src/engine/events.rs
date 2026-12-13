@@ -12,7 +12,7 @@ pub enum PlatformEvent {
 
 /// Events sent by the platform bridge or application to the engine runtime.
 #[derive(Debug)]
-pub enum RuntimeEvent {
+pub enum EngineRequest {
     CloseRequested,
     SetWindowTitle(String),
     UpdateIblMaps(IblId),
