@@ -4,7 +4,7 @@ use crate::prelude::warn;
 
 use legion::*;
 
-pub(crate) fn disable_entity(entity: Entity, world: &mut legion::World, disable: bool) {
+pub fn disable_entity(entity: Entity, world: &mut legion::World, disable: bool) {
     // if not root node do nothing
     if !is_root(entity, world) {
         warn!("{:?} Not Root: Disable entity abort", entity);
@@ -20,7 +20,7 @@ pub(crate) fn disable_entity(entity: Entity, world: &mut legion::World, disable:
     }
 }
 
-pub(crate) fn is_hidden(world: &World, entity: Entity) -> bool {
+pub fn is_hidden(world: &World, entity: Entity) -> bool {
     let Ok(entry) = world.entry_ref(entity) else {
         return false;
     };
@@ -41,7 +41,7 @@ pub(crate) fn is_hidden(world: &World, entity: Entity) -> bool {
     false
 }
 
-pub(crate) fn add_parent(entity: Entity, world: &mut legion::World) {
+pub fn add_parent(entity: Entity, world: &mut legion::World) {
     // if not root node do nothing
     if !is_root(entity, world) {
         warn!("{:?} Not Root: Add Parent abort", entity);
@@ -70,7 +70,7 @@ pub(crate) fn add_parent(entity: Entity, world: &mut legion::World) {
     });
 }
 
-pub(crate) fn collect_hierarchy_root_entities(world: &legion::World) -> Vec<Entity> {
+pub fn collect_hierarchy_root_entities(world: &legion::World) -> Vec<Entity> {
     use legion::query::IntoQuery;
 
     let mut query = <(Entity, &HierarchyComponent)>::query();
@@ -81,14 +81,14 @@ pub(crate) fn collect_hierarchy_root_entities(world: &legion::World) -> Vec<Enti
         .collect()
 }
 
-pub(crate) fn has_hierarchy(entity: Entity, world: &legion::World) -> bool {
+pub fn has_hierarchy(entity: Entity, world: &legion::World) -> bool {
     let Ok(entry) = world.entry_ref(entity) else {
         return false;
     };
     entry.get_component::<HierarchyComponent>().is_ok()
 }
 
-pub(crate) fn remove_entity(
+pub fn remove_entity(
     asset_store: &mut AssetStore,
     entity: Entity,
     world: &mut legion::World,
