@@ -13,8 +13,6 @@ enum QuerySlot {
     Selection,
     Inspector,
     Settings,
-    Statistics,
-    ResourceStats,
     SceneSettings,
     Ibls,
 }
@@ -135,8 +133,6 @@ impl UiCommands {
         self.request(QuerySlot::Hierarchy, Query::Hierarchy);
         self.request(QuerySlot::Selection, Query::Selection);
         self.request(QuerySlot::Settings, Query::Settings);
-        self.request(QuerySlot::Statistics, Query::Statistics);
-        self.request(QuerySlot::ResourceStats, Query::ResourceStats);
         self.request(QuerySlot::SceneSettings, Query::SceneSettings);
         self.request(QuerySlot::Ibls, Query::Ibls);
     }
@@ -175,12 +171,6 @@ impl UiCommands {
             (QuerySlot::Settings, QueryResult::Settings(data)) => {
                 self.settings = Some(data);
                 self.request_inspector();
-            }
-            (QuerySlot::Statistics, QueryResult::Statistics(data)) => {
-                self.statistics = Some(data);
-            }
-            (QuerySlot::ResourceStats, QueryResult::ResourceStats(data)) => {
-                self.resource_stats = Some(data);
             }
             (QuerySlot::SceneSettings, QueryResult::SceneSettings(data)) => {
                 self.scene_settings = data;
@@ -254,12 +244,6 @@ impl UiCommands {
             EditorEvent::SettingsChanged => {
                 self.request(QuerySlot::Settings, Query::Settings);
             }
-            EditorEvent::StatisticsChanged => {
-                self.request(QuerySlot::Statistics, Query::Statistics);
-            }
-            EditorEvent::ResourceStatsChanged => {
-                self.request(QuerySlot::ResourceStats, Query::ResourceStats);
-            }
             EditorEvent::IblsChanged => {
                 self.request(QuerySlot::Ibls, Query::Ibls);
             }
@@ -281,8 +265,6 @@ impl UiCommands {
     fn ensure_queries(&mut self) {
         self.ensure_hierarchy();
         self.ensure_settings();
-        self.ensure_statistics();
-        self.ensure_resource_stats();
         self.ensure_scene_settings();
         self.ensure_ibls();
     }
@@ -296,18 +278,6 @@ impl UiCommands {
     fn ensure_settings(&mut self) {
         if self.settings.is_none() && !self.has_pending(QuerySlot::Settings) {
             self.request(QuerySlot::Settings, Query::Settings);
-        }
-    }
-
-    fn ensure_statistics(&mut self) {
-        if self.statistics.is_none() && !self.has_pending(QuerySlot::Statistics) {
-            self.request(QuerySlot::Statistics, Query::Statistics);
-        }
-    }
-
-    fn ensure_resource_stats(&mut self) {
-        if self.resource_stats.is_none() && !self.has_pending(QuerySlot::ResourceStats) {
-            self.request(QuerySlot::ResourceStats, Query::ResourceStats);
         }
     }
 
@@ -514,19 +484,27 @@ mod tests {
     }
 
     #[test]
-    fn settings_and_statistics_events_refresh_only_their_cache() {
-        let (connection, service) = EditorConnection::new();
+    fn statistics_are_updated_directly_by_the_ui_frontend() {
+        let (connection, _service) = EditorConnection::new();
         let mut commands = UiCommands::new(connection);
 
-        commands.apply_event(EditorEvent::SettingsChanged);
-        let settings = service.query_rx.recv().expect("settings query");
-        assert!(matches!(settings.query, Query::Settings));
-        assert!(service.query_rx.try_recv().is_err());
+        commands.update_statistics(
+            orbis_engine::engine::statistics::EngineFrameStatistics {
+                fps: 120.0,
+                frame_time: 1.0 / 120.0,
+                opaque_draw_calls: 3,
+                opaque_instances: 12,
+                transmission_draw_calls: 2,
+                transmission_instances: 4,
+            },
+            orbis_engine::engine::statistics::EngineResourceStatistics::default(),
+        );
 
-        commands.apply_event(EditorEvent::StatisticsChanged);
-        let statistics = service.query_rx.recv().expect("statistics query");
-        assert!(matches!(statistics.query, Query::Statistics));
-        assert!(service.query_rx.try_recv().is_err());
+        let statistics = commands.statistics().expect("statistics updated");
+        assert_eq!(statistics.fps, 120.0);
+        assert_eq!(statistics.opaque_draw_calls, 3);
+        assert_eq!(statistics.transmission_instances, 4);
+        assert_eq!(commands.resource_stats().unwrap().textures.count, 0);
     }
 
     #[test]
@@ -616,7 +594,7 @@ mod tests {
         assert!(commands.inspector().is_none());
         assert!(commands.scene_settings().recent.is_empty());
 
-        for _ in 0..7 {
+        for _ in 0..5 {
             let _ = service.query_rx.recv().expect("refresh query");
         }
     }
