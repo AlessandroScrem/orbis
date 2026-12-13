@@ -17,7 +17,7 @@ impl Default for EventBus {
 
 impl super::application::EngineRequestSink for EventBus {
     fn request_engine(&mut self, request: EngineRequest) {
-        self.engine_requests.push_back(request);
+        EventBus::request_engine(self, request);
     }
 }
 
@@ -26,6 +26,10 @@ impl EventBus {
         Self {
             engine_requests: std::collections::VecDeque::new(),
         }
+    }
+
+    pub fn request_engine(&mut self, request: EngineRequest) {
+        self.engine_requests.push_back(request);
     }
 
     pub fn drain_engine_requests(&mut self) -> Vec<EngineRequest> {
