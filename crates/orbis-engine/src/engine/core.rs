@@ -94,7 +94,7 @@ impl<A: RuntimeApp> Engine<A> {
     /// Window-system APIs remain in `winit_bridge`; this method only coordinates
     /// the engine and runtime layers.
     pub(crate) fn tick(&mut self, minimized: bool) -> Option<String> {
-        let Self { app, bus, runtime } = self;
+        let Self { app, bus, runtime, .. } = self;
         let Some(runtime) = runtime else {
             return None;
         };
