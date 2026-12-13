@@ -84,7 +84,10 @@ impl<A: RuntimeApp> Engine<A> {
 
     fn update_and_render_frame(app: &mut A, bus: &mut EventBus, runtime: &mut Runtime) {
         app.on_update(bus);
-        runtime.sync_gpu_assets(app.asset_store_mut(), bus);
+        let selected_ibls = runtime.sync_gpu_assets(app.asset_store_mut(), bus);
+        for id in selected_ibls {
+            app.on_ibl_selected(id);
+        }
         runtime.update_ui(app, bus);
         runtime.render(app);
     }

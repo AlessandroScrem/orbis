@@ -217,7 +217,7 @@ impl Runtime {
         }
     }
 
-    pub fn sync_gpu_assets(&mut self, asset_store: &mut AssetStore, bus: &mut EventBus) {
+    pub fn sync_gpu_assets(&mut self, asset_store: &mut AssetStore, bus: &mut EventBus) -> Vec<IblId> {
         super::gpu_sync::sync_gpu_assets(
             asset_store,
             bus,
@@ -229,10 +229,9 @@ impl Runtime {
             &mut self.imgui_render,
             &mut self.hdr_vec,
             &mut self.material_preview_renderer,
-        );
+        )
     }
-
-    pub fn update_ui<A: Application + HasAssetStore + EditorBackend>(&mut self, app: &mut A, bus: &mut EventBus) {
+<A: Application + HasAssetStore + EditorBackend>(&mut self, app: &mut A, bus: &mut EventBus) {
         let asset_store = app.asset_store();
         self.ui_statistics.update(
             &mut self.editor_service,

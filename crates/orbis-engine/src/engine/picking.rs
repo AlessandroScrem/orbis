@@ -22,7 +22,7 @@ impl PickingService {
         if let Some(result) = readback.poll_results() {
             match result {
                 QueryResult::Pick(id) => {
-                    on_hovered(id.map(|entity| EntityRawU64::as_raw_u64(&entity)));
+                    on_hovered(id);
                 }
                 QueryResult::Selection(entities) => {
                     editor_service.send_command(EditorCommand::Selection(
