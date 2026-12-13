@@ -49,9 +49,9 @@ pub(crate) struct AssetStats {
 
 /// Coordinates CPU asset identity, storage, dependency references and lifetime.
 ////
-//// The public typed stores provide read access. Asset creation, descriptor updates,
-//// reference management and removal are coordinated through this type; low-level
-//// store insertion/removal is kept internal to the engine crate.
+/// The public typed stores provide read access. Asset creation, descriptor updates,
+/// reference management and removal are coordinated through this type; low-level
+/// store insertion/removal is kept internal to the engine crate.
 #[derive(Default)]
 pub struct AssetStore {
     pub meshes: MeshStore,
