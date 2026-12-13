@@ -16,8 +16,24 @@ impl Default for EngineRequestQueue {
 }
 
 impl super::application::EngineRequestSink for EngineRequestQueue {
-    fn request_engine(&mut self, request: EngineRequest) {
-        EngineRequestQueue::request_engine(self, request);
+    fn request_close(&mut self) {
+        self.request_engine(EngineRequest::CloseRequested);
+    }
+
+    fn set_window_title(&mut self, title: String) {
+        self.request_engine(EngineRequest::SetWindowTitle(title));
+    }
+
+    fn update_ibl_maps(&mut self, id: crate::assets::IblId) {
+        self.request_engine(EngineRequest::UpdateIblMaps(id));
+    }
+
+    fn clear_ibl_maps(&mut self) {
+        self.request_engine(EngineRequest::ClearIblMaps);
+    }
+
+    fn readback_selection(&mut self, origin: (u32, u32), size: (u32, u32)) {
+        self.request_engine(EngineRequest::ReadbackSelection(origin, size));
     }
 }
 
