@@ -1,5 +1,5 @@
 use super::ui_layer::{Layer, UiContext};
-use crate::editor::{AssetCommand, EditorCommand, SceneCommand, SceneSettingsData};
+use orbis_engine::editor::{AssetCommand, EditorCommand, SceneCommand, SceneSettingsData};
 use imgui::Ui;
 use std::path::PathBuf;
 

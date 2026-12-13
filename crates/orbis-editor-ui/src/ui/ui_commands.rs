@@ -1,4 +1,4 @@
-use crate::editor::{
+use orbis_engine::editor::{
     EditorCommandClient, EditorConnection, EditorEvent, EditorResourceStatsData,
     EditorSettingsData, EditorStatisticsData, EntityId, HierarchyData, IblData, InspectorData,
     InspectorSection, LightData, Query, QueryId, QueryResponse, QueryResult, SceneSettingsData,
@@ -301,7 +301,7 @@ impl UiCommands {
 #[cfg(test)]
 mod tests {
     use super::{QuerySlot, UiCommands};
-    use crate::editor::{
+    use orbis_engine::editor::{
         EditorConnection, EditorEvent, EditorSettingsData, EntityId, HierarchyData, InspectorData,
         InspectorSection, LightData, Query, QueryResponse, QueryResult, SceneSettingsData,
         TransformData,

@@ -8,7 +8,7 @@ mod vertexdata;
 pub(crate) mod gltf_loader;
 pub(crate) mod ibl_asset;
 pub(crate) mod material_asset;
-pub(crate) mod material_desc;
+pub mod material_desc;
 pub(crate) mod mesh_asset;
 pub(crate) mod texture_asset;
 pub(crate) mod texture_upload;

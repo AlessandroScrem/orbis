@@ -1,4 +1,5 @@
-use orbis_engine::{App, EditorConnection, EditorUiFactory, Engine};
+use orbis_engine::{App, EditorConnection, Engine};
+use orbis_editor_ui::EditorUiFactory;
 
 use clap::crate_version;
 use clap::{AppSettings, Arg};

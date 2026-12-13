@@ -131,7 +131,7 @@ fn draw_surface(ui: &Ui, material: &mut MaterialDesc) -> bool {
 }
 
 fn draw_alpha(ui: &Ui, material: &MaterialDesc) {
-    use crate::assets::material_desc::AlphaMode;
+    use orbis_engine::assets::material_desc::AlphaMode;
 
     ui.text("Material Mode:");
     ui.same_line();

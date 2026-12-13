@@ -1,4 +1,4 @@
-use crate::editor::{
+use orbis_engine::editor::{
     AssetCommand, EditorCommand, EntityCommand, EntityId, HierarchyData, HierarchyNode,
     SelectionCommand,
 };

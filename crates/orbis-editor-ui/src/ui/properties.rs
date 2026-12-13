@@ -1,6 +1,6 @@
 use super::ui_commands::UiCommands;
 use super::ui_layer::{Layer, UiContext};
-use crate::editor::{EntityCommand, EntityId, InspectorData, InspectorSection, LightData};
+use orbis_engine::editor::{EntityCommand, EntityId, InspectorData, InspectorSection, LightData};
 use crate::ui::{properties_material, properties_transform};
 use imgui::{Condition, Image, TreeNodeFlags, Ui};
 
@@ -86,13 +86,13 @@ fn draw_inspector_name(ui: &Ui, ctx: &UiContext, inspector: &mut InspectorData) 
     }
 }
 
-fn draw_mesh(ui: &Ui, mesh: &crate::editor::MeshData) {
+fn draw_mesh(ui: &Ui, mesh: &orbis_engine::editor::MeshData) {
     if ui.collapsing_header("Mesh", TreeNodeFlags::DEFAULT_OPEN) {
         ui.text(format!("Mesh: {}", mesh.id));
     }
 }
 
-fn draw_bounding_box(ui: &Ui, bbox: &crate::editor::BoundingBoxData) {
+fn draw_bounding_box(ui: &Ui, bbox: &orbis_engine::editor::BoundingBoxData) {
     if ui.collapsing_header("Bounding Box", TreeNodeFlags::DEFAULT_OPEN) {
         ui.text(format!("Local min: {:?}", bbox.min));
         ui.text(format!("Local max: {:?}", bbox.max));

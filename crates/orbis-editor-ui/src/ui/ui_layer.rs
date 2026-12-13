@@ -1,6 +1,7 @@
 use super::ui_commands::UiCommands;
-use super::{EntityListUi, MenuBarUi, PropertyUi, SettingsUi, UiTextures, ViewportUi};
-use crate::editor::EditorCommandClient;
+use super::{EntityListUi, MenuBarUi, PropertyUi, SettingsUi, ViewportUi};
+use orbis_engine::{UiFrontend, UiFrontendFactory, UiTextures};
+use orbis_engine::editor::EditorCommandClient;
 use crate::ui::tools;
 
 use imgui::Ui;
@@ -11,11 +12,11 @@ use winit::window::Window;
 pub struct UiContext<'a> {
     pub commands: &'a EditorCommandClient,
     pub textures: &'a UiTextures,
-    pub material_preview: &'a mut Option<crate::assets::MaterialId>,
+    pub material_preview: &'a mut Option<orbis_engine::MaterialId>,
 }
 
 pub struct UiOutput {
-    pub material_preview: Option<crate::assets::MaterialId>,
+    pub material_preview: Option<orbis_engine::MaterialId>,
 }
 
 struct UiStack {
@@ -65,7 +66,7 @@ impl UiLayer {
         window: &Window,
         mut context: imgui::Context,
         adapter_string: String,
-        connection: crate::editor::EditorConnection,
+        connection: orbis_engine::editor::EditorConnection,
     ) -> Self {
         tools::set_dark_theme_colors(context.style_mut());
         let io = context.io_mut();
@@ -157,26 +158,26 @@ impl UiLayer {
 }
 
 pub struct EditorUiFactory {
-    connection: Option<crate::editor::EditorConnection>,
+    connection: Option<orbis_engine::editor::EditorConnection>,
 }
 
 impl EditorUiFactory {
-    pub fn new(connection: crate::editor::EditorConnection) -> Self {
+    pub fn new(connection: orbis_engine::editor::EditorConnection) -> Self {
         Self { connection: Some(connection) }
     }
 }
 
-impl super::UiFrontendFactory for EditorUiFactory {
+impl UiFrontendFactory for EditorUiFactory {
     fn create(&mut self, window: &Window, context: imgui::Context, adapter_string: String) -> Box<dyn super::UiFrontend> {
         let connection = self.connection.take().expect("editor UI factory can only create one frontend");
         Box::new(UiLayer::new(window, context, adapter_string, connection))
     }
 }
 
-impl super::UiFrontend for UiLayer {
+impl UiFrontend for UiLayer {
     fn want_capture_mouse(&self) -> bool { UiLayer::want_capture_mouse(self) }
     fn handle_event(&mut self, window: &Window, event: &Event<()>) { UiLayer::handle_event(self, window, event); }
-    fn build(&mut self, window: &Window, textures: &UiTextures) -> Option<crate::assets::MaterialId> {
+    fn build(&mut self, window: &Window, textures: &UiTextures) -> Option<orbis_engine::MaterialId> {
         UiLayer::build(self, window, textures).material_preview
     }
     fn draw_data(&mut self) -> &imgui::DrawData { UiLayer::get_draw_data(self) }
