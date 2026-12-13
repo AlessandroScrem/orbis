@@ -1,6 +1,6 @@
 use super::RuntimeEvent;
 use super::gpu_sync::TextureLoadService;
-use crate::app::Application;
+use crate::app::{Application, HasAssetStore};
 use crate::app::domain::events::CameraEvent::{CameraOrbit, CameraPan, CameraZoom};
 use crate::app::domain::events::DomainEvent::Camera;
 use crate::assets::AssetStore;
@@ -240,8 +240,8 @@ impl Runtime {
         );
     }
 
-    pub fn update_ui<A: Application + EditorBackend>(&mut self, app: &mut A, bus: &mut EventBus) {
-        let asset_store = app.render_data().asset_store;
+    pub fn update_ui<A: Application + HasAssetStore + EditorBackend>(&mut self, app: &mut A, bus: &mut EventBus) {
+        let asset_store = app.asset_store();
         self.ui_statistics.update(
             &mut self.editor_service,
             &self.scene_renderer,
@@ -260,12 +260,13 @@ impl Runtime {
             .set_material(output.material_preview);
     }
 
-    pub fn render<A: Application>(&mut self, app: &A) {
+    pub fn render<A: Application + HasAssetStore>(&mut self, app: &A) {
         let mut encoder = self.gpu_context.create_encoder();
         if let Some(frame) = self.gpu_surface.get_frame() {
             let target = frame.texture.create_view(&Default::default());
             let frame_data = frame_preparation::prepare_frame_data(
                 app.render_data(),
+                app.asset_store(),
                 &self.gpu_context,
                 &self.gpu_surface,
                 &self.gpu_cache,
