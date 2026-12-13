@@ -262,15 +262,17 @@ The separation is successful when:
 
 ## Current implementation findings
 
-The current code does not yet satisfy all boundaries above. The remaining extraction must address these concrete dependencies before moving application files:
+The application and platform crates have now been extracted as real workspace members. The dependency direction is one-way: launcher composes application, editor UI, platform and engine; application depends on engine; editor UI depends on application and engine; platform depends on engine.
 
-- The application domain-event queue and dispatch live in the application. Engine requests are exposed through the narrow `EngineRequestSink` contract; the engine's request queue is private to the lifecycle coordinator.
-- `orbis-platform` owns Winit event-loop/window creation, native input translation and UI platform event forwarding. It creates the ImGui frontend and passes its engine-neutral `UiFrontend` contract into the frame loop. Engine startup accepts generic raw-window-handle providers; `orbis-engine` no longer depends on Winit.
-- The former aggregate `AppRenderData` contract has been replaced by renderer-facing `RenderFrameInput`: it carries extracted render objects, camera frame values and an opaque selected-object ID. The CPU `AssetStore` is passed separately. The remaining limitation is that this contract still lives inside `orbis-engine` and the concrete App has not yet been extracted.
-- Editor queries, commands, DTOs and revision tracking are application concerns. The former `EditorBackend` indirection has been removed; the editor service now calls application APIs directly.
-- `lib.rs` still re-exports the concrete `App` and editor connection types. Remove these application/editor exports when their owning crate is extracted.
+- `orbis-app` owns the concrete `App`, domain-event queue and dispatch, camera/global state, Legion world and systems, scene persistence/spawning, render-object extraction, editor commands/queries/DTOs and editor communication channels.
+- `orbis-editor-ui` consumes the application-owned editor protocol and implements the engine's UI frontend contract. It does not expose Winit types through the engine API.
+- `orbis-platform` owns Winit event-loop/window creation, native input translation and ImGui platform event forwarding. It creates the UI frontend and drives the engine lifecycle.
+- `orbis-engine` owns asset storage/import data, GPU resources, renderer and runtime coordination. It no longer contains the concrete App, editor protocol, application ECS, camera/global state, Legion dependency or Winit dependency.
+- Imported `LoadedScene` data now uses engine-neutral `LoadedTransform` values rather than application ECS components. The application converts those values into its own `TransformComponent` when spawning a scene.
+- The application submits renderer-facing `RenderFrameInput` values with extracted `RenderObjects`, camera frame values and an opaque selected-object ID. The renderer does not query Legion or receive application ECS entities.
+- Engine requests remain behind `EngineRequestSink`; the engine's request queue is private to the lifecycle coordinator. The platform-neutral `InputFrame` and `PlatformEvent` contracts are the only lifecycle input facts passed to the application.
 
-These are dependency problems, not file-placement problems. Moving the affected modules before replacing these dependencies would preserve the coupling across crate boundaries.
+The main remaining API-hardening task is to review the now-public AssetStore/store surface and decide which asset queries and mutation operations are stable engine capabilities versus implementation details. Workspace CI must validate the complete crate graph after each extraction step.
 
 ## Boundary contract: decisions for the first extraction
 
