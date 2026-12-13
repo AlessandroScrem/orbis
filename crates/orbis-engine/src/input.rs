@@ -21,7 +21,7 @@ pub enum KeyButton {
 
 /// Platform-neutral input facts produced by the platform adapter.
 #[derive(Debug, Clone, Copy)]
-pub enum InputEvent {
+pub(crate) enum InputEvent {
     Key { key: KeyButton, pressed: bool },
     MouseButton { button: MouseButton, pressed: bool },
     MouseWheel(Vec2),
@@ -84,7 +84,7 @@ impl Input {
         }
     }
 
-    pub fn update_event(&mut self, event: InputEvent) {
+    pub(crate) fn update_event(&mut self, event: InputEvent) {
         match event {
             InputEvent::Key { key, pressed } => {
                 if pressed {
