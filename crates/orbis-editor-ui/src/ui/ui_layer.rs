@@ -1,6 +1,7 @@
 use super::ui_commands::UiCommands;
 use super::{EntityListUi, MenuBarUi, PropertyUi, SettingsUi, ViewportUi};
-use orbis_engine::{UiFrontend, UiFrontendFactory, UiTextures};
+use orbis_engine::{UiFrontend, UiTextures};
+use orbis_platform::{PlatformUi, UiFrontendFactory};
 use orbis_engine::editor::EditorCommandClient;
 use crate::ui::tools;
 
@@ -8,6 +9,7 @@ use imgui::Ui;
 use imgui_winit_support::WinitPlatform;
 use winit::event::Event;
 use winit::window::Window;
+use std::sync::Arc;
 
 pub struct UiContext<'a> {
     pub commands: &'a EditorCommandClient,
@@ -53,6 +55,7 @@ impl Layer for UiStack {
 }
 
 pub struct UiLayer {
+    window: Arc<Window>,
     context: imgui::Context,
     pub platform: WinitPlatform,
     ini_loaded: bool,
@@ -63,7 +66,7 @@ pub struct UiLayer {
 
 impl UiLayer {
     fn new(
-        window: &Window,
+        window: Arc<Window>,
         mut context: imgui::Context,
         adapter_string: String,
         connection: orbis_engine::editor::EditorConnection,
@@ -77,7 +80,7 @@ impl UiLayer {
         let mut platform = WinitPlatform::new(&mut context);
         platform.attach_window(
             context.io_mut(),
-            window,
+            window.as_ref(),
             imgui_winit_support::HiDpiMode::Default,
         );
 
@@ -89,6 +92,7 @@ impl UiLayer {
         ui.push(SettingsUi::new(adapter_string));
 
         Self {
+            window,
             context,
             platform,
             ini_loaded: false,
@@ -111,13 +115,13 @@ impl UiLayer {
         self.context.render()
     }
 
-    fn begin_frame(&mut self, window: &Window) {
+    fn begin_frame(&mut self) {
         self.timestep.update();
         self.context
             .io_mut()
             .update_delta_time(self.timestep.delta());
         self.platform
-            .prepare_frame(self.context.io_mut(), window)
+            .prepare_frame(self.context.io_mut(), self.window.as_ref())
             .expect("failed to prepare frame");
     }
 
@@ -131,9 +135,9 @@ impl UiLayer {
         }
     }
 
-    fn build(&mut self, window: &Window, textures: &UiTextures) -> UiOutput {
+    fn build(&mut self, textures: &UiTextures) -> UiOutput {
         self.commands.process();
-        self.begin_frame(window);
+        self.begin_frame();
         self.stack.update(&self.commands);
 
         let ui = self.context.frame();
@@ -150,7 +154,7 @@ impl UiLayer {
         };
 
         self.stack.build(ui, &mut ctx);
-        self.platform.prepare_render(ui, window);
+        self.platform.prepare_render(ui, self.window.as_ref());
         self.end_frame();
 
         output
@@ -168,20 +172,30 @@ impl EditorUiFactory {
 }
 
 impl UiFrontendFactory for EditorUiFactory {
-    fn create(&mut self, window: &Window, context: imgui::Context, adapter_string: String) -> Box<dyn UiFrontend> {
+    fn create(
+        &mut self,
+        window: Arc<Window>,
+        context: imgui::Context,
+        adapter_string: String,
+    ) -> Box<dyn PlatformUi> {
         let connection = self.connection.take().expect("editor UI factory can only create one frontend");
         Box::new(UiLayer::new(window, context, adapter_string, connection))
     }
 }
 
 impl UiFrontend for UiLayer {
-    fn want_capture_mouse(&self) -> bool { UiLayer::want_capture_mouse(self) }
     fn update_statistics(&mut self, frame: orbis_engine::engine::statistics::EngineFrameStatistics, resources: orbis_engine::engine::statistics::EngineResourceStatistics) {
         self.commands.update_statistics(frame, resources);
     }
-    fn handle_event(&mut self, window: &Window, event: &Event<()>) { UiLayer::handle_event(self, window, event); }
-    fn build(&mut self, window: &Window, textures: &UiTextures) -> Option<orbis_engine::MaterialId> {
-        UiLayer::build(self, window, textures).material_preview
+    fn build(&mut self, textures: &UiTextures) -> Option<orbis_engine::MaterialId> {
+        UiLayer::build(self, textures).material_preview
     }
     fn draw_data(&mut self) -> &imgui::DrawData { UiLayer::get_draw_data(self) }
+}
+
+impl PlatformUi for UiLayer {
+    fn want_capture_mouse(&self) -> bool { UiLayer::want_capture_mouse(self) }
+    fn handle_event(&mut self, window: &Window, event: &Event<()>) {
+        UiLayer::handle_event(self, window, event);
+    }
 }
