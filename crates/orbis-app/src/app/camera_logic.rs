@@ -1,7 +1,7 @@
 use std::collections::HashSet;
 
 use orbis_engine::BoundingBox;
-use orbis_engine::Camera;
+use crate::camera::Camera;
 use crate::app::App;
 use orbis_engine::ecs::components::BoundingBoxComponent;
 use crate::prelude::*;
