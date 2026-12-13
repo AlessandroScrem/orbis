@@ -123,6 +123,21 @@ mod tests {
     use crate::assets::IblId;
 
     #[test]
+    fn statistics_snapshot_is_drained_once() {
+        let mut bus = EventBus::new();
+        let frame = super::super::statistics::EngineFrameStatistics {
+            fps: 60.0,
+            ..Default::default()
+        };
+        let resources = super::super::statistics::EngineResourceStatistics::default();
+
+        bus.send_statistics(frame.clone(), resources.clone());
+
+        assert_eq!(bus.drain_statistics(), Some((frame, resources)));
+        assert!(bus.drain_statistics().is_none());
+    }
+
+    #[test]
     fn selected_ibl_notifications_are_drained_once() {
         let mut bus = EventBus::new();
         let first = IblId::new(1);

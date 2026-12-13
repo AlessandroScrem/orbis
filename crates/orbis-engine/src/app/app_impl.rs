@@ -59,12 +59,12 @@ impl Application for App {
                 if service.resource_stats != resources { service.resource_stats = resources; let _ = service.channels.event_tx.send(EditorEvent::ResourceStatsChanged); }
             }
         }
+        for id in bus.drain_selected_ibls() {
+            self.send_domain_event(DomainEvent::Selection(SelectIbl(id)));
+        }
         if let Some(mut service) = self.editor_service.take() {
             service.process(self, bus);
             self.editor_service = Some(service);
-        }
-        for id in bus.drain_selected_ibls() {
-            self.send_domain_event(DomainEvent::Selection(SelectIbl(id)));
         }
     }
 
