@@ -1,7 +1,6 @@
 use crate::assets::AssetStore;
 use crate::engine::core::EventBus;
 use crate::editor::EditorServiceChannels;
-use crate::engine::statistics::{EngineFrameStatistics, EngineResourceStatistics};
 use crate::renderer::RenderFrameInput;
 use std::path::PathBuf;
 use crate::input::InputFrame;
@@ -16,7 +15,6 @@ impl<T> RuntimeApp for T where T: Application + HasAssetStore {}
 
 pub trait Application {
     fn init(&mut self, bus: &mut EventBus, editor_channels: EditorServiceChannels);
-    fn on_engine_statistics(&mut self, frame: EngineFrameStatistics, resources: EngineResourceStatistics, bus: &mut EventBus);
     fn render_data(&self) -> RenderFrameInput<'_>;
     fn on_update(&mut self, bus: &mut EventBus);
     fn on_events(&mut self, bus: &mut EventBus);

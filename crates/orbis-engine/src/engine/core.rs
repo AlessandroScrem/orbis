@@ -7,6 +7,7 @@ use crate::prelude::*;
 pub struct EventBus {
     runtime: std::collections::VecDeque<RuntimeEvent>,
     selected_ibls: std::collections::VecDeque<IblId>,
+    statistics: Option<(super::statistics::EngineFrameStatistics, super::statistics::EngineResourceStatistics)>,
 }
 
 impl Default for EventBus {
@@ -20,6 +21,7 @@ impl EventBus {
         Self {
             runtime: std::collections::VecDeque::new(),
             selected_ibls: std::collections::VecDeque::new(),
+            statistics: None,
         }
     }
 
@@ -37,6 +39,14 @@ impl EventBus {
 
     pub fn drain_selected_ibls(&mut self) -> Vec<IblId> {
         self.selected_ibls.drain(..).collect()
+    }
+
+    pub(crate) fn send_statistics(&mut self, frame: super::statistics::EngineFrameStatistics, resources: super::statistics::EngineResourceStatistics) {
+        self.statistics = Some((frame, resources));
+    }
+
+    pub(crate) fn drain_statistics(&mut self) -> Option<(super::statistics::EngineFrameStatistics, super::statistics::EngineResourceStatistics)> {
+        self.statistics.take()
     }
 }
 
@@ -101,7 +111,6 @@ impl<A: RuntimeApp> Engine<A> {
         for id in selected_ibls {
             bus.send_ibl_selected(id);
         }
-        app.on_events(bus);
         runtime.update_ui(app, bus);
         runtime.render(app);
     }
