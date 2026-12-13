@@ -25,7 +25,7 @@ pub trait Application {
     fn on_input(&mut self, input: InputFrame);
     fn on_update(&mut self, requests: &mut dyn EngineRequestSink);
     fn on_events(&mut self, requests: &mut dyn EngineRequestSink);
-    fn on_ibl_selected(&mut self, id: IblId);
+    fn on_ibl_activated(&mut self, id: IblId);
     fn on_resize(&mut self, width: u32, height: u32);
     fn on_drop(&mut self, path: PathBuf);
     fn on_close(&mut self);
