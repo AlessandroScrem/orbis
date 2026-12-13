@@ -1,7 +1,4 @@
 mod app;
-mod camera;
-mod ecs;
-mod globals;
 mod scene;
 
 pub mod editor {
