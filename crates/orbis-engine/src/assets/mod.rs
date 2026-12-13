@@ -7,9 +7,9 @@ pub mod vertexdata;
 
 pub mod gltf_loader;
 pub mod ibl_asset;
-pub(crate) mod material_asset;
+pub mod material_asset;
 pub mod material_desc;
-pub(crate) mod mesh_asset;
+pub mod mesh_asset;
 pub mod texture_asset;
 pub(crate) mod texture_upload;
 
@@ -22,8 +22,8 @@ pub use self::ibl_asset::IblAsset;
 pub use self::loaded_scene::{
     LoadedMaterial, LoadedMesh, LoadedNode, LoadedScene, LoadedSubMesh, LoadedTexture, TextureInfo,
 };
-pub(crate) use self::material_asset::MaterialAsset;
-pub(crate) use self::mesh_asset::MeshAsset;
+pub use self::material_asset::MaterialAsset;
+pub use self::mesh_asset::MeshAsset;
 pub use self::scene_registration::{RegisteredScene, register_scene};
 pub use self::texture_asset::TextureAsset;
 pub use self::vertexdata::*;
