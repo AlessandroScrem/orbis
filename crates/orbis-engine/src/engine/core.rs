@@ -148,7 +148,7 @@ impl<A: Application> Engine<A> {
             app.on_ibl_selected(id);
         }
         let (statistics, resources) = runtime.update_ui(app.asset_store());
-        app.on_statistics(statistics, resources);
+        frontend.update_statistics(statistics, resources);
         app.on_events(requests);
         let textures = runtime.ui_textures();
         let material_preview = frontend.build(&runtime.window, &textures);
