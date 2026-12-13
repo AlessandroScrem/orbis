@@ -10,6 +10,7 @@ use winit::{
 
 use crate::engine::RuntimeApp;
 use crate::engine::{Engine, RuntimeEvent};
+use crate::editor::EditorConnection;
 
 pub(crate) type WindowHandle = Arc<Window>;
 
@@ -19,9 +20,9 @@ pub(crate) struct MyApplication<A: RuntimeApp> {
 }
 
 impl<A: RuntimeApp> MyApplication<A> {
-    pub(crate) fn new_with_size(app: A, width: u32, height: u32) -> Self {
+    pub(crate) fn new_with_size(app: A, connection: EditorConnection, width: u32, height: u32) -> Self {
         Self {
-            engine: Engine::new(app),
+            engine: Engine::new(app, connection),
             size: PhysicalSize::new(width, height),
         }
     }

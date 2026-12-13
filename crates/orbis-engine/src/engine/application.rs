@@ -12,7 +12,7 @@ pub trait RuntimeApp: Application + HasAssetStore {}
 impl<T> RuntimeApp for T where T: Application + HasAssetStore {}
 
 pub trait Application {
-    fn init(&mut self, bus: &mut EventBus) -> crate::editor::EditorConnection;
+    fn init(&mut self, bus: &mut EventBus);
     fn render_data(&self) -> RenderFrameInput<'_>;
     fn on_update(&mut self, bus: &mut EventBus);
     fn on_events(&mut self, bus: &mut EventBus);

@@ -61,9 +61,7 @@ impl App {
 }
 
 impl Application for App {
-    fn init(&mut self, _bus: &mut EventBus) -> crate::editor::EditorConnection {
-        let (connection, channels) = crate::editor::EditorConnection::new();
-        self.editor_service = Some(EditorService::new(channels));
+    fn init(&mut self, _bus: &mut EventBus) {
         let timer = std::time::Instant::now();
         self.settings = Settings::load();
         crate::ecs::components::light::new(&mut self.current_scene.world);
@@ -75,7 +73,6 @@ impl Application for App {
         self.asset_store.release(hdr_id.into());
         self.send_domain_event(DomainEvent::Selection(SelectIbl(ibl_id)));
         debug!("App initialized in {} ms", timer.elapsed().as_millis());
-        connection
     }
 
     fn on_update(&mut self, bus: &mut EventBus) {

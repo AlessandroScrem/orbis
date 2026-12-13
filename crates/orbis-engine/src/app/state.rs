@@ -28,6 +28,13 @@ pub struct App {
 }
 
 impl App {
+    pub fn new(channels: crate::editor::EditorServiceChannels) -> Self {
+        Self {
+            editor_service: Some(EditorService::new(channels)),
+            ..Self::default()
+        }
+    }
+
     pub(crate) fn send_domain_event(&mut self, event: DomainEvent) {
         self.domain_events.push_back(event);
     }

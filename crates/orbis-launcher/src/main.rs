@@ -1,4 +1,4 @@
-use orbis_engine::{App, Engine};
+use orbis_engine::{App, EditorConnection, Engine};
 
 use clap::crate_version;
 use clap::{AppSettings, Arg};
@@ -101,6 +101,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     init_logger(args.occurrences_of("verbose"));
 
-    let my_app = Engine::new_with_size(App::default(), width, height);
+    let (connection, channels) = EditorConnection::new();
+    let app = App::new(channels);
+    let my_app = Engine::new_with_size(app, connection, width, height);
     my_app.run()
 }
