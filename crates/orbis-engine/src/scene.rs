@@ -16,7 +16,7 @@ use crate::{
     },
     ecs::components::*,
     engine::{RuntimeEvent, core::EventBus},
-    renderer::render_objects::RenderObjects,
+    app::render_extraction::build_render_objects,\n    renderer::render_objects::RenderObjects,
 };
 
 #[derive(Serialize, Deserialize, Default)]
@@ -67,7 +67,7 @@ impl Default for Scene {
 impl Scene {
     pub fn update_scene(&mut self, bus: &mut EventBus, globals: &Globals) {
         self.schedule.execute(&mut self.world, &mut self.resources);
-        self.render_objects = RenderObjects::build(&self.world, globals);
+        self.render_objects = build_render_objects(&self.world, globals);
 
         if self.dirty {
             let title = self

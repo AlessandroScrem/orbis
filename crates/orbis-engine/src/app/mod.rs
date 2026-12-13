@@ -5,6 +5,7 @@ pub(crate) mod domain;
 pub(crate) mod editor_backend;
 pub(crate) mod editor_commands;
 pub(crate) mod editor_queries;
+pub(crate) mod render_extraction;
 pub(crate) mod settings;
 pub(crate) mod state;
 
