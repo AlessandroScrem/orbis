@@ -22,13 +22,13 @@ pub struct App {
     pub settings: Settings,
     pub(crate) editor_scene_revision: u64,
     pub(crate) editor_ibl_revision: u64,
-    pub(crate) transform_edit: Option<(Entity, orbis_engine::editor::TransformData)>,
+    pub(crate) transform_edit: Option<(Entity, crate::editor::TransformData)>,
     pub(crate) domain_events: VecDeque<DomainEvent>,
     pub(crate) editor_service: Option<EditorService>,
 }
 
 impl App {
-    pub fn new(channels: orbis_engine::editor::EditorServiceChannels) -> Self {
+    pub fn new(channels: crate::editor::EditorServiceChannels) -> Self {
         Self {
             editor_service: Some(EditorService::new(channels)),
             ..Self::default()
