@@ -6,7 +6,6 @@ use crate::app::*;
 use crate::assets::IblAsset;
 use crate::ecs::components::light;
 use crate::ecs::components::*;
-use crate::engine::EngineRequest;
 use crate::engine::application::EngineRequestSink;
 use crate::prelude::*;
 use crate::scene;
@@ -194,7 +193,7 @@ pub fn handle_selection_event(app: &mut App, event: SelectionEvent, requests: &m
         SelectionEvent::SelectIbl(ibl_id) => {
             app.selected_ibl = Some(ibl_id);
             app.editor_ibl_revision = app.editor_ibl_revision.wrapping_add(1);
-            requests.request_engine(EngineRequest::UpdateIblMaps(ibl_id));
+            requests.update_ibl_maps(ibl_id);
         }
     }
 }
