@@ -1,5 +1,5 @@
 use super::ui_layer::{Layer, UiContext};
-use orbis_engine::editor::{
+use orbis_app::editor::{
     AssetCommand, CameraCommand, EditorResourceStatsData, EditorSettingsData, EditorStatisticsData,
     GlobalCommand, IblData, SelectionCommand,
 };
@@ -331,7 +331,7 @@ fn toggle<F: FnOnce(bool) -> GlobalCommand>(
     }
 }
 
-fn resource_stat_row(ui: &Ui, label: &str, stats: &orbis_engine::editor::ResourceStatsData) {
+fn resource_stat_row(ui: &Ui, label: &str, stats: &orbis_app::editor::ResourceStatsData) {
     ui.text(format!(
         "{label}: {} ({})",
         stats.count,
