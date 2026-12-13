@@ -46,7 +46,7 @@ impl App {
                 None
             }
             EditorCommand::Pick(PickCommand::Region { origin, size }) => {
-                requests.request_engine(crate::engine::EngineRequest::ReadbackSelection(origin, size));
+                requests.readback_selection(origin, size);
                 None
             }
             EditorCommand::Exit => None,
