@@ -43,7 +43,6 @@ impl MaterialStore {
         Some(asset)
     }
 
-    #[cfg(test)]
     pub fn iter(&self) -> impl Iterator<Item = (MaterialId, &MaterialAsset)> {
         self.materials.iter().map(|(id, asset)| (*id, asset))
     }
