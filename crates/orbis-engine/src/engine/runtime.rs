@@ -13,14 +13,13 @@ use crate::gpu::{
     GpuCache, GpuContext, GpuManager, GpuMaterialCache, GpuMeshCache, GpuSurface, GpuTextureCache,
     IblManager, ShadowManager,
 };
-use crate::input::{Input, InputFrame};
+use crate::input::{Input, InputEvent, InputFrame};
 use crate::prelude::info;
 use crate::renderer::ImguiRender;
 use crate::renderer::scene_renderer::SceneRenderContext;
 use crate::renderer::{MaterialPreviewRenderer, RenderFrameInput, SceneRenderer};
 use crate::ui::{UiFrontend, UiFrontendFactory, UiTextures};
 use crate::winit_bridge::WindowHandle;
-use winit::event::Event;
 
 pub(crate) struct Runtime {
     pub(crate) window: WindowHandle,
@@ -110,8 +109,10 @@ impl Runtime {
     }
 
     /// Updates engine input only when the application UI does not capture the mouse.
-    pub(crate) fn handle_platform_event(&mut self, event: &Event<()>, capture_mouse: bool) {
-        if !capture_mouse { self.input.update_events(event); }
+    pub(crate) fn handle_input_event(&mut self, event: InputEvent, capture_mouse: bool) {
+        if !capture_mouse {
+            self.input.update_event(event);
+        }
     }
 
     pub(crate) fn handle_input(&mut self) -> InputFrame {
