@@ -22,7 +22,7 @@ pub use app::App;
 pub use assets::{AssetStore, MaterialId, TextureId};
 pub use editor::EditorConnection;
 pub use editor::EditorServiceChannels;
-pub use engine::{Application, EngineRequestSink, HasAssetStore, RuntimeApp};
+pub use engine::{Application, EngineRequestSink};
 pub use ui::UiFrontend;
 pub use ui::UiTextures;
 pub use ui::UiFrontendFactory;
@@ -36,11 +36,11 @@ pub(crate) mod prelude {
     pub use log::{debug, error, info, trace, warn};
 }
 
-pub struct Engine<A: RuntimeApp> {
+pub struct Engine<A: Application> {
     inner: winit_bridge::MyApplication<A>,
 }
 
-impl<A: RuntimeApp> Engine<A> {
+impl<A: Application> Engine<A> {
     pub fn new_with_size(
         app: A,
         ui_factory: Box<dyn UiFrontendFactory>,
