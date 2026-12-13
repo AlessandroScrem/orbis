@@ -88,7 +88,7 @@ impl Application for App {
         }
     }
 
-    fn on_ibl_selected(&mut self, id: crate::assets::IblId) {
+    fn on_ibl_activated(&mut self, id: crate::assets::IblId) {
         self.send_domain_event(DomainEvent::Selection(SelectIbl(id)));
     }
 
