@@ -1,4 +1,4 @@
-use orbis_engine::EntityRawU64;
+use crate::ecs::entity_id::EntityRawU64;
 use crate::app::App;
 use crate::editor::{EditorCommand, EditorEvent, EntityId, Query, QueryResult};
 use orbis_engine::engine::application::EngineRequestSink;
