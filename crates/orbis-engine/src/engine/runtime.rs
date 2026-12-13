@@ -131,7 +131,6 @@ impl Runtime {
             &self.input,
             &self.gpu_context.as_ref(),
             entity_id_texture,
-            bus,
             &self.editor_service,
             |entity| app.on_hovered(entity),
         );

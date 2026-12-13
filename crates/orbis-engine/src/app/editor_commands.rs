@@ -17,32 +17,31 @@ impl App {
     pub(crate) fn dispatch_editor_command(
         &mut self,
         command: EditorCommand,
-        bus: &mut EventBus,
     ) -> Option<EditorEvent> {
         match command {
             EditorCommand::Selection(command) => {
-                self.selection_command(command, bus);
+                self.selection_command(command);
                 None
             }
-            EditorCommand::Entity(command) => self.entity_command(command, bus),
+            EditorCommand::Entity(command) => self.entity_command(command),
             EditorCommand::Scene(command) => {
-                self.scene_command(command, bus);
+                self.scene_command(command);
                 None
             }
             EditorCommand::Asset(command) => {
-                self.asset_command(command, bus);
+                self.asset_command(command);
                 None
             }
             EditorCommand::Material(command) => {
-                self.material_command(command, bus);
+                self.material_command(command);
                 None
             }
             EditorCommand::Camera(command) => {
-                self.camera_command(command, bus);
+                self.camera_command(command);
                 None
             }
             EditorCommand::Global(command) => {
-                self.global_command(command, bus);
+                self.global_command(command);
                 None
             }
             EditorCommand::Pick(PickCommand::Region { origin, size }) => {
@@ -144,7 +143,7 @@ impl App {
         }
     }
 
-    fn selection_command(&mut self, command: crate::editor::SelectionCommand, bus: &mut EventBus) {
+    fn selection_command(&mut self, command: crate::editor::SelectionCommand) {
         use crate::editor::SelectionCommand;
 
         match command {
@@ -157,7 +156,7 @@ impl App {
         }
     }
 
-    fn scene_command(&mut self, command: crate::editor::SceneCommand, bus: &mut EventBus) {
+    fn scene_command(&mut self, command: crate::editor::SceneCommand) {
         use crate::editor::SceneCommand;
 
         match command {
@@ -173,7 +172,7 @@ impl App {
         }
     }
 
-    fn asset_command(&mut self, command: crate::editor::AssetCommand, bus: &mut EventBus) {
+    fn asset_command(&mut self, command: crate::editor::AssetCommand) {
         use crate::editor::AssetCommand;
 
         match command {
@@ -186,7 +185,7 @@ impl App {
         }
     }
 
-    fn material_command(&mut self, command: MaterialCommand, bus: &mut EventBus) {
+    fn material_command(&mut self, command: MaterialCommand) {
         match command {
             MaterialCommand::Update { id, desc } => {
                 self.send_domain_event(DomainEvent::Assets(AssetEvent::UpdateMaterial(id, desc)));
@@ -194,7 +193,7 @@ impl App {
         }
     }
 
-    fn camera_command(&mut self, command: crate::editor::CameraCommand, bus: &mut EventBus) {
+    fn camera_command(&mut self, command: crate::editor::CameraCommand) {
         use crate::editor::CameraCommand;
 
         match command {
@@ -213,7 +212,7 @@ impl App {
         }
     }
 
-    fn global_command(&mut self, command: crate::editor::GlobalCommand, bus: &mut EventBus) {
+    fn global_command(&mut self, command: crate::editor::GlobalCommand) {
         use crate::editor::GlobalCommand;
 
         match command {

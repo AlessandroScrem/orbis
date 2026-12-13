@@ -17,9 +17,9 @@ impl App {
         while let Some(event) = domain_events.pop() {
             match event {
                 DomainEvent::Camera(event) => handle_camera_event(self, event),
-                DomainEvent::Global(event) => handle_global_event(self, event, bus),
+                DomainEvent::Global(event) => handle_global_event(self, event),
                 DomainEvent::Entity(event) => handle_entity_event(self, event),
-                DomainEvent::Assets(event) => handle_asset_event(self, event, bus),
+                DomainEvent::Assets(event) => handle_asset_event(self, event),
                 DomainEvent::Selection(event) => handle_selection_event(self, event, bus),
                 DomainEvent::Scene(event) => handle_scene_event(self, event, bus),
             }
@@ -106,7 +106,7 @@ fn add_recent_file(app: &mut App, path: std::path::PathBuf) {
     app.editor_scene_revision = app.editor_scene_revision.wrapping_add(1);
 }
 
-pub fn handle_global_event(app: &mut App, event: GlobalEvent, bus: &mut EventBus) {
+pub fn handle_global_event(app: &mut App, event: GlobalEvent) {
     let g = &mut app.globals;
     match event {
         GlobalEvent::LightEnable(flag) => {
@@ -152,7 +152,7 @@ pub fn handle_entity_event(app: &mut App, event: EntityEvent) {
     }
 }
 
-pub fn handle_asset_event(app: &mut App, event: AssetEvent, bus: &mut EventBus) {
+pub fn handle_asset_event(app: &mut App, event: AssetEvent) {
     match event {
         AssetEvent::UpdateMaterial(material_id, desc) => {
             app.asset_store.update_material(material_id, desc);

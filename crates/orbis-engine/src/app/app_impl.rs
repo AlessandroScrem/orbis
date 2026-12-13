@@ -23,7 +23,7 @@ impl HasAssetStore for App {
     }
 }
 impl Application for App {
-    fn init(&mut self, bus: &mut EventBus) {
+    fn init(&mut self, _bus: &mut EventBus) {
         let timer = std::time::Instant::now();
         self.settings = Settings::load();
         crate::ecs::components::light::new(&mut self.current_scene.world);

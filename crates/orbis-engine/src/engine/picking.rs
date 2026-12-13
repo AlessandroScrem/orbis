@@ -1,6 +1,5 @@
 use crate::ecs::entity_id::EntityRawU64;
 use crate::editor::{EditorCommand, SelectionCommand};
-use crate::engine::core::EventBus;
 use crate::engine::editor::EditorService;
 use crate::engine::readback::{QueryResult, ReadbackManager};
 use crate::gpu::context::GpuContextRef;
@@ -17,7 +16,6 @@ impl PickingService {
         input: &Input,
         gpu: &GpuContextRef,
         entity_id_texture: &wgpu::Texture,
-        bus: &mut EventBus,
         editor_service: &EditorService,
         mut on_hovered: impl FnMut(Option<u64>),
     ) {
