@@ -13,11 +13,14 @@ pub trait EngineRequestSink {
     fn readback_selection(&mut self, origin: (u32, u32), size: (u32, u32));
 }
 
-/// Application behavior consumed by the engine lifecycle.
+/// Application behavior and CPU assets consumed by the engine lifecycle.
 ///
-/// Implementations own application state; the engine only calls these hooks
-/// and consumes the renderer-facing snapshot returned by `render_data`.
+/// Implementations own application state and the CPU-side asset store; the
+/// engine calls these hooks and consumes the renderer-facing snapshot.
 pub trait Application {
+    fn asset_store(&self) -> &AssetStore;
+    fn asset_store_mut(&mut self) -> &mut AssetStore;
+
     fn init(&mut self);
     fn render_data(&self) -> RenderFrameInput<'_>;
     fn on_input(&mut self, input: InputFrame);
@@ -29,13 +32,3 @@ pub trait Application {
     fn on_drop(&mut self, path: PathBuf);
     fn on_close(&mut self);
 }
-
-/// Provides the CPU-side asset store synchronized by the engine runtime.
-pub trait HasAssetStore {
-    fn asset_store(&self) -> &AssetStore;
-    fn asset_store_mut(&mut self) -> &mut AssetStore;
-}
-
-/// Complete application contract required by the current engine runtime.
-pub trait RuntimeApp: Application + HasAssetStore {}
-impl<T> RuntimeApp for T where T: Application + HasAssetStore {}
