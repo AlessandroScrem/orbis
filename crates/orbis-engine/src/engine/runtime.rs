@@ -126,7 +126,7 @@ impl Runtime {
         }
     }
 
-    pub fn handle_input<A: Application>(&mut self, app: &mut A) {
+    pub fn handle_input(&mut self, bus: &mut EventBus) {
         let entity_id_texture = self
             .gpu_manager
             .get_framebuffer_texture(crate::gpu::FramebufferKind::EntityId);
@@ -141,7 +141,7 @@ impl Runtime {
                 QueryResult::Selection(entities) => input_frame.selection = Some(entities),
             },
         );
-        app.on_input(input_frame);
+        bus.send_input_frame(input_frame);
         self.input.clear();
     }
 

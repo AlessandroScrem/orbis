@@ -28,6 +28,38 @@ impl HasAssetStore for App {
         &mut self.asset_store
     }
 }
+impl App {
+    fn handle_input(&mut self, input: InputFrame) {
+        let dragging = input.cursor_moved;
+        let left_down = input.mouse_buttons_down.contains(&MouseButton::Left);
+        let middle_down = input.mouse_buttons_down.contains(&MouseButton::Middle);
+
+        if dragging && left_down && input.keys_down.is_empty() {
+            self.send_domain_event(DomainEvent::Camera(CameraEvent::CameraOrbit(
+                input.mouse_delta[0],
+                input.mouse_delta[1],
+            )));
+        }
+        if dragging && middle_down {
+            self.send_domain_event(DomainEvent::Camera(CameraEvent::CameraPan(
+                input.mouse_delta[0],
+                input.mouse_delta[1],
+            )));
+        }
+        if let Some(delta) = input.mouse_wheel_delta {
+            self.send_domain_event(DomainEvent::Camera(CameraEvent::CameraZoom(delta)));
+        }
+        if let Some(entity) = input.hovered {
+            self.send_domain_event(DomainEvent::Selection(Hovered(
+                entity.map(EntityRawU64::from_raw_u64),
+            )));
+        }
+        if let Some(entities) = input.selection {
+            self.send_domain_event(DomainEvent::Selection(Select(entities)));
+        }
+    }
+}
+
 impl Application for App {
     fn init(&mut self, _bus: &mut EventBus) -> crate::editor::EditorConnection {
         let (connection, channels) = crate::editor::EditorConnection::new();
@@ -52,6 +84,9 @@ impl Application for App {
     }
 
     fn on_events(&mut self, bus: &mut EventBus) {
+        for input in bus.drain_input_frames() {
+            self.handle_input(input);
+        }
         if let Some((frame, resources)) = bus.drain_statistics() {
             let statistics = EditorStatisticsData { fps: frame.fps, frametime: frame.frame_time, opaque_draw_calls: frame.opaque_draw_calls, opaque_instances: frame.opaque_instances, transmission_draw_calls: frame.transmission_draw_calls, transmission_instances: frame.transmission_instances };
             let to_editor = |value: crate::engine::statistics::ResourceUsage| crate::editor::ResourceStatsData { count: value.count, estimated_bytes: value.estimated_bytes };
@@ -100,37 +135,6 @@ impl Application for App {
             } else {
                 None
             },
-        }
-    }
-
-    fn on_input(&mut self, input: InputFrame) {
-        let dragging = input.cursor_moved;
-        let left_down = input.mouse_buttons_down.contains(&MouseButton::Left);
-        let middle_down = input.mouse_buttons_down.contains(&MouseButton::Middle);
-
-        // Preserve the existing interaction: orbit only when no modifier key is held.
-        if dragging && left_down && input.keys_down.is_empty() {
-            self.send_domain_event(DomainEvent::Camera(CameraEvent::CameraOrbit(
-                input.mouse_delta[0],
-                input.mouse_delta[1],
-            )));
-        }
-        if dragging && middle_down {
-            self.send_domain_event(DomainEvent::Camera(CameraEvent::CameraPan(
-                input.mouse_delta[0],
-                input.mouse_delta[1],
-            )));
-        }
-        if let Some(delta) = input.mouse_wheel_delta {
-            self.send_domain_event(DomainEvent::Camera(CameraEvent::CameraZoom(delta)));
-        }
-        if let Some(entity) = input.hovered {
-            self.send_domain_event(DomainEvent::Selection(Hovered(
-                entity.map(EntityRawU64::from_raw_u64),
-            )));
-        }
-        if let Some(entities) = input.selection {
-            self.send_domain_event(DomainEvent::Selection(Select(entities)));
         }
     }
 

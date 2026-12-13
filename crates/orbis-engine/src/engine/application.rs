@@ -2,7 +2,6 @@ use crate::assets::AssetStore;
 use crate::engine::core::EventBus;
 use crate::renderer::RenderFrameInput;
 use std::path::PathBuf;
-use crate::input::InputFrame;
 
 pub trait HasAssetStore {
     fn asset_store(&self) -> &AssetStore;
@@ -18,7 +17,6 @@ pub trait Application {
     fn on_update(&mut self, bus: &mut EventBus);
     fn on_events(&mut self, bus: &mut EventBus);
     fn on_resize(&mut self, width: u32, height: u32);
-    fn on_input(&mut self, input: InputFrame);
     fn on_drop(&mut self, path: PathBuf, bus: &mut EventBus);
     fn on_close(&mut self);
 }

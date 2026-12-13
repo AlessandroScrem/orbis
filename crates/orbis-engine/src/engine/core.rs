@@ -8,6 +8,7 @@ pub struct EventBus {
     runtime: std::collections::VecDeque<RuntimeEvent>,
     selected_ibls: std::collections::VecDeque<IblId>,
     statistics: Option<(super::statistics::EngineFrameStatistics, super::statistics::EngineResourceStatistics)>,
+    input_frames: std::collections::VecDeque<crate::input::InputFrame>,
 }
 
 impl Default for EventBus {
@@ -22,6 +23,7 @@ impl EventBus {
             runtime: std::collections::VecDeque::new(),
             selected_ibls: std::collections::VecDeque::new(),
             statistics: None,
+            input_frames: std::collections::VecDeque::new(),
         }
     }
 
@@ -31,6 +33,14 @@ impl EventBus {
 
     pub fn drain_runtime(&mut self) -> Vec<RuntimeEvent> {
         self.runtime.drain(..).collect()
+    }
+
+    pub fn send_input_frame(&mut self, input: crate::input::InputFrame) {
+        self.input_frames.push_back(input);
+    }
+
+    pub fn drain_input_frames(&mut self) -> Vec<crate::input::InputFrame> {
+        self.input_frames.drain(..).collect()
     }
 
     pub fn send_ibl_selected(&mut self, id: IblId) {
@@ -100,7 +110,8 @@ impl<A: RuntimeApp> Engine<A> {
         bus: &mut EventBus,
         runtime: &mut Runtime,
     ) -> Option<String> {
-        runtime.handle_input(app);
+        runtime.handle_input(bus);
+        app.on_events(bus);
         runtime.handle_runtime_events(app, bus)
     }
 
