@@ -13,6 +13,10 @@ use crate::renderer::render_objects::RenderObjectId;
 use crate::renderer::uniform::CameraFrame;
 
 impl HasAssetStore for App {
+    fn asset_store(&self) -> &AssetStore {
+        &self.asset_store
+    }
+
     fn asset_store_mut(&mut self) -> &mut AssetStore {
         &mut self.asset_store
     }
@@ -55,7 +59,6 @@ impl Application for App {
     fn render_data(&self) -> AppRenderData<'_> {
         AppRenderData {
             render_objects: &self.current_scene.render_objects,
-            asset_store: &self.asset_store,
             camera: CameraFrame {
                 view_position: self.camera.get_position().to_homogeneous().into(),
                 view: self.camera.get_view_mat().into(),
