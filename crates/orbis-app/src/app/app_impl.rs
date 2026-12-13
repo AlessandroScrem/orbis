@@ -8,7 +8,7 @@ use crate::app::domain::events::CameraEvent;
 use crate::app::domain::events::{AssetEvent, DomainEvent, SceneEvent};
 use orbis_engine::assets::TextureAsset;
 use orbis_engine::assets::ibl_asset::IblAsset;
-use crate::ecs::entity_id::EntityRawU64;
+use orbis_engine::ecs::entity_id::EntityRawU64;
 use orbis_engine::engine::application::EngineRequestSink;
 use orbis_engine::engine::PlatformEvent;
 
@@ -62,7 +62,7 @@ impl Application for App {
     fn init(&mut self) {
         let timer = std::time::Instant::now();
         self.settings = Settings::load();
-        crate::ecs::components::light::new(&mut self.current_scene.world);
+        orbis_engine::ecs::components::light::new(&mut self.current_scene.world);
         const HDRPATH: &str = orbis_engine::asset_path!("core/Cannon_Exterior.hdr");
         let hdr_texture_asset =
             TextureAsset::from_file(HDRPATH, orbis_engine::assets::texture_asset::TextureUsage::HDR16);
