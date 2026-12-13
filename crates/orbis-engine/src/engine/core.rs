@@ -3,7 +3,8 @@ use crate::engine::RuntimeApp;
 use crate::assets::IblId;
 use crate::engine::RuntimeEvent;
 use crate::prelude::*;
-use crate::ui::UiFrontendFactory;
+use crate::ui::{UiFrontend, UiFrontendFactory};
+use winit::event::Event;
 
 pub struct EventBus {
     runtime: std::collections::VecDeque<RuntimeEvent>,
@@ -66,11 +67,12 @@ pub(crate) struct Engine<A: RuntimeApp> {
     pub runtime: Option<Runtime>,
     pub bus: EventBus,
     ui_factory: Box<dyn UiFrontendFactory>,
+    ui_frontend: Option<Box<dyn UiFrontend>>,
 }
 
 impl<A: RuntimeApp> Engine<A> {
     pub(crate) fn new(app: A, ui_factory: Box<dyn UiFrontendFactory>) -> Self {
-        Self { app, runtime: None, bus: EventBus::new(), ui_factory }
+        Self { app, runtime: None, bus: EventBus::new(), ui_factory, ui_frontend: None }
     }
 
     pub(crate) fn resume(&mut self, window: crate::winit_bridge::WindowHandle) {
@@ -79,10 +81,20 @@ impl<A: RuntimeApp> Engine<A> {
         }
 
         debug!("App resumed");
-        let Self { app, bus, ui_factory, .. } = self;
+        let Self { app, bus, ui_factory, runtime: runtime_slot, ui_frontend: frontend_slot } = self;
         app.init(bus);
-        let runtime = Runtime::new(window, ui_factory.as_mut());
-        self.runtime = Some(runtime);
+        let (runtime, frontend) = Runtime::new(window, ui_factory.as_mut());
+        *runtime_slot = Some(runtime);
+        *frontend_slot = Some(frontend);
+    }
+
+    /// Sends native events to the UI frontend before updating engine input.
+    pub(crate) fn handle_platform_event(&mut self, event: &Event<()>) {
+        let Some(runtime) = self.runtime.as_mut() else { return; };
+        let Some(frontend) = self.ui_frontend.as_mut() else { return; };
+        frontend.handle_event(&runtime.window, event);
+        let capture_mouse = frontend.want_capture_mouse();
+        runtime.handle_platform_event(event, capture_mouse);
     }
 
     /// Runs one frame in this order:
@@ -93,7 +105,7 @@ impl<A: RuntimeApp> Engine<A> {
     /// Window-system APIs remain in `winit_bridge`; this method only coordinates
     /// the engine and runtime layers.
     pub(crate) fn tick(&mut self, minimized: bool) -> Option<String> {
-        let Self { app, bus, runtime, .. } = self;
+        let Self { app, bus, runtime, ui_frontend, .. } = self;
         let Some(runtime) = runtime else {
             return None;
         };
@@ -103,7 +115,8 @@ impl<A: RuntimeApp> Engine<A> {
             return window_title;
         }
 
-        Self::update_and_render_frame(app, bus, runtime);
+        let frontend = ui_frontend.as_mut().expect("UI frontend must be initialized with the runtime");
+        Self::update_and_render_frame(app, bus, runtime, frontend.as_mut());
         window_title
     }
 
@@ -122,7 +135,7 @@ impl<A: RuntimeApp> Engine<A> {
         })
     }
 
-    fn update_and_render_frame(app: &mut A, bus: &mut EventBus, runtime: &mut Runtime) {
+    fn update_and_render_frame(app: &mut A, bus: &mut EventBus, runtime: &mut Runtime, frontend: &mut dyn UiFrontend) {
         app.on_update(bus);
         let selected_ibls = runtime.sync_gpu_assets(app.asset_store_mut(), bus);
         for id in selected_ibls {
@@ -130,9 +143,11 @@ impl<A: RuntimeApp> Engine<A> {
         }
         runtime.update_ui(app.asset_store(), bus);
         app.on_events(bus);
-        runtime.build_ui();
+        let textures = runtime.ui_textures();
+        let material_preview = frontend.build(&runtime.window, &textures);
+        runtime.set_material_preview(material_preview);
         let render_input = app.render_data();
-        runtime.render(render_input, app.asset_store());
+        runtime.render(render_input, app.asset_store(), frontend.draw_data());
     }
 }
 

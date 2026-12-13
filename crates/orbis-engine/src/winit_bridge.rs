@@ -101,12 +101,8 @@ impl<A: RuntimeApp> ApplicationHandler for MyApplication<A> {
         device_id: winit::event::DeviceId,
         event: DeviceEvent,
     ) {
-        let Some(runtime) = &mut self.engine.runtime else {
-            return;
-        };
-
         let event: Event<()> = Event::DeviceEvent { device_id, event };
-        runtime.handle_platform_event(&event);
+        self.engine.handle_platform_event(&event);
     }
 
     fn about_to_wait(&mut self, event_loop: &ActiveEventLoop) {
@@ -141,17 +137,8 @@ impl<A: RuntimeApp> ApplicationHandler for MyApplication<A> {
             return;
         };
 
-        {
-            let Some(runtime) = &mut self.engine.runtime else {
-                return;
-            };
-
-            let evt: Event<()> = Event::WindowEvent {
-                window_id,
-                event: event.clone(),
-            };
-            runtime.handle_platform_event(&evt);
-        }
+        let evt: Event<()> = Event::WindowEvent { window_id, event: event.clone() };
+        self.engine.handle_platform_event(&evt);
 
         match event {
             WindowEvent::CloseRequested => {

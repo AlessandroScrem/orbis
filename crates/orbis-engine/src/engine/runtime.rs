@@ -18,7 +18,7 @@ use crate::prelude::info;
 use crate::renderer::ImguiRender;
 use crate::renderer::scene_renderer::SceneRenderContext;
 use crate::renderer::{MaterialPreviewRenderer, RenderFrameInput, SceneRenderer};
-use crate::ui::{UiFrontend, UiFrontendFactory};
+use crate::ui::{UiFrontend, UiFrontendFactory, UiTextures};
 use crate::winit_bridge::WindowHandle;
 use winit::event::Event;
 
@@ -39,7 +39,6 @@ pub struct Runtime {
     pub shadow_manager: ShadowManager,
     readback: ReadbackManager,
     picking: PickingService,
-    ui_frontend: Box<dyn UiFrontend>,
     pub input: Input,
     pub scene_renderer: SceneRenderer,
     pub material_preview_renderer: MaterialPreviewRenderer,
@@ -52,7 +51,7 @@ pub struct Runtime {
 }
 
 impl Runtime {
-    pub(crate) fn new(window: WindowHandle, ui_factory: &mut dyn UiFrontendFactory) -> Self {
+    pub(crate) fn new(window: WindowHandle, ui_factory: &mut dyn UiFrontendFactory) -> (Self, Box<dyn UiFrontend>) {
         let mut imgui_context = imgui::Context::create();
         let gpu_context = GpuContext::default();
         let gpu_surface = GpuSurface::new(
@@ -92,13 +91,12 @@ impl Runtime {
         );
         let scene_renderer = SceneRenderer::new();
         let ui_frontend = ui_factory.create(&window, imgui_context, gpu_context.get_adapter_string());
-        Self {
+        let runtime = Self {
             window: window.clone(),
             input: Input::new(),
             scene_renderer,
             material_preview_renderer: MaterialPreviewRenderer::new(&gpu_context.device),
             imgui_render,
-            ui_frontend,
             gpu_context,
             gpu_surface,
             gpu_cache,
@@ -113,16 +111,13 @@ impl Runtime {
             picking: PickingService,
             texture_loader: TextureLoadService::new(),
             ui_statistics: UiStatistics::default(),
-        }
+        };
+        (runtime, ui_frontend)
     }
 
-    /// Forwards a platform event to the UI first, then to the engine input state
-    /// unless the UI requests mouse capture.
-    pub(crate) fn handle_platform_event(&mut self, event: &Event<()>) {
-        self.ui_frontend.handle_event(&self.window, event);
-        if !self.ui_frontend.want_capture_mouse() {
-            self.input.update_events(event);
-        }
+    /// Updates engine input only when the application UI does not capture the mouse.
+    pub(crate) fn handle_platform_event(&mut self, event: &Event<()>, capture_mouse: bool) {
+        if !capture_mouse { self.input.update_events(event); }
     }
 
     pub fn handle_input(&mut self, bus: &mut EventBus) {
@@ -236,16 +231,18 @@ impl Runtime {
         bus.send_statistics(statistics, resources);
     }
 
-    pub fn build_ui(&mut self) {
-        let textures = self.imgui_render.registry.ui_textures(
+    pub(crate) fn ui_textures(&self) -> UiTextures {
+        self.imgui_render.registry.ui_textures(
             self.shadow_manager.get_rgba_id(),
             self.material_preview_renderer.texture_key(),
-        );
-        let material_preview = self.ui_frontend.build(&self.window, &textures);
-        self.material_preview_renderer.set_material(material_preview);
+        )
     }
 
-    pub fn render(&mut self, render_input: RenderFrameInput<'_>, asset_store: &AssetStore) {
+    pub(crate) fn set_material_preview(&mut self, material: Option<crate::MaterialId>) {
+        self.material_preview_renderer.set_material(material);
+    }
+
+    pub fn render(&mut self, render_input: RenderFrameInput<'_>, asset_store: &AssetStore, draw_data: &imgui::DrawData) {
         let mut encoder = self.gpu_context.create_encoder();
         if let Some(frame) = self.gpu_surface.get_frame() {
             let target = frame.texture.create_view(&Default::default());
@@ -283,7 +280,7 @@ impl Runtime {
             }
 
             self.imgui_render.render(
-                self.ui_frontend.draw_data(),
+                draw_data,
                 &mut encoder,
                 &target,
                 &self.gpu_context.device,
