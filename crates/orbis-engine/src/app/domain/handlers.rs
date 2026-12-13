@@ -39,7 +39,7 @@ pub fn handle_camera_event(app: &mut App, event: CameraEvent) {
     }
 }
 
-pub fn handle_scene_event(app: &mut App, event: SceneEvent, bus: &mut EventBus) {
+pub fn handle_scene_event(app: &mut App, event: SceneEvent, _bus: &mut EventBus) {
     match event {
         SceneEvent::ClearScene => {
             app.current_scene.clear_scene(&mut app.asset_store);

@@ -46,7 +46,7 @@ impl App {
                 None
             }
             EditorCommand::Pick(PickCommand::Region { origin, size }) => {
-                bus.send_runtime(crate::engine::RuntimeEvent::ReadbackSelection(origin, size));
+                bus.request_engine(crate::engine::EngineRequest::ReadbackSelection(origin, size));
                 None
             }
             EditorCommand::Exit => None,

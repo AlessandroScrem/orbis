@@ -15,7 +15,7 @@ use crate::{
         register_scene,
     },
     ecs::components::*,
-    engine::{RuntimeEvent, core::EventBus},
+    engine::{EngineRequest, core::EventBus},
     app::render_extraction::build_render_objects,
     renderer::render_objects::RenderObjects,
 };
@@ -77,7 +77,7 @@ impl Scene {
                 .and_then(|path| Path::new(path).file_name())
                 .and_then(|name| name.to_str())
                 .unwrap_or("Untitled scene *");
-            bus.send_runtime(RuntimeEvent::SetWindowTitle(title.into()));
+            bus.request_engine(EngineRequest::SetWindowTitle(title.into()));
             self.dirty = false;
         }
     }
