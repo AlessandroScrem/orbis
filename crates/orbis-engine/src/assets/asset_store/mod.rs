@@ -7,10 +7,10 @@ mod material_store;
 mod mesh_store;
 mod texture_store;
 
-pub(crate) use self::ibl_store::IblStore;
-pub(crate) use self::material_store::MaterialStore;
-pub(crate) use self::mesh_store::MeshStore;
-pub(crate) use self::texture_store::TextureStore;
+pub use self::ibl_store::IblStore;
+pub use self::material_store::MaterialStore;
+pub use self::mesh_store::MeshStore;
+pub use self::texture_store::TextureStore;
 
 use std::collections::{HashMap, HashSet, VecDeque};
 
