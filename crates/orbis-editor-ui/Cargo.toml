@@ -5,6 +5,7 @@ edition = "2024"
 
 [dependencies]
 orbis-engine = { path = "../orbis-engine" }
+orbis-app = { path = "../orbis-app" }
 orbis-platform = { path = "../orbis-platform" }
 winit = "0.30.9"
 imgui = { version = "0.12.0", features = ["docking", "tables-api"] }
