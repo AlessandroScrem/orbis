@@ -16,7 +16,8 @@ use crate::{
     },
     ecs::components::*,
     engine::{RuntimeEvent, core::EventBus},
-    app::render_extraction::build_render_objects,\n    renderer::render_objects::RenderObjects,
+    app::render_extraction::build_render_objects,
+    renderer::render_objects::RenderObjects,
 };
 
 #[derive(Serialize, Deserialize, Default)]
