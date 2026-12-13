@@ -43,7 +43,6 @@ impl MeshStore {
         self.keys.remove(&asset.mesh_source);
         Some(asset)
     }
-    #[cfg(test)]
     pub fn iter(&self) -> impl Iterator<Item = (MeshId, &MeshAsset)> {
         self.meshes.iter().map(|(id, asset)| (*id, asset))
     }
