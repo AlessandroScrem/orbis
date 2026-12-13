@@ -1,4 +1,4 @@
-use crate::assets::{AssetStore, IblId};
+use crate::assets::AssetStore;
 use crate::engine::core::EventBus;
 use crate::editor::EditorServiceChannels;
 use crate::engine::statistics::{EngineFrameStatistics, EngineResourceStatistics};
@@ -24,7 +24,6 @@ pub trait Application {
     fn on_camera_zoom(&mut self, delta: f32);
     fn on_hovered(&mut self, entity: Option<u64>);
     fn on_selection(&mut self, entities: Vec<u64>);
-    fn on_ibl_selected(&mut self, id: IblId);
     fn on_drop(&mut self, path: PathBuf, bus: &mut EventBus);
     fn on_close(&mut self);
 }
