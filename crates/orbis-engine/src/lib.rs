@@ -16,7 +16,6 @@ mod test_utils;
 mod timer;
 mod timestep;
 mod ui;
-mod winit_bridge;
 
 pub use app::App;
 pub use assets::{AssetStore, MaterialId, TextureId};
@@ -37,25 +36,42 @@ pub(crate) mod prelude {
 }
 
 pub struct Engine<A: Application> {
-    inner: winit_bridge::MyApplication<A>,
+    inner: engine::core::Engine<A>,
 }
 
 impl<A: Application> Engine<A> {
-    pub fn new_with_size(
-        app: A,
-        ui_factory: Box<dyn UiFrontendFactory>,
-        width: u32,
-        height: u32,
-    ) -> Self {
+    pub fn new(app: A, ui_factory: Box<dyn UiFrontendFactory>) -> Self {
         Self {
-            inner: winit_bridge::MyApplication::new_with_size(
-                app, ui_factory, width, height,
-            ),
+            inner: engine::core::Engine::new(app, ui_factory),
         }
     }
 
-    pub fn run(self) -> Result<(), Box<dyn std::error::Error>> {
-        self.inner.run()
+    pub fn resume(&mut self, window: std::sync::Arc<winit::window::Window>) {
+        self.inner.resume(window);
+    }
+
+    pub fn handle_platform_message(&mut self, event: engine::PlatformEvent) {
+        self.inner.handle_platform_message(event);
+    }
+
+    pub fn handle_ui_platform_event(&mut self, event: &winit::event::Event<()>) -> bool {
+        self.inner.handle_ui_platform_event(event)
+    }
+
+    pub fn handle_input_event(&mut self, event: input::InputEvent, capture_mouse: bool) {
+        self.inner.handle_input_event(event, capture_mouse);
+    }
+
+    pub fn tick(&mut self, minimized: bool) -> Option<String> {
+        self.inner.tick(minimized)
+    }
+
+    pub fn window(&self) -> Option<std::sync::Arc<winit::window::Window>> {
+        self.inner.runtime.as_ref().map(|runtime| runtime.window.clone())
+    }
+
+    pub fn should_exit(&self) -> bool {
+        self.inner.runtime.as_ref().is_some_and(|runtime| runtime.wait_for_exit)
     }
 }
 
