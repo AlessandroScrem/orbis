@@ -34,3 +34,23 @@ impl App {
         self.domain_events.drain(..).collect()
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::app::domain::events::{CameraEvent, DomainEvent};
+
+    #[test]
+    fn app_owns_and_drains_its_domain_events() {
+        let mut app = App::default();
+        app.send_domain_event(DomainEvent::Camera(CameraEvent::CameraZoom(1.0)));
+
+        let events = app.drain_domain_events();
+        assert_eq!(events.len(), 1);
+        assert!(matches!(
+            &events[0],
+            DomainEvent::Camera(CameraEvent::CameraZoom(delta)) if *delta == 1.0
+        ));
+        assert!(app.drain_domain_events().is_empty());
+    }
+}
