@@ -8,18 +8,18 @@ use winit::{
     window::{Window, WindowAttributes, WindowId},
 };
 
-use crate::engine::RuntimeApp;
+use crate::engine::Application;
 use crate::engine::{Engine, PlatformEvent};
 use crate::ui::UiFrontendFactory;
 
 pub(crate) type WindowHandle = Arc<Window>;
 
-pub(crate) struct MyApplication<A: RuntimeApp> {
+pub(crate) struct MyApplication<A: Application> {
     engine: Engine<A>,
     size: PhysicalSize<u32>,
 }
 
-impl<A: RuntimeApp> MyApplication<A> {
+impl<A: Application> MyApplication<A> {
     pub(crate) fn new_with_size(app: A, ui_factory: Box<dyn UiFrontendFactory>, width: u32, height: u32) -> Self {
         Self {
             engine: Engine::new(app, ui_factory),
@@ -84,7 +84,7 @@ pub(crate) fn set_window_title(window: &WindowHandle, title: &str) {
     window.set_title(title);
 }
 
-impl<A: RuntimeApp> ApplicationHandler for MyApplication<A> {
+impl<A: Application> ApplicationHandler for MyApplication<A> {
     fn resumed(&mut self, event_loop: &ActiveEventLoop) {
         if self.engine.runtime.is_some() {
             return;
