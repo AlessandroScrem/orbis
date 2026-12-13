@@ -103,7 +103,7 @@ impl UiLayer {
 
     fn handle_event(&mut self, window: &Window, event: &Event<()>) {
         self.platform
-            .handle_event::<T>(self.context.io_mut(), window, event);
+            .handle_event::<()>(self.context.io_mut(), window, event);
     }
 
     fn get_draw_data(&mut self) -> &imgui::DrawData {
