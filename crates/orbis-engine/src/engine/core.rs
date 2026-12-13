@@ -141,7 +141,7 @@ impl<A: Application> Engine<A> {
     ///
     /// Window-system APIs are handled by `orbis-platform`; this method only coordinates
     /// the engine and runtime layers.
-    pub(crate) fn tick(&mut self, minimized: bool, frontend: &mut dyn UiFrontend) -> Option<String> {
+    pub(crate) fn tick<F: UiFrontend + ?Sized>(&mut self, minimized: bool, frontend: &mut F) -> Option<String> {
         let Self { app, requests, runtime_requests, runtime, .. } = self;
         let Some(runtime) = runtime else {
             return None;
@@ -174,12 +174,12 @@ impl<A: Application> Engine<A> {
         batch.window_title
     }
 
-    fn update_and_render_frame(
+    fn update_and_render_frame<F: UiFrontend + ?Sized>(
         app: &mut A,
         requests: &mut EngineRequestQueue,
         runtime_requests: &mut Vec<RuntimeRequest>,
         runtime: &mut Runtime,
-        frontend: &mut dyn UiFrontend,
+        frontend: &mut F,
     ) {
         app.on_update(requests);
         runtime.sync_gpu_assets(app.asset_store_mut(), runtime_requests);
