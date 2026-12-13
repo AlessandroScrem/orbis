@@ -55,6 +55,11 @@ orbis/
 │   │       ├── editor/
 │   │       └── ui/
 │   │
+│   ├── orbis-editor-ui/
+│   │   ├── Cargo.toml
+│   │   └── src/
+│   │       └── ui/
+│   │
 │   └── orbis-launcher/
 │       ├── Cargo.toml
 │       └── src/
@@ -69,8 +74,7 @@ This is a logical target, not a requirement that every directory become a separa
 
 The reusable engine library. It owns engine capabilities and implementation details:
 
-- renderer-facing scene data contracts and reusable scene/asset primitives (application ECS implementations remain application-owned);
-- scene primitives and reusable scene functionality;
+- renderer-facing scene data contracts and reusable scene/asset primitives;
 - CPU asset identity, storage and dependency management;
 - GPU context/resources, GPU caches and synchronization;
 - renderer, render graph, render passes and presentation;
@@ -155,13 +159,10 @@ The UI is split by responsibility, not by whether it uses ImGui.
 
 ### Application UI (frontend)
 
-Owned by `orbis-app`. It defines what the user sees and what interactions mean:
+The application semantics are owned by `orbis-app`; visual composition is implemented by `orbis-editor-ui`.
 
-- editor layout and panels;
-- hierarchy, inspector, menus and settings;
-- application-specific UI state;
-- conversion of user interactions into application commands;
-- presentation of application data.
+- `orbis-app` owns editor state, the command/query protocol and the meaning of interactions.
+- `orbis-editor-ui` owns editor layout, hierarchy, inspector, menus, settings presentation and conversion of UI gestures into application commands.
 
 The frontend must not access `GpuContext`, `GpuManager`, `GpuCache`, `PipelineManager`, render-graph internals or GPU resources.
 
@@ -188,10 +189,11 @@ The contract should be explicit and independent of GPU implementation details. T
 
 Owned by `orbis-engine` because it is an integration with the renderer:
 
-- ImGui platform/renderer integration where appropriate;
 - GPU buffers and textures used by UI rendering;
 - conversion/submission of UI draw data;
 - UI render pass and presentation.
+
+Winit event forwarding and ImGui's Winit platform adapter live outside the engine, in the platform/editor-UI integration.
 
 The backend renders UI data; it does not define editor panels or decide what an interaction does.
 
@@ -221,28 +223,28 @@ The engine owns rendering and GPU resource lifecycle. The application owns appli
 
 | Concern | Owner | Notes |
 | --- | --- | --- |
-| ECS infrastructure and reusable engine systems | Engine | Application registers/uses application-specific systems |
-| Application components and domain systems | App | Not part of the generic engine |
+| ECS world, components and systems | App | Legion and application-specific systems are application-owned |
 | Scene primitives and reusable scene operations | Engine | App owns scene setup and editor workflows |
 | CPU asset IDs, AssetStore and dependencies | Engine | No GPU objects in the CPU asset store |
 | GPU assets, caches and synchronization | Engine | Hidden behind engine/renderer APIs |
 | Render graph, passes and pipelines | Engine | No editor-specific decisions |
 | Window and native events | Platform | Exposes capabilities/events, not app behavior |
 | Input interpretation | Shared boundary | Platform acquires input; App assigns application meaning |
-| Editor panels and commands | App | Frontend and command semantics |
-| UI GPU rendering | Engine | Backend only |
+| Editor panels and visual composition | Editor UI | Consumes the app-owned editor protocol |
+| Editor commands, queries and state | App | Domain semantics and service handling |
+| UI GPU rendering | Engine | Draw-data rendering backend only |
 | CLI and application composition | Launcher | Entry point and dependency wiring |
 
 ## Migration plan
 
 The architecture will be implemented in small pull requests. Each phase should leave the workspace buildable and behavior unchanged unless a behavior change is explicitly part of that phase.
 
-1. **Architecture documentation** — record the target workspace, dependency rules, ownership boundaries and migration sequence. No Rust code movement.
-2. **Application boundary** — identify and move application/domain/editor responsibilities out of engine modules; define the narrow application-facing engine API.
-3. **UI separation** — move editor UI composition and interaction logic into the application; keep only UI rendering integration in the engine; replace direct runtime/GPU access with explicit data and command contracts.
-4. **Runtime and platform separation** — isolate windowing, native events and input acquisition; make the launcher the composition root and clarify frame orchestration.
-5. **Engine API hardening** — reduce public implementation exposure, remove reverse dependencies and verify that the engine can be built/tested without the editor.
-6. **Validation and cleanup** — update examples, tests, documentation and CI commands for the final workspace.
+1. **Architecture documentation** — complete.
+2. **Application boundary** — complete: `orbis-app` owns App, domain/editor workflows, ECS, scene policy and render extraction.
+3. **UI separation** — complete: `orbis-editor-ui` owns visual composition; app owns command/query semantics; engine retains only the UI draw-data rendering contract.
+4. **Runtime and platform separation** — complete: `orbis-platform` owns Winit lifecycle, native events and input translation; launcher composes the crates.
+5. **Engine API hardening** — in progress: review public AssetStore/store queries and mutation boundaries.
+6. **Validation and cleanup** — in progress: keep workspace build/tests green and align documentation with the implemented boundaries.
 
 The order may be adjusted if code dependencies require it, but the dependency rules above remain the acceptance criteria.
 
@@ -261,8 +263,8 @@ The separation is successful when:
 
 - an application can use the engine without importing editor-specific code;
 - engine code has no dependency on the application crate or its domain types;
-- editor UI composition and command handling are application-owned;
-- UI rendering is the only UI responsibility retained by the engine;
+- editor UI composition lives in `orbis-editor-ui`, while command/query semantics remain in `orbis-app`;
+- UI draw-data rendering is the only UI responsibility retained by the engine;
 - application code cannot directly mutate GPU managers or renderer internals;
 - platform/windowing code contains no application-specific behavior;
 - the launcher is the only composition root;
@@ -306,21 +308,19 @@ The launcher or application composition layer will connect the editor frontend t
 
 The current `AppRenderData` is not a suitable public boundary: it combines app state with renderer implementation types and engine-owned asset storage.
 
-The replacement must be split by responsibility:
+The former aggregate `AppRenderData` contract has been replaced. The implemented boundary is:
 
-- Application-owned scene/domain state remains private to the application.
-- The engine owns extraction of renderer-facing objects from engine scene/ECS data, or exposes a narrow scene submission API for the application to use.
-- The renderer consumes an engine-owned frame input/snapshot. It must not query application state or know editor selection/domain types.
-- Selection highlighting and debug visualization must be expressed as renderer-facing data, not by exposing a Legion `Entity` or the application's `Globals` object to the renderer.
-- CPU asset registration remains an engine capability; GPU synchronization remains engine-owned. The application should not receive GPU cache/manager references.
-
-Before choosing the exact snapshot representation, inspect the existing scene-to-`RenderObjects` extraction path and identify which data is truly reusable engine scene data versus editor-only state. Do not introduce a second copy of scene or asset data merely to satisfy the interface.
+- Application-owned scene/domain state and Legion ECS remain private to `orbis-app`.
+- `orbis-app` extracts renderer-facing objects into `RenderObjects`; it does not expose Legion entities or application component types.
+- The engine consumes `RenderFrameInput`, `CameraFrame` and `RenderSettings` as renderer-facing data. The renderer does not query application state or know editor selection/domain types.
+- Selection highlighting and debug visualization use opaque numeric object IDs, not Legion entities or the application's `Globals`.
+- CPU asset registration remains an engine capability; GPU synchronization remains engine-owned. The application receives no GPU cache/manager references.
 
 ### 4. Make application composition explicit
 
 The engine does not instantiate a concrete application. The launcher constructs `App` and passes it to `Engine`. The engine-facing `Application` trait contains lifecycle hooks and neutral platform/input facts plus renderer-facing frame data (`RenderFrameInput`); it does not mention `DomainEvent`, editor services, Legion entities, `GpuManager` or UI panel types. `RenderObjects` is a renderer DTO, not an application-domain model.
 
-The concrete API will be introduced only after the scene extraction and event ownership have been traced end-to-end. This avoids freezing a misleading abstraction that would immediately need to be broken during the crate split.
+The application composition API is implemented. `Application` exposes lifecycle hooks, neutral input/platform events and renderer-facing frame data (`RenderFrameInput`); it does not expose domain events, editor services, Legion entities, GPU managers or UI panel types. `RenderObjects` is a renderer DTO, not an application-domain model.
 
 ## Implementation sequence and remaining work
 
@@ -332,7 +332,7 @@ The initial extraction sequence is now implemented:
 4. The lifecycle coordinator accepts an application supplied by the launcher.
 5. `orbis-app`, `orbis-platform` and the editor UI are separate workspace crates with one-way dependencies.
 
-The remaining work is a final review of AssetStore's public mutation boundary, removal of stale documentation and verification that the final PR head remains green. The current Linux workspace build and test suite are green. Any behavior changes must remain isolated and tested separately.
+The remaining work is a final review of AssetStore's public mutation boundary and a final CI run after documentation/API cleanup. Linux workspace build and tests have passed on the current implementation; any behavior changes must remain isolated and tested separately.
 
 
 
@@ -369,4 +369,4 @@ The scene extraction and renderer-input boundary are implemented in the current 
 - Tests cover mesh/light/bounds extraction and inherited hidden state.
 - `RenderFrameInput` now lives in the renderer module and contains the renderer-facing scene data, camera matrices/position and opaque selected-object ID. The CPU `AssetStore` is passed separately to frame preparation rather than being embedded in the frame snapshot.
 
-The application/platform extraction is implemented as separate crates. `orbis-app` owns the concrete App, Legion ECS, camera/global state, scene and render extraction, and editor protocol. `orbis-platform` owns Winit and ImGui platform integration. `orbis-engine` has no App, editor protocol, Legion or Winit dependency; its UI frontend and lifecycle contracts are platform-neutral. The remaining boundary work is to review and narrow the public AssetStore/store surface and validate the full workspace.
+The application/platform extraction is implemented as separate crates. `orbis-app` owns the concrete App, Legion ECS, camera/global state, scene and render extraction, and editor protocol. `orbis-editor-ui` owns editor panels and visual composition. `orbis-platform` owns Winit and forwards native events to the UI adapter. `orbis-engine` has no App, editor protocol, Legion or Winit dependency; its UI frontend and lifecycle contracts are platform-neutral. The remaining work is to finalize the AssetStore API review and keep the full workspace validation green.
