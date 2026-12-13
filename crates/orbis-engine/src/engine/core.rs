@@ -1,10 +1,12 @@
 use super::Runtime;
 use crate::engine::RuntimeApp;
+use crate::assets::IblId;
 use crate::engine::RuntimeEvent;
 use crate::prelude::*;
 
 pub struct EventBus {
     runtime: std::collections::VecDeque<RuntimeEvent>,
+    selected_ibls: std::collections::VecDeque<IblId>,
 }
 
 impl Default for EventBus {
@@ -17,6 +19,7 @@ impl EventBus {
     pub fn new() -> Self {
         Self {
             runtime: std::collections::VecDeque::new(),
+            selected_ibls: std::collections::VecDeque::new(),
         }
     }
 
@@ -26,6 +29,14 @@ impl EventBus {
 
     pub fn drain_runtime(&mut self) -> Vec<RuntimeEvent> {
         self.runtime.drain(..).collect()
+    }
+
+    pub fn send_ibl_selected(&mut self, id: IblId) {
+        self.selected_ibls.push_back(id);
+    }
+
+    pub fn drain_selected_ibls(&mut self) -> Vec<IblId> {
+        self.selected_ibls.drain(..).collect()
     }
 }
 
@@ -87,7 +98,7 @@ impl<A: RuntimeApp> Engine<A> {
         app.on_update(bus);
         let selected_ibls = runtime.sync_gpu_assets(app.asset_store_mut(), bus);
         for id in selected_ibls {
-            app.on_ibl_selected(id);
+            bus.send_ibl_selected(id);
         }
         runtime.update_ui(app, bus);
         runtime.render(app);
