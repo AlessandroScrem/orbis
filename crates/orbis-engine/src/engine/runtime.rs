@@ -1,4 +1,4 @@
-use super::EngineRequest;
+use super::RuntimeRequest;
 use super::gpu_sync::TextureLoadService;
 use crate::assets::AssetStore;
 use crate::assets::{IblId, TextureId};
@@ -134,23 +134,13 @@ impl Runtime {
         input_frame
     }
 
-    pub(crate) fn handle_runtime_events(
+    pub(crate) fn handle_runtime_requests(
         &mut self,
-        requests: &mut EngineRequestQueue,
-    ) -> (Option<String>, bool) {
-        let mut window_title = None;
-        let mut close_requested = false;
-        for event in requests.drain_engine_requests() {
-            match event {
-                EngineRequest::CloseRequested => {
-                    close_requested = true;
-                    self.wait_for_exit = true;
-                }
-                EngineRequest::SetWindowTitle(title) => {
-                    window_title = Some(title);
-                    info!("Set window title");
-                }
-                EngineRequest::UpdateIblMaps(id) => {
+        requests: impl IntoIterator<Item = RuntimeRequest>,
+    ) {
+        for request in requests {
+            match request {
+                RuntimeRequest::UpdateIblMaps(id) => {
                     self.active_ibl_id = Some(id);
                     self.material_preview_renderer.invalidate_environment();
                     self.gpu_manager.replace_pbrmap_skybox_bindgroup(
@@ -159,12 +149,13 @@ impl Runtime {
                         &self.gpu_context.device,
                     );
                 }
-                EngineRequest::ClearIblMaps => {
+                RuntimeRequest::ClearIblMaps => {
+                    self.active_ibl_id = None;
                     self.material_preview_renderer.invalidate_environment();
                     self.gpu_manager
                         .clear_ibl_bindgroups(&self.gpu_context.as_ref());
                 }
-                EngineRequest::ReadbackSelection(pos, size) => {
+                RuntimeRequest::ReadbackSelection(pos, size) => {
                     PickingService::request_selection(
                         &mut self.readback,
                         &self.gpu_context.as_ref(),
@@ -176,7 +167,6 @@ impl Runtime {
                 }
             }
         }
-        (window_title, close_requested)
     }
 
     pub(crate) fn resize(&mut self, width: u32, height: u32) {
