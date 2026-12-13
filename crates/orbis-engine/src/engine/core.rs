@@ -2,6 +2,7 @@ use super::Runtime;
 use crate::engine::Application;
 use crate::engine::{PlatformEvent, EngineRequest};
 use crate::prelude::*;
+use crate::input::InputEvent;
 use crate::ui::{UiFrontend, UiFrontendFactory};
 use winit::event::Event;
 
@@ -96,12 +97,17 @@ impl<A: Application> Engine<A> {
     }
 
     /// Sends native events to the UI frontend before updating engine input.
-    pub(crate) fn handle_platform_event(&mut self, event: &Event<()>) {
-        let Some(runtime) = self.runtime.as_mut() else { return; };
-        let Some(frontend) = self.ui_frontend.as_mut() else { return; };
+    pub(crate) fn handle_platform_event(&mut self, event: &Event<()>) -> bool {
+        let Some(runtime) = self.runtime.as_ref() else { return false; };
+        let Some(frontend) = self.ui_frontend.as_mut() else { return false; };
         frontend.handle_event(&runtime.window, event);
-        let capture_mouse = frontend.want_capture_mouse();
-        runtime.handle_platform_event(event, capture_mouse);
+        frontend.want_capture_mouse()
+    }
+
+    pub(crate) fn handle_input_event(&mut self, event: InputEvent, capture_mouse: bool) {
+        if let Some(runtime) = self.runtime.as_mut() {
+            runtime.handle_input_event(event, capture_mouse);
+        }
     }
 
     /// Runs one frame in this order:
