@@ -1,5 +1,5 @@
 use orbis_engine::BoundingBox;
-use orbis_engine::math::*;
+use orbis_engine::math::Mat4;
 use legion::Entity;
 
 use orbis_engine::assets::MeshId;
@@ -47,19 +47,6 @@ pub struct TransformComponent {
     pub scale: [f32; 3],
 }
 
-impl TransformComponent {
-    pub fn from_gltf(g_node: &gltf::Node<'_>) -> Self {
-        let (position, r, scale) = g_node.transform().decomposed();
-        let quat = Quat::new(r[3], r[0], r[1], r[2]);
-        let euler = Euler::from(quat);
-        let rotation = [euler.x.0, euler.y.0, euler.z.0];
-        Self {
-            position,
-            rotation,
-            scale,
-        }
-    }
-}
 
 impl Default for TransformComponent {
     fn default() -> Self {
