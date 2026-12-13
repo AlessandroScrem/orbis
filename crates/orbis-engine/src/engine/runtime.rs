@@ -203,7 +203,7 @@ impl Runtime {
         }
     }
 
-    pub fn sync_gpu_assets(&mut self, asset_store: &mut AssetStore, bus: &mut EngineRequestQueue) -> Vec<IblId> {
+    pub fn sync_gpu_assets(&mut self, asset_store: &mut AssetStore, requests: &mut EngineRequestQueue) -> Vec<IblId> {
         super::gpu_sync::sync_gpu_assets(
             asset_store,
             requests,
