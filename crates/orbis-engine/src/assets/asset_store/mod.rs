@@ -19,7 +19,8 @@ use crate::assets::{
     mesh_asset::MeshAsset, texture_asset::TextureAsset,
 };
 
-pub(crate) use self::asset_id::{AssetId, AssetIdAllocator, IblId, MaterialId, MeshId, TextureId};
+pub use self::asset_id::{MaterialId, TextureId};
+pub(crate) use self::asset_id::{AssetId, AssetIdAllocator, IblId, MeshId};
 use self::dependency_graph::DependencyGraph;
 pub(crate) use self::resource_stats::ResourceStats;
 
