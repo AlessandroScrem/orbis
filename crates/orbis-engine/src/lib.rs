@@ -19,6 +19,7 @@ mod ui;
 mod winit_bridge;
 
 pub use app::App;
+pub use assets::{MaterialId, TextureId};
 pub use editor::EditorConnection;
 pub use editor::EditorServiceChannels;
 pub use ui::EditorUiFactory;

@@ -17,7 +17,7 @@ pub use ui_layer::EditorUiFactory;
 pub trait UiFrontend {
     fn want_capture_mouse(&self) -> bool;
     fn handle_event(&mut self, window: &winit::window::Window, event: &winit::event::Event<()>);
-    fn build(&mut self, window: &winit::window::Window, textures: &UiTextures) -> Option<crate::assets::MaterialId>;
+    fn build(&mut self, window: &winit::window::Window, textures: &UiTextures) -> Option<crate::MaterialId>;
     fn draw_data(&mut self) -> &imgui::DrawData;
 }
 pub trait UiFrontendFactory {

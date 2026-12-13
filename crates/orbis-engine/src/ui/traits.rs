@@ -1,4 +1,4 @@
-use crate::assets::TextureId;
+use crate::TextureId;
 use crate::gpu::GpuInternalCounters;
 use std::collections::HashMap;
 
