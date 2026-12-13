@@ -20,7 +20,7 @@ pub use self::asset_store::{AssetId, MeshId};
 pub(crate) use self::asset_store::ResourceStats;
 pub use self::ibl_asset::IblAsset;
 pub use self::loaded_scene::{
-    LoadedMaterial, LoadedMesh, LoadedNode, LoadedScene, LoadedSubMesh, LoadedTexture, TextureInfo,
+    LoadedMaterial, LoadedMesh, LoadedNode, LoadedScene, LoadedSubMesh, LoadedTexture, LoadedTransform, TextureInfo,
 };
 pub use self::material_asset::MaterialAsset;
 pub use self::mesh_asset::MeshAsset;
