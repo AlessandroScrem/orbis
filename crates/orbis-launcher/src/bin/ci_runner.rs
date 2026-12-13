@@ -1,6 +1,6 @@
 use orbis_app::{App, EditorConnection};
-use orbis_engine::Engine;
 use orbis_editor_ui::EditorUiFactory;
+use orbis_engine::Engine;
 
 use std::thread;
 use std::time::Duration;

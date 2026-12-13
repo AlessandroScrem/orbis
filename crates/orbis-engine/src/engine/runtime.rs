@@ -13,7 +13,6 @@ use crate::gpu::{
     IblManager, ShadowManager,
 };
 use crate::input::{Input, InputEvent, InputFrame};
-use crate::prelude::info;
 use crate::renderer::ImguiRender;
 use crate::renderer::scene_renderer::SceneRenderContext;
 use crate::renderer::{MaterialPreviewRenderer, RenderFrameInput, SceneRenderer};
@@ -195,7 +194,11 @@ impl Runtime {
         }
     }
 
-    pub(crate) fn sync_gpu_assets(&mut self, asset_store: &mut AssetStore, requests: &mut Vec<RuntimeRequest>) {
+    pub(crate) fn sync_gpu_assets(
+        &mut self,
+        asset_store: &mut AssetStore,
+        requests: &mut Vec<RuntimeRequest>,
+    ) {
         super::gpu_sync::sync_gpu_assets(
             asset_store,
             requests,
@@ -210,9 +213,19 @@ impl Runtime {
         );
     }
 
-    pub(crate) fn update_ui(&mut self, asset_store: &AssetStore) -> (crate::engine::statistics::EngineFrameStatistics, crate::engine::statistics::EngineResourceStatistics) {
+    pub(crate) fn update_ui(
+        &mut self,
+        asset_store: &AssetStore,
+    ) -> (
+        crate::engine::statistics::EngineFrameStatistics,
+        crate::engine::statistics::EngineResourceStatistics,
+    ) {
         let (statistics, resources) = self.ui_statistics.update(
-            &self.scene_renderer, asset_store, &self.gpu_cache, &self.shadow_manager, &self.ibl_manager,
+            &self.scene_renderer,
+            asset_store,
+            &self.gpu_cache,
+            &self.shadow_manager,
+            &self.ibl_manager,
         );
         (statistics, resources)
     }
@@ -228,7 +241,12 @@ impl Runtime {
         self.material_preview_renderer.set_material(material);
     }
 
-    pub(crate) fn render(&mut self, render_input: RenderFrameInput<'_>, asset_store: &AssetStore, draw_data: &imgui::DrawData) {
+    pub(crate) fn render(
+        &mut self,
+        render_input: RenderFrameInput<'_>,
+        asset_store: &AssetStore,
+        draw_data: &imgui::DrawData,
+    ) {
         let mut encoder = self.gpu_context.create_encoder();
         if let Some(frame) = self.gpu_surface.get_frame() {
             let target = frame.texture.create_view(&Default::default());

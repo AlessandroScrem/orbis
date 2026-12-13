@@ -1,11 +1,11 @@
 use legion::{Entity, EntityStore, IntoQuery};
 
-use crate::ecs::entity_id::EntityRawU64;
 use crate::app::App;
 use crate::ecs::components::{
     BoundingBoxComponent, HierarchyComponent, LightComponent, MeshComponent, TagComponent,
     TransformComponent,
 };
+use crate::ecs::entity_id::EntityRawU64;
 use crate::editor::{
     BoundingBoxData, EditorSettingsData, EntityData, EntityId, HierarchyData, HierarchyNode,
     IblData, InspectorData, InspectorSection, LightData, MaterialDto, MeshData, SceneSettingsData,

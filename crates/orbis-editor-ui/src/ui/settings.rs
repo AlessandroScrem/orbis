@@ -1,9 +1,9 @@
 use super::ui_layer::{Layer, UiContext};
+use imgui::{Drag, SliderFlags, TreeNodeFlags, Ui};
 use orbis_app::editor::{
     AssetCommand, CameraCommand, EditorResourceStatsData, EditorSettingsData, EditorStatisticsData,
     GlobalCommand, IblData, SelectionCommand,
 };
-use imgui::{Drag, SliderFlags, TreeNodeFlags, Ui};
 
 #[derive(Default)]
 pub struct SettingsUi {

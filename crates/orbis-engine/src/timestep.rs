@@ -14,6 +14,7 @@ pub struct Timestep {
 }
 
 impl Timestep {
+    #[allow(dead_code)]
     pub fn new() -> Self {
         Self {
             time: Duration::from_secs_f32(0.0),
@@ -28,7 +29,7 @@ impl Timestep {
             warmup: 0.0,
         }
     }
-
+    #[allow(dead_code)]
     pub fn update(&mut self) {
         let now = Instant::now();
         let dt = now - self.last;
@@ -74,7 +75,7 @@ impl Timestep {
             self.timer = 0.0;
         }
     }
-
+    #[allow(dead_code)]
     pub fn delta(&self) -> Duration {
         self.time
     }

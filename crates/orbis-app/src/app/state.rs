@@ -3,12 +3,12 @@ use std::collections::{HashSet, VecDeque};
 use crate::app::domain::events::DomainEvent;
 use crate::app::editor_service::EditorService;
 
+use crate::app::Settings;
 use crate::camera::Camera;
 use crate::globals::Globals;
-use crate::app::Settings;
-use orbis_engine::assets::{AssetStore, IblId};
 use crate::scene::Scene;
 use legion::Entity;
+use orbis_engine::assets::{AssetStore, IblId};
 
 #[derive(Default)]
 pub struct App {

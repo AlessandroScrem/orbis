@@ -1,21 +1,20 @@
 use super::App;
-use orbis_engine::engine::Application;
-use crate::editor::EditorEvent;
 use crate::app::Settings;
+use orbis_engine::engine::Application;
 
-use crate::app::domain::events::SelectionEvent::{Hovered, Select, SelectIbl};
 use crate::app::domain::events::CameraEvent;
+use crate::app::domain::events::SelectionEvent::{Hovered, Select, SelectIbl};
 use crate::app::domain::events::{AssetEvent, DomainEvent, SceneEvent};
+use crate::ecs::entity_id::EntityRawU64;
 use orbis_engine::assets::TextureAsset;
 use orbis_engine::assets::ibl_asset::IblAsset;
-use crate::ecs::entity_id::EntityRawU64;
 use orbis_engine::engine::application::EngineRequestSink;
 
 use crate::prelude::*;
 use orbis_engine::input::{InputFrame, MouseButton};
+use orbis_engine::renderer::CameraFrame;
 use orbis_engine::renderer::RenderFrameInput;
 use orbis_engine::renderer::RenderObjectId;
-use orbis_engine::renderer::CameraFrame;
 
 impl App {
     fn handle_input(&mut self, input: InputFrame) {
@@ -119,9 +118,11 @@ impl Application for App {
                 projection: self.camera.get_projection_mat().into(),
             },
             selected: if self.selected.len() == 1 {
-                self.selected.iter().next().copied().map(|entity| {
-                    RenderObjectId(entity.as_raw_u64())
-                })
+                self.selected
+                    .iter()
+                    .next()
+                    .copied()
+                    .map(|entity| RenderObjectId(entity.as_raw_u64()))
             } else {
                 None
             },

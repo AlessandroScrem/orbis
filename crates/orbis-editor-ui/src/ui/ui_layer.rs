@@ -1,15 +1,15 @@
 use super::ui_commands::UiCommands;
 use super::{EntityListUi, MenuBarUi, PropertyUi, SettingsUi, ViewportUi};
+use crate::ui::tools;
+use orbis_app::editor::EditorCommandClient;
 use orbis_engine::{UiFrontend, UiTextures};
 use orbis_platform::{PlatformUi, UiFrontendFactory};
-use orbis_app::editor::EditorCommandClient;
-use crate::ui::tools;
 
 use imgui::Ui;
 use imgui_winit_support::WinitPlatform;
+use std::sync::Arc;
 use winit::event::Event;
 use winit::window::Window;
-use std::sync::Arc;
 
 pub struct UiContext<'a> {
     pub commands: &'a EditorCommandClient,
@@ -167,7 +167,9 @@ pub struct EditorUiFactory {
 
 impl EditorUiFactory {
     pub fn new(connection: orbis_app::editor::EditorConnection) -> Self {
-        Self { connection: Some(connection) }
+        Self {
+            connection: Some(connection),
+        }
     }
 }
 
@@ -178,23 +180,34 @@ impl UiFrontendFactory for EditorUiFactory {
         context: imgui::Context,
         adapter_string: String,
     ) -> Box<dyn PlatformUi> {
-        let connection = self.connection.take().expect("editor UI factory can only create one frontend");
+        let connection = self
+            .connection
+            .take()
+            .expect("editor UI factory can only create one frontend");
         Box::new(UiLayer::new(window, context, adapter_string, connection))
     }
 }
 
 impl UiFrontend for UiLayer {
-    fn update_statistics(&mut self, frame: orbis_engine::engine::statistics::EngineFrameStatistics, resources: orbis_engine::engine::statistics::EngineResourceStatistics) {
+    fn update_statistics(
+        &mut self,
+        frame: orbis_engine::engine::statistics::EngineFrameStatistics,
+        resources: orbis_engine::engine::statistics::EngineResourceStatistics,
+    ) {
         self.commands.update_statistics(frame, resources);
     }
     fn build(&mut self, textures: &UiTextures) -> Option<orbis_engine::MaterialId> {
         UiLayer::build(self, textures).material_preview
     }
-    fn draw_data(&mut self) -> &imgui::DrawData { UiLayer::get_draw_data(self) }
+    fn draw_data(&mut self) -> &imgui::DrawData {
+        UiLayer::get_draw_data(self)
+    }
 }
 
 impl PlatformUi for UiLayer {
-    fn want_capture_mouse(&self) -> bool { UiLayer::want_capture_mouse(self) }
+    fn want_capture_mouse(&self) -> bool {
+        UiLayer::want_capture_mouse(self)
+    }
     fn handle_event(&mut self, window: &Window, event: &Event<()>) {
         UiLayer::handle_event(self, window, event);
     }

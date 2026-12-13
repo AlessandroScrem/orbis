@@ -1,6 +1,6 @@
 use crate::assets::{AssetStore, IblId};
-use crate::renderer::RenderFrameInput;
 use crate::input::InputFrame;
+use crate::renderer::RenderFrameInput;
 use std::path::PathBuf;
 
 /// Narrow command port through which an application can request engine work.

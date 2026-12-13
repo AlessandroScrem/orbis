@@ -48,7 +48,14 @@ impl LightRenderObject {
     const FAR: f32 = 100.0;
 
     fn get_proj_matrix() -> Mat4 {
-        crate::math::ortho(-Self::SIZE, Self::SIZE, -Self::SIZE, Self::SIZE, Self::NEAR, Self::FAR)
+        crate::math::ortho(
+            -Self::SIZE,
+            Self::SIZE,
+            -Self::SIZE,
+            Self::SIZE,
+            Self::NEAR,
+            Self::FAR,
+        )
     }
 
     pub fn get_view_proj_matrix(&self) -> Mat4 {
@@ -88,10 +95,18 @@ pub struct BboxRenderObject {
 impl Default for RenderSettings {
     fn default() -> Self {
         Self {
-            mips_cp: false, light_enable: true, ibl_enable: true,
-            skybox_enable: true, skybox_enable_blur: true, env_rotation: 0.0,
-            exposure: 1.0, ibl_intensity: 1.0, tonemap_filter: 0,
-            axis_enable: true, bbox_axis_aligned: false, debug_code: 0,
+            mips_cp: false,
+            light_enable: true,
+            ibl_enable: true,
+            skybox_enable: true,
+            skybox_enable_blur: true,
+            env_rotation: 0.0,
+            exposure: 1.0,
+            ibl_intensity: 1.0,
+            tonemap_filter: 0,
+            axis_enable: true,
+            bbox_axis_aligned: false,
+            debug_code: 0,
         }
     }
 }

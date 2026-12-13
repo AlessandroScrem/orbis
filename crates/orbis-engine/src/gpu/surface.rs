@@ -1,8 +1,8 @@
 use super::*;
 
+use raw_window_handle::{HasDisplayHandle, HasWindowHandle};
 use std::sync::Arc;
 use wgpu::*;
-use raw_window_handle::{HasDisplayHandle, HasWindowHandle};
 
 pub struct GpuSurface {
     surface: Surface<'static>,
@@ -10,12 +10,7 @@ pub struct GpuSurface {
 }
 
 impl GpuSurface {
-    pub fn new<W>(
-        adapter: &Adapter,
-        instance: &Instance,
-        window: Arc<W>,
-        size: (u32, u32),
-    ) -> Self
+    pub fn new<W>(adapter: &Adapter, instance: &Instance, window: Arc<W>, size: (u32, u32)) -> Self
     where
         W: HasWindowHandle + HasDisplayHandle + Send + Sync + 'static,
     {

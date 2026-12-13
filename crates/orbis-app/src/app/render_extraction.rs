@@ -148,7 +148,9 @@ fn extract_bboxes(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::ecs::components::{BoundingBoxComponent, HierarchyComponent, TagComponent, TransformComponent};
+    use crate::ecs::components::{
+        BoundingBoxComponent, HierarchyComponent, TagComponent, TransformComponent,
+    };
     use orbis_engine::{BoundingBox, assets::MeshId};
 
     #[test]
@@ -156,20 +158,22 @@ mod tests {
         let mut world = World::default();
         let bounds = BoundingBox::from(([-1.0; 3], [1.0; 3]));
         let mesh = world.push((
-            MeshComponent { handle: MeshId::new(7) },
+            MeshComponent {
+                handle: MeshId::new(7),
+            },
             GlobalModelComponent::default(),
             BoundingBoxComponent {
                 bounding_box: bounds.clone(),
                 global_bounding_box: bounds,
             },
         ));
-        let light = world.push((
-            LightComponent::default(),
-            GlobalModelComponent::default(),
-        ));
+        let light = world.push((LightComponent::default(), GlobalModelComponent::default()));
         let _tag = world.push((TagComponent::default(), TransformComponent::default()));
 
-        let globals = Globals { bbox_enable: true, ..Globals::default() };
+        let globals = Globals {
+            bbox_enable: true,
+            ..Globals::default()
+        };
         let objects = build_render_objects(&world, &globals);
 
         assert_eq!(objects.meshes.len(), 1);
@@ -186,8 +190,13 @@ mod tests {
         let mut world = World::default();
         let parent = world.push((HierarchyComponent::default(), Hidden));
         let child = world.push((
-            HierarchyComponent { parent: Some(parent), children: Vec::new() },
-            MeshComponent { handle: MeshId::new(1) },
+            HierarchyComponent {
+                parent: Some(parent),
+                children: Vec::new(),
+            },
+            MeshComponent {
+                handle: MeshId::new(1),
+            },
             GlobalModelComponent::default(),
         ));
 

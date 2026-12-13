@@ -1,12 +1,12 @@
 use std::collections::HashSet;
 
-use orbis_engine::BoundingBox;
-use crate::camera::Camera;
 use crate::app::App;
+use crate::camera::Camera;
 use crate::ecs::components::BoundingBoxComponent;
 use crate::prelude::*;
 use legion::Entity;
 use legion::EntityStore;
+use orbis_engine::BoundingBox;
 
 impl App {
     pub fn recenter_camera(&mut self) {

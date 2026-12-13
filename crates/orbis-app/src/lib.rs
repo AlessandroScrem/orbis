@@ -11,5 +11,5 @@ pub use ecs::entity_id::EntityRawU64;
 pub use editor::{EditorConnection, EditorServiceChannels};
 
 pub(crate) mod prelude {
-    pub use log::{debug, error, info, trace, warn};
+    pub use log::{debug, info, warn};
 }

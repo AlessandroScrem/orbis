@@ -1,7 +1,6 @@
-
+use legion::Entity;
 use orbis_engine::BoundingBox;
 use orbis_engine::math::Mat4;
-use legion::Entity;
 
 use orbis_engine::assets::MeshId;
 
@@ -48,7 +47,6 @@ pub struct TransformComponent {
     pub scale: [f32; 3],
 }
 
-
 impl Default for TransformComponent {
     fn default() -> Self {
         Self {
@@ -68,10 +66,7 @@ impl Default for GlobalModelComponent {
     fn default() -> Self {
         Self {
             mat: Mat4::new(
-                1.0, 0.0, 0.0, 0.0,
-                0.0, 1.0, 0.0, 0.0,
-                0.0, 0.0, 1.0, 0.0,
-                0.0, 0.0, 0.0, 1.0,
+                1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0,
             ),
         }
     }

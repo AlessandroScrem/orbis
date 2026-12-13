@@ -57,15 +57,21 @@ impl<A: Application> Engine<A> {
         self.inner.handle_input_event(event, capture_mouse);
     }
 
-    pub fn tick<F: UiFrontend + ?Sized>(&mut self, minimized: bool, frontend: &mut F) -> Option<String> {
+    pub fn tick<F: UiFrontend + ?Sized>(
+        &mut self,
+        minimized: bool,
+        frontend: &mut F,
+    ) -> Option<String> {
         self.inner.tick(minimized, frontend)
     }
 
     pub fn should_exit(&self) -> bool {
-        self.inner.runtime.as_ref().is_some_and(|runtime| runtime.wait_for_exit)
+        self.inner
+            .runtime
+            .as_ref()
+            .is_some_and(|runtime| runtime.wait_for_exit)
     }
 }
-
 
 /// Resolves a path inside the engine crate's asset directory.
 pub fn asset_path(path: impl AsRef<std::path::Path>) -> std::path::PathBuf {

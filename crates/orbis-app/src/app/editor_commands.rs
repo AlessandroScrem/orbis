@@ -1,6 +1,5 @@
 use legion::EntityStore;
 
-use crate::ecs::entity_id::EntityRawU64;
 use crate::app::domain::events::DomainEvent::Selection;
 use crate::app::domain::events::SelectionEvent;
 use crate::app::{
@@ -8,6 +7,7 @@ use crate::app::{
     domain::events::{AssetEvent, CameraEvent, DomainEvent, EntityEvent, GlobalEvent, SceneEvent},
 };
 use crate::ecs::components::{LightComponent, TagComponent, TransformComponent};
+use crate::ecs::entity_id::EntityRawU64;
 use crate::editor::{
     EditorCommand, EditorEvent, EntityCommand, MaterialCommand, PickCommand, TransformData,
 };
@@ -53,10 +53,7 @@ impl App {
         }
     }
 
-    fn entity_command(
-        &mut self,
-        command: EntityCommand,
-    ) -> Option<EditorEvent> {
+    fn entity_command(&mut self, command: EntityCommand) -> Option<EditorEvent> {
         match command {
             EntityCommand::SetTransform { entity, transform } => {
                 if let Ok(mut entry) = self
@@ -160,12 +157,16 @@ impl App {
         use crate::editor::SceneCommand;
 
         match command {
-            SceneCommand::Open(path) => self.send_domain_event(DomainEvent::Scene(SceneEvent::Open(path))),
+            SceneCommand::Open(path) => {
+                self.send_domain_event(DomainEvent::Scene(SceneEvent::Open(path)))
+            }
             SceneCommand::Save => self.send_domain_event(DomainEvent::Scene(SceneEvent::Save)),
             SceneCommand::SaveAs(path) => {
                 self.send_domain_event(DomainEvent::Scene(SceneEvent::SaveAs(path)))
             }
-            SceneCommand::Clear => self.send_domain_event(DomainEvent::Scene(SceneEvent::ClearScene)),
+            SceneCommand::Clear => {
+                self.send_domain_event(DomainEvent::Scene(SceneEvent::ClearScene))
+            }
             SceneCommand::CreateDemoCube => self.send_domain_event(DomainEvent::Scene(
                 SceneEvent::CreateDemoCube(TransformComponent::default()),
             )),

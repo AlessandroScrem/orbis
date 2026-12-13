@@ -162,8 +162,14 @@ mod tests {
     #[test]
     fn platform_neutral_events_update_input_state() {
         let mut input = Input::new();
-        input.update_event(InputEvent::Key { key: KeyButton::Alt, pressed: true });
-        input.update_event(InputEvent::MouseButton { button: MouseButton::Left, pressed: true });
+        input.update_event(InputEvent::Key {
+            key: KeyButton::Alt,
+            pressed: true,
+        });
+        input.update_event(InputEvent::MouseButton {
+            button: MouseButton::Left,
+            pressed: true,
+        });
         input.update_event(InputEvent::MouseMotion(Vec2::new(2.0, -3.0)));
         input.update_event(InputEvent::MouseWheel(Vec2::new(0.0, 1.5)));
         input.update_event(InputEvent::CursorMoved(Vec2::new(10.0, 20.0)));
@@ -180,8 +186,14 @@ mod tests {
     #[test]
     fn released_buttons_are_removed_from_down_state() {
         let mut input = Input::new();
-        input.update_event(InputEvent::MouseButton { button: MouseButton::Right, pressed: true });
-        input.update_event(InputEvent::MouseButton { button: MouseButton::Right, pressed: false });
+        input.update_event(InputEvent::MouseButton {
+            button: MouseButton::Right,
+            pressed: true,
+        });
+        input.update_event(InputEvent::MouseButton {
+            button: MouseButton::Right,
+            pressed: false,
+        });
 
         assert!(!input.is_mouse_button_down(MouseButton::Right));
         assert!(input.is_mouse_button_released(MouseButton::Right));

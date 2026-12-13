@@ -19,10 +19,10 @@ use crate::assets::{
     mesh_asset::MeshAsset, texture_asset::TextureAsset,
 };
 
-pub use self::asset_id::{MaterialId, TextureId};
-pub use self::asset_id::{AssetId, MeshId};
 pub(crate) use self::asset_id::AssetIdAllocator;
 pub use self::asset_id::IblId;
+pub use self::asset_id::{AssetId, MeshId};
+pub use self::asset_id::{MaterialId, TextureId};
 use self::dependency_graph::DependencyGraph;
 pub(crate) use self::resource_stats::ResourceStats;
 
@@ -443,10 +443,9 @@ mod tests {
     #[test]
     fn register_maps_scene_indices_and_uses_image_pixels() {
         use crate::assets::loaded_scene::{
-            LoadedMaterial, LoadedMesh, LoadedNode, LoadedScene, LoadedSubMesh, LoadedTexture, LoadedTransform,
-            TextureInfo,
+            LoadedMaterial, LoadedMesh, LoadedNode, LoadedScene, LoadedSubMesh, LoadedTexture,
+            LoadedTransform, TextureInfo,
         };
-        
 
         let mut store = AssetStore::default();
         let scene = LoadedScene {

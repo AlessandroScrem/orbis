@@ -1,6 +1,6 @@
 use super::{
-    EditorSettingsData, EntityData, EntityId,
-    HierarchyData, IblData, InspectorData, SceneSettingsData,
+    EditorSettingsData, EntityData, EntityId, HierarchyData, IblData, InspectorData,
+    SceneSettingsData,
 };
 
 pub type QueryId = u64;

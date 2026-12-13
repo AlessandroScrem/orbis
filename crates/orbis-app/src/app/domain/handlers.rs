@@ -1,14 +1,14 @@
 use std::collections::HashSet;
 
-use crate::ecs::entity_id::EntityRawU64;
 use crate::app::domain::events::*;
 use crate::app::*;
-use orbis_engine::assets::IblAsset;
 use crate::ecs::components::light;
 use crate::ecs::components::*;
-use orbis_engine::engine::application::EngineRequestSink;
+use crate::ecs::entity_id::EntityRawU64;
 use crate::prelude::*;
 use crate::scene;
+use orbis_engine::assets::IblAsset;
+use orbis_engine::engine::application::EngineRequestSink;
 
 impl App {
     pub fn update_domain_event(&mut self, requests: &mut dyn EngineRequestSink) {
@@ -181,7 +181,11 @@ pub fn handle_asset_event(app: &mut App, event: AssetEvent) {
     }
 }
 
-pub fn handle_selection_event(app: &mut App, event: SelectionEvent, requests: &mut dyn EngineRequestSink) {
+pub fn handle_selection_event(
+    app: &mut App,
+    event: SelectionEvent,
+    requests: &mut dyn EngineRequestSink,
+) {
     match event {
         SelectionEvent::Hovered(entity) => app.hovered = entity,
         SelectionEvent::Select(entities) => {

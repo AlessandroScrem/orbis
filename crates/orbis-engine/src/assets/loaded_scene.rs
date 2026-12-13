@@ -23,7 +23,6 @@ pub struct LoadedSubMesh {
     pub material: usize,
 }
 
-
 /// Engine-neutral transform data produced by an asset importer.
 #[derive(Debug, Clone)]
 pub struct LoadedTransform {
@@ -45,12 +44,8 @@ impl Default for LoadedTransform {
 impl LoadedTransform {
     pub fn from_gltf(node: &gltf::Node<'_>) -> Self {
         let (position, rotation, scale) = node.transform().decomposed();
-        let quaternion = cgmath::Quaternion::new(
-            rotation[3],
-            rotation[0],
-            rotation[1],
-            rotation[2],
-        );
+        let quaternion =
+            cgmath::Quaternion::new(rotation[3], rotation[0], rotation[1], rotation[2]);
         let euler = cgmath::Euler::from(quaternion);
         Self {
             position,

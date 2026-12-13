@@ -1,9 +1,9 @@
 use std::sync::Arc;
 
-use orbis_engine::{Application, Engine};
 use orbis_engine::engine::PlatformEvent;
 use orbis_engine::input::{InputEvent, KeyButton, MouseButton};
 use orbis_engine::math::Vec2;
+use orbis_engine::{Application, Engine};
 use winit::{
     application::ApplicationHandler,
     dpi::{PhysicalPosition, PhysicalSize},
@@ -15,7 +15,6 @@ use winit::{
     keyboard::{Key as WinitKey, NamedKey},
     window::{Window, WindowAttributes, WindowId},
 };
-
 
 /// Winit-specific half of an application UI frontend.
 pub trait PlatformUi: orbis_engine::UiFrontend {
@@ -111,7 +110,10 @@ fn create_window(event_loop: &ActiveEventLoop, size: PhysicalSize<u32>) -> Arc<W
 
 fn translate_input_event(event: &Event<()>) -> Option<InputEvent> {
     match event {
-        Event::WindowEvent { event: WindowEvent::KeyboardInput { event, .. }, .. } => {
+        Event::WindowEvent {
+            event: WindowEvent::KeyboardInput { event, .. },
+            ..
+        } => {
             let key = match &event.logical_key {
                 WinitKey::Named(NamedKey::Alt) => KeyButton::Alt,
                 WinitKey::Named(NamedKey::Control) => KeyButton::Control,
@@ -122,7 +124,10 @@ fn translate_input_event(event: &Event<()>) -> Option<InputEvent> {
                 pressed: event.state == ElementState::Pressed,
             })
         }
-        Event::WindowEvent { event: WindowEvent::MouseInput { state, button, .. }, .. } => {
+        Event::WindowEvent {
+            event: WindowEvent::MouseInput { state, button, .. },
+            ..
+        } => {
             let button = match button {
                 WinitMouseButton::Left | WinitMouseButton::Other(0) => MouseButton::Left,
                 WinitMouseButton::Right | WinitMouseButton::Other(1) => MouseButton::Right,
@@ -138,7 +143,10 @@ fn translate_input_event(event: &Event<()>) -> Option<InputEvent> {
                 pressed: *state == ElementState::Pressed,
             })
         }
-        Event::WindowEvent { event: WindowEvent::MouseWheel { delta, .. }, .. } => {
+        Event::WindowEvent {
+            event: WindowEvent::MouseWheel { delta, .. },
+            ..
+        } => {
             let delta = match delta {
                 MouseScrollDelta::LineDelta(x, y) => Vec2::new(*x, *y),
                 MouseScrollDelta::PixelDelta(position) => {
@@ -147,15 +155,20 @@ fn translate_input_event(event: &Event<()>) -> Option<InputEvent> {
             };
             Some(InputEvent::MouseWheel(delta))
         }
-        Event::WindowEvent { event: WindowEvent::CursorMoved { position, .. }, .. } => {
-            Some(InputEvent::CursorMoved(Vec2::new(
-                position.x as f32,
-                position.y as f32,
-            )))
-        }
-        Event::DeviceEvent { event: DeviceEvent::MouseMotion { delta }, .. } => {
-            Some(InputEvent::MouseMotion(Vec2::new(delta.0 as f32, delta.1 as f32)))
-        }
+        Event::WindowEvent {
+            event: WindowEvent::CursorMoved { position, .. },
+            ..
+        } => Some(InputEvent::CursorMoved(Vec2::new(
+            position.x as f32,
+            position.y as f32,
+        ))),
+        Event::DeviceEvent {
+            event: DeviceEvent::MouseMotion { delta },
+            ..
+        } => Some(InputEvent::MouseMotion(Vec2::new(
+            delta.0 as f32,
+            delta.1 as f32,
+        ))),
         _ => None,
     }
 }
@@ -183,7 +196,10 @@ impl<A: Application> ApplicationHandler for PlatformApplication<A> {
         ) else {
             return;
         };
-        self.ui_frontend = Some(self.ui_factory.create(window.clone(), context, adapter_string));
+        self.ui_frontend = Some(
+            self.ui_factory
+                .create(window.clone(), context, adapter_string),
+        );
         self.window = Some(window.clone());
         window.request_redraw();
     }
@@ -248,7 +264,8 @@ impl<A: Application> ApplicationHandler for PlatformApplication<A> {
 
         match event {
             WindowEvent::CloseRequested => {
-                self.engine.handle_platform_message(PlatformEvent::CloseRequested);
+                self.engine
+                    .handle_platform_message(PlatformEvent::CloseRequested);
             }
             WindowEvent::Resized(size) => {
                 self.engine.handle_platform_message(PlatformEvent::Resized {
@@ -265,7 +282,8 @@ impl<A: Application> ApplicationHandler for PlatformApplication<A> {
                 }
             }
             WindowEvent::DroppedFile(path) => {
-                self.engine.handle_platform_message(PlatformEvent::DroppedFile(path));
+                self.engine
+                    .handle_platform_message(PlatformEvent::DroppedFile(path));
             }
             _ => {}
         }

@@ -1,9 +1,8 @@
 use orbis_app::editor::{
     EditorCommandClient, EditorConnection, EditorEvent, EditorResourceStatsData,
     EditorSettingsData, EditorStatisticsData, EntityId, HierarchyData, IblData, InspectorData,
-    ResourceStatsData,
-    InspectorSection, LightData, Query, QueryId, QueryResponse, QueryResult, SceneSettingsData,
-    TransformData,
+    InspectorSection, LightData, Query, QueryId, QueryResponse, QueryResult, ResourceStatsData,
+    SceneSettingsData, TransformData,
 };
 use std::collections::HashMap;
 
@@ -60,10 +59,11 @@ impl UiCommands {
             transmission_instances: frame.transmission_instances,
         });
 
-        let to_editor = |value: orbis_engine::engine::statistics::ResourceUsage| ResourceStatsData {
-            count: value.count,
-            estimated_bytes: value.estimated_bytes,
-        };
+        let to_editor =
+            |value: orbis_engine::engine::statistics::ResourceUsage| ResourceStatsData {
+                count: value.count,
+                estimated_bytes: value.estimated_bytes,
+            };
         self.resource_stats = Some(EditorResourceStatsData {
             textures: to_editor(resources.textures),
             materials: to_editor(resources.materials),

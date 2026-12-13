@@ -172,7 +172,6 @@ pub(crate) fn sync_gpu_assets(
         changes.ibls_removed,
         &texture_changes,
     );
-
 }
 
 /// Drains the event queue and groups changes by asset type.

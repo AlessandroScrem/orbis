@@ -1,6 +1,6 @@
 use super::types::*;
-use orbis_engine::assets::AssetStore;
 use crate::prelude::warn;
+use orbis_engine::assets::AssetStore;
 
 use legion::*;
 
@@ -88,11 +88,7 @@ pub fn has_hierarchy(entity: Entity, world: &legion::World) -> bool {
     entry.get_component::<HierarchyComponent>().is_ok()
 }
 
-pub fn remove_entity(
-    asset_store: &mut AssetStore,
-    entity: Entity,
-    world: &mut legion::World,
-) {
+pub fn remove_entity(asset_store: &mut AssetStore, entity: Entity, world: &mut legion::World) {
     if has_hierarchy(entity, world) {
         remove_meshes_from_all(asset_store, entity, world);
     } else {

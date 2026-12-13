@@ -12,10 +12,13 @@ pub(crate) mod uniform;
 
 pub use frame_input::RenderFrameInput;
 pub(crate) use framebuilder::FrameData;
-pub use render_objects::{BboxRenderObject, LightRenderObject, MeshRenderObject, RenderObjectId, RenderObjects, RenderSettings};
-pub use uniform::CameraFrame;
 pub(crate) use imgui_renderer::ImguiRender;
 pub(crate) use material_preview::MaterialPreviewRenderer;
+pub use render_objects::{
+    BboxRenderObject, LightRenderObject, MeshRenderObject, RenderObjectId, RenderObjects,
+    RenderSettings,
+};
 pub(crate) use scene_renderer::SceneRenderer;
+pub use uniform::CameraFrame;
 
 use renderpass::*;

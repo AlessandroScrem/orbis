@@ -16,4 +16,4 @@ use properties::PropertyUi;
 use settings::SettingsUi;
 
 pub use ui_layer::EditorUiFactory;
-use ui_layer::{Layer, UiContext};
+use ui_layer::UiContext;

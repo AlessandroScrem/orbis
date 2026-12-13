@@ -1,8 +1,8 @@
 use super::Runtime;
 use crate::engine::Application;
-use crate::engine::{PlatformEvent, EngineRequest, RuntimeRequest};
-use crate::prelude::*;
+use crate::engine::{EngineRequest, PlatformEvent, RuntimeRequest};
 use crate::input::InputEvent;
+use crate::prelude::*;
 use crate::ui::UiFrontend;
 use raw_window_handle::{HasDisplayHandle, HasWindowHandle};
 use std::sync::Arc;
@@ -14,7 +14,9 @@ struct EngineRequestBatch {
     close_requested: bool,
 }
 
-fn collect_engine_requests(requests: impl IntoIterator<Item = EngineRequest>) -> EngineRequestBatch {
+fn collect_engine_requests(
+    requests: impl IntoIterator<Item = EngineRequest>,
+) -> EngineRequestBatch {
     let mut batch = EngineRequestBatch::default();
     for request in requests {
         match request {
@@ -54,7 +56,9 @@ impl super::application::EngineRequestSink for EngineRequestQueue {
     }
 
     fn readback_selection(&mut self, origin: (u32, u32), size: (u32, u32)) {
-        self.request_engine(EngineRequest::Runtime(RuntimeRequest::ReadbackSelection(origin, size)));
+        self.request_engine(EngineRequest::Runtime(RuntimeRequest::ReadbackSelection(
+            origin, size,
+        )));
     }
 }
 
@@ -72,8 +76,6 @@ impl EngineRequestQueue {
     pub(crate) fn drain_engine_requests(&mut self) -> Vec<EngineRequest> {
         self.engine_requests.drain(..).collect()
     }
-
-
 }
 
 pub(crate) struct Engine<A: Application> {
@@ -116,7 +118,9 @@ impl<A: Application> Engine<A> {
 
     /// Dispatches platform lifecycle messages without routing them through the app command bus.
     pub(crate) fn handle_platform_message(&mut self, event: PlatformEvent) {
-        let Some(runtime) = self.runtime.as_mut() else { return; };
+        let Some(runtime) = self.runtime.as_mut() else {
+            return;
+        };
         match event {
             PlatformEvent::Resized { width, height } => {
                 if width == 0 || height == 0 {
@@ -146,8 +150,18 @@ impl<A: Application> Engine<A> {
     ///
     /// Window-system APIs are handled by `orbis-platform`; this method only coordinates
     /// the engine and runtime layers.
-    pub(crate) fn tick<F: UiFrontend + ?Sized>(&mut self, minimized: bool, frontend: &mut F) -> Option<String> {
-        let Self { app, requests, runtime_requests, runtime, .. } = self;
+    pub(crate) fn tick<F: UiFrontend + ?Sized>(
+        &mut self,
+        minimized: bool,
+        frontend: &mut F,
+    ) -> Option<String> {
+        let Self {
+            app,
+            requests,
+            runtime_requests,
+            runtime,
+            ..
+        } = self;
         let Some(runtime) = runtime else {
             return None;
         };
@@ -199,8 +213,6 @@ impl<A: Application> Engine<A> {
     }
 }
 
-
-
 #[cfg(test)]
 mod tests {
     use super::EngineRequestQueue;
@@ -222,7 +234,10 @@ mod tests {
         assert!(batch.close_requested);
         assert_eq!(batch.window_title.as_deref(), Some("last"));
         assert_eq!(batch.runtime_requests.len(), 2);
-        assert!(matches!(&batch.runtime_requests[0], RuntimeRequest::ClearIblMaps));
+        assert!(matches!(
+            &batch.runtime_requests[0],
+            RuntimeRequest::ClearIblMaps
+        ));
         assert!(matches!(
             &batch.runtime_requests[1],
             RuntimeRequest::ReadbackSelection((1, 2), (3, 4))

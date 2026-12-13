@@ -73,11 +73,7 @@ pub struct FrameBuilder {
 }
 
 impl FrameBuilder {
-    pub fn prepare(
-        objects: &RenderObjects,
-        assets: &AssetStore,
-        gpu_cache: &GpuCache,
-    ) -> Self {
+    pub fn prepare(objects: &RenderObjects, assets: &AssetStore, gpu_cache: &GpuCache) -> Self {
         let mut frame = FrameBuilder::default();
 
         Self::prepare_meshes(&objects.meshes, assets, gpu_cache, &mut frame);
@@ -93,7 +89,8 @@ impl FrameBuilder {
         frame.transmission_stats = compute_stats(&frame.transmission_batches);
         trace!(
             "Opaque Stats: {:?}, Transmission Stats: {:?}, Total DrawCall: {}",
-            frame.opaque_stats, frame.transmission_stats,
+            frame.opaque_stats,
+            frame.transmission_stats,
             frame.opaque_stats.draw_calls + frame.transmission_stats.draw_calls
         );
         frame
@@ -106,19 +103,26 @@ impl FrameBuilder {
     ) {
         for object in bbox {
             if axis_aligned {
-                AxisAlignedBoundingBox { bbox: &object.global_bounds }.emit(lines);
+                AxisAlignedBoundingBox {
+                    bbox: &object.global_bounds,
+                }
+                .emit(lines);
             } else {
                 ObjectOrientedBoundingBox {
                     bbox: &object.local_bounds,
                     transform: &object.transform,
-                }.emit(lines);
+                }
+                .emit(lines);
             }
         }
     }
 
     fn extract_light_frustums(lights: &[LightRenderObject], lines: &mut Vec<LinesVertexData>) {
-        lights.iter().filter(|light| light.frustum)
-            .take(uniform::MAX_LIGHTS).for_each(|light| light.emit(lines));
+        lights
+            .iter()
+            .filter(|light| light.frustum)
+            .take(uniform::MAX_LIGHTS)
+            .for_each(|light| light.emit(lines));
     }
 
     fn prepare_meshes(
@@ -131,19 +135,29 @@ impl FrameBuilder {
         let mut transmission: HashMap<BatchKey, Vec<VertexInstance>> = HashMap::new();
 
         for object in meshes {
-            if gpu_cache.mesh.get(&object.mesh).is_none() { continue; }
-            let Some(mesh) = assets.meshes.get(object.mesh) else { continue; };
+            if gpu_cache.mesh.get(&object.mesh).is_none() {
+                continue;
+            }
+            let Some(mesh) = assets.meshes.get(object.mesh) else {
+                continue;
+            };
             let materials_ready = mesh.desc.submeshes.iter().all(|submesh| {
-                assets.materials.get(submesh.material).is_some_and(|_| {
-                    gpu_cache.material.get(&submesh.material).is_some()
-                })
+                assets
+                    .materials
+                    .get(submesh.material)
+                    .is_some_and(|_| gpu_cache.material.get(&submesh.material).is_some())
             });
-            if !materials_ready { continue; }
+            if !materials_ready {
+                continue;
+            }
 
             for submesh in &mesh.desc.submeshes {
-                let Some(material) = assets.materials.get(submesh.material) else { continue; };
+                let Some(material) = assets.materials.get(submesh.material) else {
+                    continue;
+                };
                 let key = BatchKey {
-                    mesh: object.mesh, material: submesh.material,
+                    mesh: object.mesh,
+                    material: submesh.material,
                     index_start: submesh.index_range.start,
                     index_end: submesh.index_range.end,
                 };
@@ -157,7 +171,11 @@ impl FrameBuilder {
         }
 
         Self::flush_batches(opaque, &mut frame.opaque_batches, &mut frame.instances);
-        Self::flush_batches(transmission, &mut frame.transmission_batches, &mut frame.instances);
+        Self::flush_batches(
+            transmission,
+            &mut frame.transmission_batches,
+            &mut frame.instances,
+        );
     }
 
     fn flush_batches(
@@ -166,17 +184,24 @@ impl FrameBuilder {
         instances: &mut Vec<VertexInstance>,
     ) {
         let mut ordered = map.into_iter().collect::<Vec<_>>();
-        ordered.sort_by_key(|(key, _)| (
-            key.mesh.raw(), key.material.raw(), key.index_start, key.index_end,
-        ));
+        ordered.sort_by_key(|(key, _)| {
+            (
+                key.mesh.raw(),
+                key.material.raw(),
+                key.index_start,
+                key.index_end,
+            )
+        });
         for (key, batch_instances) in ordered {
             let start = instances.len() as u32;
             let count = batch_instances.len() as u32;
             instances.extend(batch_instances);
             batches.push(InstanceBatch {
-                mesh: key.mesh, material: key.material,
+                mesh: key.mesh,
+                material: key.material,
                 submesh_index_range: key.index_start..key.index_end,
-                instance_start: start, instance_count: count,
+                instance_start: start,
+                instance_count: count,
             });
         }
     }
@@ -189,7 +214,10 @@ impl FrameBuilder {
         let lights_uniform = &mut frame.light_uniform;
         *lights_uniform = LightsUniform::default();
         lights_uniform.enabled = enabled.into();
-        lights_objects.iter().take(uniform::MAX_LIGHTS).enumerate()
+        lights_objects
+            .iter()
+            .take(uniform::MAX_LIGHTS)
+            .enumerate()
             .for_each(|(index, light)| {
                 lights_uniform.count = (index + 1) as u32;
                 lights_uniform.lights[index] = LightUniform::from(light);
@@ -209,14 +237,33 @@ mod tests {
         let mesh_b = MeshId::new(2);
         let material = MaterialId::new(1);
         let mut map = HashMap::new();
-        map.insert(BatchKey { mesh: mesh_b, material, index_start: 0, index_end: 3 }, Vec::<VertexInstance>::new());
-        map.insert(BatchKey { mesh: mesh_a, material, index_start: 0, index_end: 3 }, Vec::<VertexInstance>::new());
+        map.insert(
+            BatchKey {
+                mesh: mesh_b,
+                material,
+                index_start: 0,
+                index_end: 3,
+            },
+            Vec::<VertexInstance>::new(),
+        );
+        map.insert(
+            BatchKey {
+                mesh: mesh_a,
+                material,
+                index_start: 0,
+                index_end: 3,
+            },
+            Vec::<VertexInstance>::new(),
+        );
 
         let mut batches: Vec<InstanceBatch> = Vec::new();
         let mut instances = Vec::new();
         FrameBuilder::flush_batches(map, &mut batches, &mut instances);
         assert_eq!(
-            batches.iter().map(|batch| batch.mesh.raw()).collect::<Vec<_>>(),
+            batches
+                .iter()
+                .map(|batch| batch.mesh.raw())
+                .collect::<Vec<_>>(),
             vec![mesh_a.raw(), mesh_b.raw()]
         );
     }
