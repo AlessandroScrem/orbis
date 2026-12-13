@@ -1,6 +1,5 @@
 pub mod assets;
 pub mod bounding_box;
-pub mod ecs;
 pub mod engine;
 mod error;
 mod gpu;
@@ -16,7 +15,6 @@ pub use assets::{AssetStore, MaterialId, TextureId};
 pub use engine::{Application, EngineRequestSink};
 pub use ui::UiFrontend;
 pub use ui::UiTextures;
-pub use ecs::entity_id::EntityRawU64;
 
 pub use bounding_box::BoundingBox;
 
