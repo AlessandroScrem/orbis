@@ -262,13 +262,13 @@ The separation is successful when:
 
 ## Current implementation findings
 
-The current code does not yet satisfy the boundaries above. The first extraction must address these concrete dependencies before moving application files:
+The current code does not yet satisfy all boundaries above. The remaining extraction must address these concrete dependencies before moving application files:
 
-- `engine::core::EventBus` stores both `DomainEvent` and `RuntimeEvent`. This makes the engine event coordinator depend on application-owned domain types.
-- `engine::runtime::Runtime` creates and processes the editor service, invokes `Application` callbacks, translates mouse gestures directly into application camera events, and reads application render data.
+- The application domain-event queue and dispatch live in the application. Engine requests are exposed through the narrow `EngineRequestSink` contract; the engine's request queue is private to the lifecycle coordinator.
+- `engine::core::Engine` coordinates the application lifecycle and runtime; `Runtime` still owns Winit-dependent runtime/input/rendering integration. Editor UI composition is coordinated by Engine and must move to the application/launcher boundary.
 - `app::application::AppRenderData` exposes renderer internals (`RenderObjects`), CPU asset storage, camera/global state and Legion entities as one application-to-engine contract.
-- `engine::editor::EditorBackend` is implemented by the concrete application and is consumed by the engine runtime. Editor queries, commands and revision tracking are application concerns.
-- `lib.rs` constructs the concrete `app::App`; the executable therefore cannot compose an independently supplied application yet.
+- Editor queries, commands, DTOs and revision tracking are application concerns. The former `EditorBackend` indirection has been removed; the editor service now calls application APIs directly.
+- `lib.rs` still re-exports the concrete `App`, although `Engine` accepts a generic application supplied by the launcher. Remove this convenience export when the application crate is extracted.
 
 These are dependency problems, not file-placement problems. Moving the affected modules before replacing these dependencies would preserve the coupling across crate boundaries.
 
@@ -365,4 +365,4 @@ The scene extraction and renderer-input boundary are implemented in the current 
 - Tests cover mesh/light/bounds extraction and inherited hidden state.
 - `RenderFrameInput` now lives in the renderer module and contains the renderer-facing scene data, camera matrices/position and opaque selected-object ID. The CPU `AssetStore` is passed separately to frame preparation rather than being embedded in the frame snapshot.
 
-This is an incremental boundary, not the end of the App/Engine separation. The next work is to remove application/editor types from the engine lifecycle contract and runtime: `Application` still depends on `EditorServiceChannels` and `IblId`, `RuntimeApp` still requires `HasAssetStore`, and the engine still owns editor UI composition and Winit event-loop integration. Those dependencies must be replaced with narrow, application-neutral contracts before moving the application modules into `orbis-app`.
+This is an incremental boundary, not the end of the App/Engine separation. The next work is to remove remaining application-specific types from the engine-facing contract and finish moving UI/platform composition out of the engine: `Application` still receives engine statistics and `IblId` through callbacks, `RuntimeApp` still requires `HasAssetStore`, and the engine still coordinates editor UI composition and Winit event-loop integration. These dependencies must be resolved or deliberately retained as stable engine capabilities before moving application modules into `orbis-app`.

@@ -5,7 +5,7 @@ use crate::prelude::*;
 use crate::ui::{UiFrontend, UiFrontendFactory};
 use winit::event::Event;
 
-pub struct EventBus {
+pub(crate) struct EventBus {
     engine_requests: std::collections::VecDeque<EngineRequest>,
 }
 

@@ -1,5 +1,5 @@
 pub mod application;
-pub mod core;
+pub(crate) mod core;
 pub mod events;
 pub(crate) mod frame_preparation;
 pub(crate) mod gpu_sync;
@@ -10,8 +10,7 @@ pub(crate) mod runtime;
 pub mod statistics;
 pub(crate) mod ui_statistics;
 
-pub use application::{Application, HasAssetStore, RuntimeApp};
-pub use core::EventBus;
+pub use application::{Application, EngineRequestSink, HasAssetStore, RuntimeApp};
 pub(crate) use core::Engine;
 pub use events::{PlatformEvent, EngineRequest};
 pub(crate) use runtime::Runtime;
