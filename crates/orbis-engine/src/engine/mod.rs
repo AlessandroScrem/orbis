@@ -10,7 +10,7 @@ pub(crate) mod runtime;
 pub mod statistics;
 pub(crate) mod ui_statistics;
 
-pub use application::{Application, EngineRequestSink, HasAssetStore, RuntimeApp};
+pub use application::{Application, EngineRequestSink};
 pub(crate) use core::Engine;
 pub use events::PlatformEvent;
 pub(crate) use events::EngineRequest;
