@@ -157,7 +157,7 @@ impl<A: Application> ApplicationHandler for MyApplication<A> {
         event: DeviceEvent,
     ) {
         let event: Event<()> = Event::DeviceEvent { device_id, event };
-        let capture_mouse = self.engine.handle_platform_event(&event);
+        let capture_mouse = self.engine.handle_ui_platform_event(&event);
         if let Some(input_event) = translate_input_event(&event) {
             self.engine.handle_input_event(input_event, capture_mouse);
         }
@@ -196,7 +196,7 @@ impl<A: Application> ApplicationHandler for MyApplication<A> {
         };
 
         let evt: Event<()> = Event::WindowEvent { window_id, event: event.clone() };
-        let capture_mouse = self.engine.handle_platform_event(&evt);
+        let capture_mouse = self.engine.handle_ui_platform_event(&evt);
         if let Some(input_event) = translate_input_event(&evt) {
             self.engine.handle_input_event(input_event, capture_mouse);
         }
