@@ -17,7 +17,7 @@ use crate::prelude::info;
 use crate::renderer::ImguiRender;
 use crate::renderer::scene_renderer::SceneRenderContext;
 use crate::renderer::{MaterialPreviewRenderer, RenderFrameInput, SceneRenderer};
-use crate::ui::{UiFrontend, UiTextures};
+use crate::ui::UiTextures;
 use raw_window_handle::{HasDisplayHandle, HasWindowHandle};
 use std::sync::Arc;
 
