@@ -1,11 +1,11 @@
 use std::collections::HashSet;
 
-use orbis_engine::EntityRawU64;
+use crate::ecs::entity_id::EntityRawU64;
 use crate::app::domain::events::*;
 use crate::app::*;
 use orbis_engine::assets::IblAsset;
-use orbis_engine::ecs::components::light;
-use orbis_engine::ecs::components::*;
+use crate::ecs::components::light;
+use crate::ecs::components::*;
 use orbis_engine::engine::application::EngineRequestSink;
 use crate::prelude::*;
 use crate::scene;
