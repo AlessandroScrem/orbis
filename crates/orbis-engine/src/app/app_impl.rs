@@ -14,7 +14,7 @@ use crate::engine::core::EventBus;
 
 use crate::prelude::*;
 use crate::input::{InputFrame, MouseButton};
-use crate::engine::frame_preparation::RenderFrameInput;
+use crate::renderer::RenderFrameInput;
 use crate::renderer::render_objects::RenderObjectId;
 use crate::renderer::uniform::CameraFrame;
 
