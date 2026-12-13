@@ -26,14 +26,17 @@ impl MeshStore {
         (id, true)
     }
 
+    /// Returns the mesh associated with `id`, if it is registered.
     pub fn get(&self, id: MeshId) -> Option<&MeshAsset> {
         self.meshes.get(&id)
     }
 
+    /// Returns the number of registered mesh assets.
     pub fn len(&self) -> usize {
         self.meshes.len()
     }
 
+    /// Returns whether the store contains no mesh assets.
     pub fn is_empty(&self) -> bool {
         self.meshes.is_empty()
     }
@@ -43,6 +46,7 @@ impl MeshStore {
         self.keys.remove(&asset.mesh_source);
         Some(asset)
     }
+    /// Iterates over registered mesh assets and their typed IDs.
     pub fn iter(&self) -> impl Iterator<Item = (MeshId, &MeshAsset)> {
         self.meshes.iter().map(|(id, asset)| (*id, asset))
     }
