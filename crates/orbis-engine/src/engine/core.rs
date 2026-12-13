@@ -142,7 +142,7 @@ impl<A: Application> Engine<A> {
     /// 2. If minimized, stop before application/GPU work.
     /// 3. Update application state, synchronize GPU assets, update UI, and render.
     ///
-    /// Window-system APIs remain in `winit_bridge`; this method only coordinates
+    /// Window-system APIs are handled by `orbis-platform`; this method only coordinates
     /// the engine and runtime layers.
     pub(crate) fn tick(&mut self, minimized: bool) -> Option<String> {
         let Self { app, requests, runtime_requests, runtime, ui_frontend, .. } = self;
