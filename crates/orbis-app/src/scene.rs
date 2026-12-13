@@ -10,8 +10,8 @@ use crate::app::{
     domain::events::{DomainEvent, SceneEvent},
     render_extraction::build_render_objects,
 };
+use crate::globals::Globals;
 use orbis_engine::{
-    Globals,
     assets::{
         AssetStore, LoadedMaterial, LoadedMesh, LoadedNode, LoadedScene, LoadedSubMesh,
         LoadedTexture, MeshVertexData, RegisteredScene, TextureInfo, gltf_loader::load_gltf,
