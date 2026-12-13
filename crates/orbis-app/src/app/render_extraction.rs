@@ -6,7 +6,7 @@ use crate::ecs::entity_id::EntityRawU64;
 
 use crate::globals::Globals;
 use orbis_engine::{
-    ecs::components::{
+    
         BoundingBoxComponent, GlobalModelComponent, Hidden, HierarchyComponent, LightComponent,
         MeshComponent,
     },
