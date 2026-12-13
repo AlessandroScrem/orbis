@@ -198,8 +198,6 @@ Owned by `orbis-engine` because it is an integration with the renderer:
 - conversion/submission of UI draw data;
 - UI render pass and presentation.
 
-Winit event forwarding and ImGui's Winit platform adapter live outside the engine, in the platform/editor-UI integration.
-
 The backend renders UI data; it does not define editor panels or decide what an interaction does.
 
 The engine's `UiFrontend` contract accepts draw data without Winit types. The Winit event adapter and ImGui platform integration are implemented outside the engine, in the platform/editor-UI integration.
@@ -248,8 +246,8 @@ The architecture will be implemented in small pull requests. Each phase should l
 2. **Application boundary** — complete: `orbis-app` owns App, domain/editor workflows, ECS, scene policy and render extraction.
 3. **UI separation** — complete: `orbis-editor-ui` owns visual composition; app owns command/query semantics; engine retains only the UI draw-data rendering contract.
 4. **Runtime and platform separation** — complete: `orbis-platform` owns Winit lifecycle, native events and input translation; launcher composes the crates.
-5. **Engine API hardening** — in progress: review public AssetStore/store queries and mutation boundaries.
-6. **Validation and cleanup** — in progress: keep workspace build/tests green and align documentation with the implemented boundaries.
+5. **Engine API hardening** — complete: the implementation module is crate-private, typed stores are re-exported from `orbis_engine::assets`, and store mutation remains coordinated by `AssetStore`.
+6. **Validation and cleanup** — in progress: validate the hardened API and final documentation with the complete workspace build/tests.
 
 The order may be adjusted if code dependencies require it, but the dependency rules above remain the acceptance criteria.
 
@@ -287,7 +285,7 @@ The application and platform crates have now been extracted as real workspace me
 - The application submits renderer-facing `RenderFrameInput` values with extracted `RenderObjects`, camera frame values and an opaque selected-object ID. The renderer does not query Legion or receive application ECS entities.
 - Engine requests remain behind `EngineRequestSink`; the engine's request queue is private to the lifecycle coordinator. The platform-neutral `InputFrame` and `PlatformEvent` contracts are the only lifecycle input facts passed to the application.
 
-The AssetStore review now keeps the implementation module crate-private and re-exports `AssetStore` plus the typed stores from `orbis_engine::assets`. External code can query stores through `get`, `iter`, `len` and `is_empty`; per-asset insertion/removal remains internal and lifetime/dependency changes go through `AssetStore`. Public AssetStore operations cover application needs such as texture/IBL creation, scene registration, reference retention/release and material updates. Linux CI on commit `190c711` passed both workspace build and tests; Windows/macOS jobs are intentionally skipped by the Linux-only PR workflow.
+The AssetStore review now keeps the implementation module crate-private and re-exports `AssetStore` plus the typed stores from `orbis_engine::assets`. External code can query stores through `get`, `iter`, `len` and `is_empty`; per-asset insertion/removal remains internal and lifetime/dependency changes go through `AssetStore`. Public AssetStore operations cover application needs such as texture/IBL creation, scene registration, reference retention/release and material updates. Linux CI on commit `190c711` passed both workspace build and tests. The subsequent store API and documentation cleanup is awaiting its own CI run; Windows/macOS jobs are intentionally skipped by the Linux-only PR workflow.
 
 ## Boundary contract: decisions for the first extraction
 
@@ -333,7 +331,7 @@ The initial extraction sequence is now implemented:
 4. The lifecycle coordinator accepts an application supplied by the launcher.
 5. `orbis-app`, `orbis-platform` and `orbis-editor-ui` are separate workspace crates with one-way dependencies.
 
-The remaining work is a final review of AssetStore's public mutation boundary and a final CI run after documentation/API cleanup. Linux workspace build and tests have passed on the current implementation; any behavior changes must remain isolated and tested separately.
+The AssetStore public boundary has been reviewed and narrowed. The remaining work is the final CI run after API/documentation cleanup; any behavior changes must remain isolated and tested separately.
 
 
 
