@@ -128,7 +128,7 @@ The editor presentation crate owns ImGui panels, menus, inspectors and editor-sp
 
 The executable and composition root. It creates the platform, engine and application, connects them, parses command-line options and starts the event loop.
 
-The launcher is allowed to know all three layers because its job is wiring them together. It should contain little or no domain logic.
+The launcher is allowed to know all workspace layers because its job is wiring them together. It should contain little or no domain logic.
 
 ## Dependency direction
 
@@ -287,7 +287,7 @@ The application and platform crates have now been extracted as real workspace me
 - The application submits renderer-facing `RenderFrameInput` values with extracted `RenderObjects`, camera frame values and an opaque selected-object ID. The renderer does not query Legion or receive application ECS entities.
 - Engine requests remain behind `EngineRequestSink`; the engine's request queue is private to the lifecycle coordinator. The platform-neutral `InputFrame` and `PlatformEvent` contracts are the only lifecycle input facts passed to the application.
 
-The AssetStore review confirms that external code can read assets through typed stores (`get`, `iter`, `len`, `is_empty`) while insert/remove operations remain internal to the store/AssetStore implementation. Public AssetStore operations cover application needs such as texture/IBL creation, scene registration, reference retention/release and material updates. Linux CI on commit `190c711` passed both workspace build and tests; Windows/macOS jobs are intentionally skipped by the Linux-only PR workflow.
+The AssetStore review now keeps the implementation module crate-private and re-exports `AssetStore` plus the typed stores from `orbis_engine::assets`. External code can query stores through `get`, `iter`, `len` and `is_empty`; per-asset insertion/removal remains internal and lifetime/dependency changes go through `AssetStore`. Public AssetStore operations cover application needs such as texture/IBL creation, scene registration, reference retention/release and material updates. Linux CI on commit `190c711` passed both workspace build and tests; Windows/macOS jobs are intentionally skipped by the Linux-only PR workflow.
 
 ## Boundary contract: decisions for the first extraction
 
