@@ -2,15 +2,15 @@ use crate::{BoundingBox, assets::vertexdata::MeshVertexData, ecs::components::Tr
 
 /// Raw CPU data produced by an importer. References are vector indices local to this scene.
 #[derive(Default)]
-pub(crate) struct LoadedScene {
-    pub(crate) meshes: Vec<LoadedMesh>,
+pub struct LoadedScene {
+    pub meshes: Vec<LoadedMesh>,
     pub(crate) materials: Vec<LoadedMaterial>,
     pub(crate) textures: Vec<Option<LoadedTexture>>,
     pub(crate) nodes: Vec<LoadedNode>,
     pub(crate) name: String,
 }
 
-pub(crate) struct LoadedMesh {
+pub struct LoadedMesh {
     pub(crate) vertices: Vec<MeshVertexData>,
     pub(crate) indices: Vec<u32>,
     pub(crate) submeshes: Vec<LoadedSubMesh>,
@@ -18,21 +18,21 @@ pub(crate) struct LoadedMesh {
     pub(crate) name: String,
 }
 
-pub(crate) struct LoadedSubMesh {
+pub struct LoadedSubMesh {
     pub(crate) index_range: std::ops::Range<u32>,
     pub(crate) material: usize,
 }
 
 /// Format-independent node in the imported scene hierarchy.
 #[derive(Debug, Clone)]
-pub(crate) struct LoadedNode {
+pub struct LoadedNode {
     pub(crate) name: String,
     pub(crate) local_transform: TransformComponent,
     pub(crate) mesh: Option<usize>,
     pub(crate) children: Vec<usize>,
 }
 
-pub(crate) struct LoadedTexture {
+pub struct LoadedTexture {
     pub pixels: Vec<u8>,
     pub size: (u32, u32),
 }
