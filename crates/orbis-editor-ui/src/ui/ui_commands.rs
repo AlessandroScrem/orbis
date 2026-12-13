@@ -1,4 +1,4 @@
-use orbis_engine::editor::{
+use orbis_app::editor::{
     EditorCommandClient, EditorConnection, EditorEvent, EditorResourceStatsData,
     EditorSettingsData, EditorStatisticsData, EntityId, HierarchyData, IblData, InspectorData,
     ResourceStatsData,
@@ -303,7 +303,7 @@ impl UiCommands {
 #[cfg(test)]
 mod tests {
     use super::{QuerySlot, UiCommands};
-    use orbis_engine::editor::{
+    use orbis_app::editor::{
         EditorConnection, EditorEvent, EditorSettingsData, EntityId, HierarchyData, InspectorData,
         InspectorSection, LightData, Query, QueryResponse, QueryResult, SceneSettingsData,
         TransformData,
