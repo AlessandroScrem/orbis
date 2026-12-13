@@ -1,5 +1,5 @@
 use crate::app::App;
-use orbis_engine::editor::{EditorEvent, EditorServiceChannels, QueryResponse};
+use crate::editor::{EditorEvent, EditorServiceChannels, QueryResponse};
 use orbis_engine::engine::application::EngineRequestSink;
 
 pub(crate) struct EditorService {
