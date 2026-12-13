@@ -8,7 +8,7 @@ use crate::assets::texture_asset::TextureDesc;
 ///
 /// Reference counting and cross-store dependencies remain coordinated by AssetStore.
 #[derive(Default)]
-pub(crate) struct TextureStore {
+pub struct TextureStore {
     ids: AssetIdAllocator<TextureId>,
     textures: HashMap<TextureId, TextureAsset>,
     keys: HashMap<TextureDesc, TextureId>,
@@ -27,7 +27,7 @@ impl TextureStore {
         (id, true)
     }
 
-    pub(crate) fn get(&self, id: TextureId) -> Option<&TextureAsset> {
+    pub fn get(&self, id: TextureId) -> Option<&TextureAsset> {
         self.textures.get(&id)
     }
 
@@ -42,7 +42,7 @@ impl TextureStore {
     }
 
     #[cfg(test)]
-    pub(crate) fn iter(&self) -> impl Iterator<Item = (TextureId, &TextureAsset)> {
+    pub fn iter(&self) -> impl Iterator<Item = (TextureId, &TextureAsset)> {
         self.textures.iter().map(|(id, asset)| (*id, asset))
     }
 }
