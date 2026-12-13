@@ -17,9 +17,9 @@ use crate::prelude::info;
 use crate::renderer::ImguiRender;
 use crate::renderer::scene_renderer::SceneRenderContext;
 use crate::renderer::{MaterialPreviewRenderer, RenderFrameInput, SceneRenderer};
-use crate::ui::{UiFrontend, UiFrontendFactory, UiTextures};
+use crate::ui::{UiFrontend, UiTextures};
+use raw_window_handle::{HasDisplayHandle, HasWindowHandle};
 use std::sync::Arc;
-use winit::window::Window;
 
 pub(crate) struct Runtime {
     pub gpu_context: GpuContext,
@@ -43,20 +43,26 @@ pub(crate) struct Runtime {
 }
 
 impl Runtime {
-    pub(crate) fn new(window: Arc<Window>, ui_factory: &mut dyn UiFrontendFactory) -> (Self, Box<dyn UiFrontend>) {
+    pub(crate) fn new<W>(
+        window: Arc<W>,
+        window_size: (u32, u32),
+        hidpi_factor: f64,
+    ) -> (Self, imgui::Context)
+    where
+        W: HasWindowHandle + HasDisplayHandle + Send + Sync + 'static,
+    {
         let mut imgui_context = imgui::Context::create();
         let gpu_context = GpuContext::default();
-        let window_size = window.inner_size();
         let gpu_surface = GpuSurface::new(
             gpu_context.adapter(),
             gpu_context.instance(),
-            window.clone(),
-            (window_size.width, window_size.height),
+            window,
+            window_size,
         );
         let mut imgui_render = ImguiRender::new(
             &gpu_context.device,
             &gpu_context.queue,
-            window.scale_factor(),
+            hidpi_factor,
             &mut imgui_context,
             gpu_surface.get_config().format,
         );
@@ -84,7 +90,6 @@ impl Runtime {
             gpu_surface.get_config().format,
         );
         let scene_renderer = SceneRenderer::new();
-        let ui_frontend = ui_factory.create(&window, imgui_context, gpu_context.get_adapter_string());
         let runtime = Self {
             input: Input::new(),
             scene_renderer,
@@ -105,7 +110,7 @@ impl Runtime {
             texture_loader: TextureLoadService::new(),
             ui_statistics: UiStatistics::default(),
         };
-        (runtime, ui_frontend)
+        (runtime, imgui_context)
     }
 
     /// Updates engine input only when the application UI does not capture the mouse.
