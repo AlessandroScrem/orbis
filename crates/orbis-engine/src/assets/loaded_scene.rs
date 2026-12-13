@@ -1,4 +1,4 @@
-use crate::{BoundingBox, assets::vertexdata::MeshVertexData, ecs::components::TransformComponent};
+use crate::{BoundingBox, assets::vertexdata::MeshVertexData};
 
 /// Raw CPU data produced by an importer. References are vector indices local to this scene.
 #[derive(Default)]
@@ -23,11 +23,48 @@ pub struct LoadedSubMesh {
     pub material: usize,
 }
 
+
+/// Engine-neutral transform data produced by an asset importer.
+#[derive(Debug, Clone)]
+pub struct LoadedTransform {
+    pub position: [f32; 3],
+    pub rotation: [f32; 3],
+    pub scale: [f32; 3],
+}
+
+impl Default for LoadedTransform {
+    fn default() -> Self {
+        Self {
+            position: [0.0; 3],
+            rotation: [0.0; 3],
+            scale: [1.0; 3],
+        }
+    }
+}
+
+impl LoadedTransform {
+    pub fn from_gltf(node: &gltf::Node<'_>) -> Self {
+        let (position, rotation, scale) = node.transform().decomposed();
+        let quaternion = cgmath::Quaternion::new(
+            rotation[3],
+            rotation[0],
+            rotation[1],
+            rotation[2],
+        );
+        let euler = cgmath::Euler::from(quaternion);
+        Self {
+            position,
+            rotation: [euler.x.0, euler.y.0, euler.z.0],
+            scale,
+        }
+    }
+}
+
 /// Format-independent node in the imported scene hierarchy.
 #[derive(Debug, Clone)]
 pub struct LoadedNode {
     pub name: String,
-    pub local_transform: TransformComponent,
+    pub local_transform: LoadedTransform,
     pub mesh: Option<usize>,
     pub children: Vec<usize>,
 }
