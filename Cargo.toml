@@ -1,5 +1,5 @@
 [workspace]
 members = ["crates/*"]
 
-default-members = ["crates/orbis-app"]
+default-members = ["crates/orbis-launcher"]
 resolver = "2"
