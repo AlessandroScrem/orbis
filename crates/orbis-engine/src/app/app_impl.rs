@@ -56,6 +56,9 @@ impl Application for App {
     }
 
     fn on_update(&mut self, bus: &mut EventBus) {
+        for id in bus.drain_selected_ibls() {
+            self.send_domain_event(DomainEvent::Selection(SelectIbl(id)));
+        }
         self.update_domain_event(bus);
         self.current_scene.update_scene(bus, &self.globals);
     }
@@ -122,10 +125,6 @@ impl Application for App {
         if let Some(entities) = input.selection {
             self.send_domain_event(DomainEvent::Selection(Select(entities)));
         }
-    }
-
-    fn on_ibl_selected(&mut self, id: crate::assets::IblId) {
-        self.send_domain_event(DomainEvent::Selection(SelectIbl(id)));
     }
 
     fn on_close(&mut self) {
