@@ -1,5 +1,5 @@
 pub mod assets;
-pub mod bounding_box;
+mod bounding_box;
 pub mod engine;
 mod error;
 mod gpu;
