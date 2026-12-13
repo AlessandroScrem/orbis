@@ -7,7 +7,7 @@ use crate::assets::asset_store::{AssetIdAllocator, MeshId};
 ///
 /// Reference counting and cross-store dependencies remain coordinated by AssetStore.
 #[derive(Default)]
-pub(crate) struct MeshStore {
+pub struct MeshStore {
     ids: AssetIdAllocator<MeshId>,
     meshes: HashMap<MeshId, MeshAsset>,
     keys: HashMap<crate::assets::mesh_asset::MeshSource, MeshId>,
@@ -26,7 +26,7 @@ impl MeshStore {
         (id, true)
     }
 
-    pub(crate) fn get(&self, id: MeshId) -> Option<&MeshAsset> {
+    pub fn get(&self, id: MeshId) -> Option<&MeshAsset> {
         self.meshes.get(&id)
     }
 
@@ -36,7 +36,7 @@ impl MeshStore {
         Some(asset)
     }
     #[cfg(test)]
-    pub(crate) fn iter(&self) -> impl Iterator<Item = (MeshId, &MeshAsset)> {
+    pub fn iter(&self) -> impl Iterator<Item = (MeshId, &MeshAsset)> {
         self.meshes.iter().map(|(id, asset)| (*id, asset))
     }
 }
