@@ -17,6 +17,7 @@ impl App {
     pub(crate) fn dispatch_editor_command(
         &mut self,
         command: EditorCommand,
+        bus: &mut EventBus,
     ) -> Option<EditorEvent> {
         match command {
             EditorCommand::Selection(command) => {
@@ -55,7 +56,6 @@ impl App {
     fn entity_command(
         &mut self,
         command: EntityCommand,
-        bus: &mut EventBus,
     ) -> Option<EditorEvent> {
         match command {
             EntityCommand::SetTransform { entity, transform } => {
