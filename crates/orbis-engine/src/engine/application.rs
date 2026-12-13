@@ -1,7 +1,7 @@
 use crate::assets::{AssetStore, IblId};
+use crate::engine::PlatformEvent;
 use crate::renderer::RenderFrameInput;
 use crate::input::InputFrame;
-use std::path::PathBuf;
 
 /// Narrow command port through which an application can request engine work.
 pub trait EngineRequestSink {
@@ -25,7 +25,5 @@ pub trait Application {
     fn on_input(&mut self, input: InputFrame);
     fn on_update(&mut self, requests: &mut dyn EngineRequestSink);
     fn on_events(&mut self, requests: &mut dyn EngineRequestSink);
-    fn on_resize(&mut self, width: u32, height: u32);
-    fn on_drop(&mut self, path: PathBuf);
-    fn on_close(&mut self);
+    fn on_platform_event(&mut self, event: PlatformEvent);
 }
