@@ -69,7 +69,7 @@ impl<A: Application> Engine<A> {
         self.inner.handle_input_event(event, capture_mouse);
     }
 
-    pub fn tick(&mut self, minimized: bool, frontend: &mut dyn UiFrontend) -> Option<String> {
+    pub fn tick<F: UiFrontend + ?Sized>(&mut self, minimized: bool, frontend: &mut F) -> Option<String> {
         self.inner.tick(minimized, frontend)
     }
 
