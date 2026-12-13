@@ -136,13 +136,13 @@ impl Runtime {
     pub(crate) fn handle_runtime_events(
         &mut self,
         requests: &mut EngineRequestQueue,
-        mut on_close_requested: impl FnMut(),
-    ) -> Option<String> {
+    ) -> (Option<String>, bool) {
         let mut window_title = None;
+        let mut close_requested = false;
         for event in requests.drain_engine_requests() {
             match event {
                 EngineRequest::CloseRequested => {
-                    on_close_requested();
+                    close_requested = true;
                     self.wait_for_exit = true;
                 }
                 EngineRequest::SetWindowTitle(title) => {
@@ -175,7 +175,7 @@ impl Runtime {
                 }
             }
         }
-        window_title
+        (window_title, close_requested)
     }
 
     pub(crate) fn resize(&mut self, width: u32, height: u32) {
