@@ -322,3 +322,33 @@ The concrete API will be introduced only after the scene extraction and event ow
 
 Each step must compile and preserve the current interaction/rendering behavior. If a step requires changing behavior, it must be isolated and tested separately.
 
+
+
+### 5. Separate ECS extraction from renderer input
+
+The scene-to-render trace confirms that the current extraction is application-specific, not generic engine scene functionality:
+
+- `RenderObjects::build` queries `MeshComponent`, `LightComponent`, `BoundingBoxComponent`, `GlobalModelComponent`, `Hidden` and `HierarchyComponent`. These are concrete application ECS types. It also implements the application's inherited-visibility policy.
+- `Scene::update_scene` owns the Legion `World` and schedule, then invokes that renderer extraction. The schedule computes application ECS state such as global transforms.
+- `FrameBuilder` is already a renderer-side consumer: it batches mesh/material IDs, creates instances, light uniforms and debug lines. It should consume renderer-facing values, not query ECS.
+- `FrameTasks` and `GlobalUniform` currently expose Legion `Entity` identity and the application `Globals` settings to renderer preparation. Those are additional leaks across the boundary.
+
+The first implementation should therefore move the *extraction policy* to the application while keeping batching and GPU rendering in the engine. Do not move `FrameBuilder` or make the renderer understand application components.
+
+The intended data flow is:
+
+```text
+App World + App ECS components/systems
+    -> App scene extraction
+    -> engine-owned RenderScene input (plain render-facing data)
+    -> Engine FrameBuilder / FrameData
+    -> SceneRenderer
+```
+
+The render-facing input should contain only the values required by the renderer: mesh IDs and model transforms; light parameters and world positions; bounding-box bounds and transforms; and opaque render-object identifiers for picking/highlighting. It must not contain Legion `Entity`, application component types, hierarchy references, or `Globals`.
+
+Use a renderer-facing opaque ID (for example, a small `RenderObjectId(u64)` value) at the boundary. The application owns the mapping between that ID and its Legion entities; the engine returns the opaque ID from picking without interpreting it. This preserves selection behavior without making Legion part of the engine API.
+
+Renderer configuration should likewise be a small engine-owned value containing only frame options actually consumed by rendering (such as axis/bounds visibility, skybox options and mip generation). Camera input should be matrix/position data or a small camera-frame value, rather than the concrete application camera type. Avoid copying the asset store: mesh/material IDs remain engine asset handles and the frame builder can continue resolving them against the engine-owned CPU asset store and GPU cache.
+
+This extraction boundary is the next code change. It should be implemented as a structural move with tests for visibility inheritance, mesh/light/bounds extraction and stable object-ID round-tripping before the old `AppRenderData` contract is removed.
