@@ -2764,9 +2764,24 @@ dependencies = [
  "colored",
  "env_logger",
  "log",
+ "orbis-app",
  "orbis-editor-ui",
  "orbis-engine",
  "orbis-platform",
+]
+
+[[package]]
+name = "orbis-app"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "gltf",
+ "image",
+ "legion",
+ "log",
+ "orbis-engine",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]
