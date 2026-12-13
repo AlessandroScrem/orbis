@@ -1,7 +1,7 @@
 use crate::assets::{AssetStore, IblId};
-use crate::engine::PlatformEvent;
 use crate::renderer::RenderFrameInput;
 use crate::input::InputFrame;
+use std::path::PathBuf;
 
 /// Narrow command port through which an application can request engine work.
 pub trait EngineRequestSink {
@@ -25,5 +25,14 @@ pub trait Application {
     fn on_input(&mut self, input: InputFrame);
     fn on_update(&mut self, requests: &mut dyn EngineRequestSink);
     fn on_events(&mut self, requests: &mut dyn EngineRequestSink);
-    fn on_platform_event(&mut self, event: PlatformEvent);
+
+    /// Notifies the application that the drawable viewport changed.
+    fn on_viewport_resized(&mut self, _width: u32, _height: u32) {}
+
+    /// Delivers a dropped file as an application-level input, without exposing
+    /// the native platform event that carried it.
+    fn on_file_dropped(&mut self, _path: PathBuf) {}
+
+    /// Gives the application a chance to persist state before shutdown.
+    fn on_shutdown(&mut self) {}
 }
