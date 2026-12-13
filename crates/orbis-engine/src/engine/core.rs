@@ -163,10 +163,7 @@ mod tests {
         bus.send_input_frame(second.clone());
 
         assert_eq!(bus.drain_input_frames().len(), 2);
-        assert_eq!(
-            bus.drain_input_frames(),
-            Vec::<crate::input::InputFrame>::new()
-        );
+        assert!(bus.drain_input_frames().is_empty());
 
         bus.send_input_frame(first.clone());
         bus.send_input_frame(second.clone());
