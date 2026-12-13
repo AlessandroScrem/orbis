@@ -352,3 +352,16 @@ Use a renderer-facing opaque ID (for example, a small `RenderObjectId(u64)` valu
 Renderer configuration should likewise be a small engine-owned value containing only frame options actually consumed by rendering (such as axis/bounds visibility, skybox options and mip generation). Camera input should be matrix/position data or a small camera-frame value, rather than the concrete application camera type. Avoid copying the asset store: mesh/material IDs remain engine asset handles and the frame builder can continue resolving them against the engine-owned CPU asset store and GPU cache.
 
 This extraction boundary is the next code change. It should be implemented as a structural move with tests for visibility inheritance, mesh/light/bounds extraction and stable object-ID round-tripping before the old `AppRenderData` contract is removed.
+
+
+### Render extraction implementation status
+
+The first extraction step is now implemented in the current branch:
+
+- Application-side `app::render_extraction` reads the Legion world and application components, including inherited visibility.
+- Renderer-facing `RenderObjects` contains plain mesh/light/bounds data and an opaque `RenderObjectId`; renderer modules no longer query ECS or import application components.
+- `FrameBuilder` consumes those render-facing values and no longer accepts `Globals`.
+- Picking/highlighting frame tasks and shadow selection use the opaque numeric ID rather than `legion::Entity`.
+- Tests cover mesh/light/bounds extraction and inherited hidden state.
+
+This is an incremental boundary, not the end of the App/Engine separation. The old `AppRenderData` contract still carries the concrete camera, `Globals`, asset store and selected Legion entity into frame preparation. The next step is to replace that aggregate with engine-owned frame inputs: camera matrices/position, renderer settings, asset access and an opaque selected-object ID. The application must retain the mapping from the opaque ID back to its ECS entity for editor selection.
