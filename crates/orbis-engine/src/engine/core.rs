@@ -5,23 +5,23 @@ use crate::prelude::*;
 use crate::ui::{UiFrontend, UiFrontendFactory};
 use winit::event::Event;
 
-pub(crate) struct EventBus {
+pub(crate) struct EngineRequestQueue {
     engine_requests: std::collections::VecDeque<EngineRequest>,
 }
 
-impl Default for EventBus {
+impl Default for EngineRequestQueue {
     fn default() -> Self {
         Self::new()
     }
 }
 
-impl super::application::EngineRequestSink for EventBus {
+impl super::application::EngineRequestSink for EngineRequestQueue {
     fn request_engine(&mut self, request: EngineRequest) {
-        EventBus::request_engine(self, request);
+        EngineRequestQueue::request_engine(self, request);
     }
 }
 
-impl EventBus {
+impl EngineRequestQueue {
     pub fn new() -> Self {
         Self {
             engine_requests: std::collections::VecDeque::new(),
@@ -42,14 +42,14 @@ impl EventBus {
 pub(crate) struct Engine<A: RuntimeApp> {
     pub app: A,
     pub runtime: Option<Runtime>,
-    pub bus: EventBus,
+    requests: EngineRequestQueue,
     ui_factory: Box<dyn UiFrontendFactory>,
     ui_frontend: Option<Box<dyn UiFrontend>>,
 }
 
 impl<A: RuntimeApp> Engine<A> {
     pub(crate) fn new(app: A, ui_factory: Box<dyn UiFrontendFactory>) -> Self {
-        Self { app, runtime: None, bus: EventBus::new(), ui_factory, ui_frontend: None }
+        Self { app, runtime: None, requests: EngineRequestQueue::new(), ui_factory, ui_frontend: None }
     }
 
     pub(crate) fn resume(&mut self, window: crate::winit_bridge::WindowHandle) {
@@ -99,41 +99,41 @@ impl<A: RuntimeApp> Engine<A> {
     /// Window-system APIs remain in `winit_bridge`; this method only coordinates
     /// the engine and runtime layers.
     pub(crate) fn tick(&mut self, minimized: bool) -> Option<String> {
-        let Self { app, bus, runtime, ui_frontend, .. } = self;
+        let Self { app, requests, runtime, ui_frontend, .. } = self;
         let Some(runtime) = runtime else {
             return None;
         };
 
-        let window_title = Self::process_frame_events(app, bus, runtime);
+        let window_title = Self::process_frame_events(app, requests, runtime);
         if minimized {
             return window_title;
         }
 
         let frontend = ui_frontend.as_mut().expect("UI frontend must be initialized with the runtime");
-        Self::update_and_render_frame(app, bus, runtime, frontend.as_mut());
+        Self::update_and_render_frame(app, requests, runtime, frontend.as_mut());
         window_title
     }
 
     fn process_frame_events(
         app: &mut A,
-        bus: &mut EventBus,
+        requests: &mut EngineRequestQueue,
         runtime: &mut Runtime,
     ) -> Option<String> {
         app.on_input(runtime.handle_input());
-        runtime.handle_runtime_events(bus, |event| match event {
+        runtime.handle_runtime_events(requests, |event| match event {
             super::runtime::RuntimeApplicationEvent::CloseRequested => app.on_close(),
         })
     }
 
-    fn update_and_render_frame(app: &mut A, bus: &mut EventBus, runtime: &mut Runtime, frontend: &mut dyn UiFrontend) {
-        app.on_update(bus);
-        let selected_ibls = runtime.sync_gpu_assets(app.asset_store_mut(), bus);
+    fn update_and_render_frame(app: &mut A, requests: &mut EngineRequestQueue, runtime: &mut Runtime, frontend: &mut dyn UiFrontend) {
+        app.on_update(requests);
+        let selected_ibls = runtime.sync_gpu_assets(app.asset_store_mut(), requests);
         for id in selected_ibls {
             app.on_ibl_selected(id);
         }
         let (statistics, resources) = runtime.update_ui(app.asset_store());
         app.on_statistics(statistics, resources);
-        app.on_events(bus);
+        app.on_events(requests);
         let textures = runtime.ui_textures();
         let material_preview = frontend.build(&runtime.window, &textures);
         runtime.set_material_preview(material_preview);

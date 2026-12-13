@@ -4,7 +4,7 @@ use crate::assets::texture_asset::TextureDesc;
 use crate::assets::texture_upload::{TextureData, load_and_decode};
 use crate::assets::{IblId, TextureId};
 use crate::engine::EngineRequest;
-use crate::engine::core::EventBus;
+use crate::engine::core::EngineRequestQueue;
 use crate::gpu::texture::GpuTextureBuilder;
 use crate::gpu::{
     BindgroupLayoutKind, GpuCache, GpuContext, GpuManager, GpuMaterial, GpuMesh, GpuTextureCache,
@@ -124,7 +124,7 @@ struct TextureChanges {
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn sync_gpu_assets(
     asset_store: &mut AssetStore,
-    bus: &mut EventBus,
+    bus: &mut EngineRequestQueue,
     gpu_context: &GpuContext,
     gpu_cache: &mut GpuCache,
     texture_loader: &mut TextureLoadService,
@@ -326,7 +326,7 @@ fn sync_meshes(
 /// Reconciles IBL GPU resources against the live CPU assets and HDR textures.
 fn sync_environments(
     asset_store: &AssetStore,
-    bus: &mut EventBus,
+    bus: &mut EngineRequestQueue,
     gpu_context: &GpuContext,
     texture_cache: &GpuTextureCache,
     ibl_manager: &mut IblManager,
@@ -393,7 +393,7 @@ fn sync_environments(
     }
 }
 
-fn select_fallback_ibl(hdr_vec: &[(TextureId, IblId)], bus: &mut EventBus) -> Option<IblId> {
+fn select_fallback_ibl(hdr_vec: &[(TextureId, IblId)], bus: &mut EngineRequestQueue) -> Option<IblId> {
     if let Some((_, id)) = hdr_vec.first() {
         bus.request_engine(EngineRequest::UpdateIblMaps(*id));
         Some(*id)

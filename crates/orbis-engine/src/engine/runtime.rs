@@ -2,7 +2,7 @@ use super::EngineRequest;
 use super::gpu_sync::TextureLoadService;
 use crate::assets::AssetStore;
 use crate::assets::{IblId, TextureId};
-use crate::engine::core::EventBus;
+use crate::engine::core::EngineRequestQueue;
 use crate::engine::frame_preparation;
 use crate::engine::picking::PickingService;
 use crate::engine::presentation;
@@ -139,7 +139,7 @@ impl Runtime {
 
     pub fn handle_runtime_events(
         &mut self,
-        bus: &mut EventBus,
+        bus: &mut EngineRequestQueue,
         mut dispatch_application_event: impl FnMut(RuntimeApplicationEvent),
     ) -> Option<String> {
         let mut window_title = None;
@@ -203,7 +203,7 @@ impl Runtime {
         }
     }
 
-    pub fn sync_gpu_assets(&mut self, asset_store: &mut AssetStore, bus: &mut EventBus) -> Vec<IblId> {
+    pub fn sync_gpu_assets(&mut self, asset_store: &mut AssetStore, bus: &mut EngineRequestQueue) -> Vec<IblId> {
         super::gpu_sync::sync_gpu_assets(
             asset_store,
             bus,
