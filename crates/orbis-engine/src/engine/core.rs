@@ -117,15 +117,20 @@ impl<A: Application> Engine<A> {
     /// Dispatches platform lifecycle messages without routing them through the app command bus.
     pub(crate) fn handle_platform_message(&mut self, event: PlatformEvent) {
         let Some(runtime) = self.runtime.as_mut() else { return; };
-        match &event {
+        match event {
             PlatformEvent::Resized { width, height } => {
-                if *width == 0 || *height == 0 { return; }
-                runtime.resize(*width, *height);
+                if width == 0 || height == 0 {
+                    return;
+                }
+                runtime.resize(width, height);
+                self.app.on_viewport_resized(width, height);
             }
-            PlatformEvent::CloseRequested => runtime.wait_for_exit = true,
-            PlatformEvent::DroppedFile(_) => {}
+            PlatformEvent::CloseRequested => {
+                runtime.wait_for_exit = true;
+                self.app.on_shutdown();
+            }
+            PlatformEvent::DroppedFile(path) => self.app.on_file_dropped(path),
         }
-        self.app.on_platform_event(event);
     }
 
     pub(crate) fn handle_input_event(&mut self, event: InputEvent, capture_mouse: bool) {
@@ -167,7 +172,7 @@ impl<A: Application> Engine<A> {
         let batch = collect_engine_requests(requests.drain_engine_requests());
         if batch.close_requested {
             runtime.wait_for_exit = true;
-            app.on_platform_event(PlatformEvent::CloseRequested);
+            app.on_shutdown();
         }
         runtime_requests.extend(batch.runtime_requests);
         runtime.handle_runtime_requests(runtime_requests.drain(..));
