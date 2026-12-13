@@ -1,13 +1,16 @@
 use crate::assets::{AssetStore, IblId};
 use crate::engine::statistics::{EngineFrameStatistics, EngineResourceStatistics};
-use crate::engine::EngineRequest;
 use crate::renderer::RenderFrameInput;
 use crate::input::InputFrame;
 use std::path::PathBuf;
 
 /// Narrow command port through which an application can request engine work.
 pub trait EngineRequestSink {
-    fn request_engine(&mut self, request: EngineRequest);
+    fn request_close(&mut self);
+    fn set_window_title(&mut self, title: String);
+    fn update_ibl_maps(&mut self, id: IblId);
+    fn clear_ibl_maps(&mut self);
+    fn readback_selection(&mut self, origin: (u32, u32), size: (u32, u32));
 }
 
 /// Application behavior consumed by the engine lifecycle.
