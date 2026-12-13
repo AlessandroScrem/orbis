@@ -68,8 +68,7 @@ impl<A: RuntimeApp> Engine<A> {
 
         debug!("App resumed");
         let Self { app, bus, .. } = self;
-        app.init(bus);
-        let connection = app.take_editor_connection();
+        let connection = app.init(bus);
         let runtime = Runtime::new(window, connection);
         self.runtime = Some(runtime);
     }
