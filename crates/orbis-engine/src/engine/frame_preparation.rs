@@ -1,15 +1,8 @@
 use crate::assets::AssetStore;
 use crate::gpu::{BufferKind, GpuCache, GpuContext, GpuManager, GpuSurface};
-use crate::renderer::FrameData;
+use crate::renderer::{FrameData, RenderFrameInput};
 use crate::renderer::framebuilder::{FrameBuilder, FrameTasks};
-use crate::renderer::uniform::{CameraFrame, CameraUniform, GlobalUniform};
-use crate::renderer::render_objects::{RenderObjectId, RenderObjects};
-
-pub(crate) struct RenderFrameInput<'a> {
-    pub render_objects: &'a RenderObjects,
-    pub camera: CameraFrame,
-    pub selected: Option<RenderObjectId>,
-}
+use crate::renderer::uniform::{CameraUniform, GlobalUniform};
 
 pub(crate) fn prepare_frame_data(
     render_data: RenderFrameInput<'_>,
