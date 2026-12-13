@@ -2,7 +2,7 @@ use std::collections::{HashMap, HashSet};
 
 use legion::{Entity, EntityStore, World};
 
-use orbis_engine::EntityRawU64;
+use crate::ecs::entity_id::EntityRawU64;
 
 use crate::globals::Globals;
 use orbis_engine::{
@@ -149,7 +149,7 @@ fn extract_bboxes(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use orbis_engine::ecs::components::{BoundingBoxComponent, HierarchyComponent, TagComponent, TransformComponent};
+    use crate::ecs::components::{BoundingBoxComponent, HierarchyComponent, TagComponent, TransformComponent};
     use orbis_engine::{BoundingBox, assets::MeshId};
 
     #[test]
