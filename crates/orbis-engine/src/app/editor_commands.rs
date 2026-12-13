@@ -11,13 +11,13 @@ use crate::ecs::components::{LightComponent, TagComponent, TransformComponent};
 use crate::editor::{
     EditorCommand, EditorEvent, EntityCommand, MaterialCommand, PickCommand, TransformData,
 };
-use crate::engine::core::EventBus;
+use crate::engine::application::EngineRequestSink;
 
 impl App {
     pub(crate) fn dispatch_editor_command(
         &mut self,
         command: EditorCommand,
-        bus: &mut EventBus,
+        requests: &mut dyn EngineRequestSink,
     ) -> Option<EditorEvent> {
         match command {
             EditorCommand::Selection(command) => {
@@ -46,7 +46,7 @@ impl App {
                 None
             }
             EditorCommand::Pick(PickCommand::Region { origin, size }) => {
-                bus.request_engine(crate::engine::EngineRequest::ReadbackSelection(origin, size));
+                requests.request_engine(crate::engine::EngineRequest::ReadbackSelection(origin, size));
                 None
             }
             EditorCommand::Exit => None,

@@ -140,13 +140,13 @@ impl Runtime {
     pub fn handle_runtime_events(
         &mut self,
         bus: &mut EventBus,
-        mut dispatch_application_event: impl FnMut(RuntimeApplicationEvent, &mut EventBus),
+        mut dispatch_application_event: impl FnMut(RuntimeApplicationEvent),
     ) -> Option<String> {
         let mut window_title = None;
         for event in bus.drain_engine_requests() {
             match event {
                 EngineRequest::CloseRequested => {
-                    dispatch_application_event(RuntimeApplicationEvent::CloseRequested, bus);
+                    dispatch_application_event(RuntimeApplicationEvent::CloseRequested);
                     self.wait_for_exit = true;
                 }
                 EngineRequest::SetWindowTitle(title) => {
@@ -218,11 +218,11 @@ impl Runtime {
         )
     }
 
-    pub fn update_ui(&mut self, asset_store: &AssetStore, bus: &mut EventBus) {
+    pub fn update_ui(&mut self, asset_store: &AssetStore) -> (crate::engine::statistics::EngineFrameStatistics, crate::engine::statistics::EngineResourceStatistics) {
         let (statistics, resources) = self.ui_statistics.update(
             &self.scene_renderer, asset_store, &self.gpu_cache, &self.shadow_manager, &self.ibl_manager,
         );
-        bus.send_statistics(statistics, resources);
+        (statistics, resources)
     }
 
     pub(crate) fn ui_textures(&self) -> UiTextures {

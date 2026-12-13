@@ -1,6 +1,5 @@
 use super::Runtime;
 use crate::engine::RuntimeApp;
-use crate::assets::IblId;
 use crate::engine::{PlatformEvent, EngineRequest};
 use crate::prelude::*;
 use crate::ui::{UiFrontend, UiFrontendFactory};
@@ -8,8 +7,6 @@ use winit::event::Event;
 
 pub struct EventBus {
     engine_requests: std::collections::VecDeque<EngineRequest>,
-    selected_ibls: std::collections::VecDeque<IblId>,
-    statistics: Option<(super::statistics::EngineFrameStatistics, super::statistics::EngineResourceStatistics)>,
 }
 
 impl Default for EventBus {
@@ -28,30 +25,14 @@ impl EventBus {
     pub fn new() -> Self {
         Self {
             engine_requests: std::collections::VecDeque::new(),
-            selected_ibls: std::collections::VecDeque::new(),
-            statistics: None,
         }
     }
 
-        pub fn drain_engine_requests(&mut self) -> Vec<EngineRequest> {
+    pub fn drain_engine_requests(&mut self) -> Vec<EngineRequest> {
         self.engine_requests.drain(..).collect()
     }
 
-    pub fn send_ibl_selected(&mut self, id: IblId) {
-        self.selected_ibls.push_back(id);
-    }
 
-    pub fn drain_selected_ibls(&mut self) -> Vec<IblId> {
-        self.selected_ibls.drain(..).collect()
-    }
-
-    pub fn send_statistics(&mut self, frame: super::statistics::EngineFrameStatistics, resources: super::statistics::EngineResourceStatistics) {
-        self.statistics = Some((frame, resources));
-    }
-
-    pub fn drain_statistics(&mut self) -> Option<(super::statistics::EngineFrameStatistics, super::statistics::EngineResourceStatistics)> {
-        self.statistics.take()
-    }
 }
 
 pub(crate) struct Engine<A: RuntimeApp> {
@@ -135,7 +116,7 @@ impl<A: RuntimeApp> Engine<A> {
         runtime: &mut Runtime,
     ) -> Option<String> {
         app.on_input(runtime.handle_input());
-        runtime.handle_runtime_events(bus, |event, bus| match event {
+        runtime.handle_runtime_events(bus, |event| match event {
             super::runtime::RuntimeApplicationEvent::CloseRequested => app.on_close(),
         })
     }
@@ -144,9 +125,10 @@ impl<A: RuntimeApp> Engine<A> {
         app.on_update(bus);
         let selected_ibls = runtime.sync_gpu_assets(app.asset_store_mut(), bus);
         for id in selected_ibls {
-            bus.send_ibl_selected(id);
+            app.on_ibl_selected(id);
         }
-        runtime.update_ui(app.asset_store(), bus);
+        let (statistics, resources) = runtime.update_ui(app.asset_store());
+        app.on_statistics(statistics, resources);
         app.on_events(bus);
         let textures = runtime.ui_textures();
         let material_preview = frontend.build(&runtime.window, &textures);
@@ -157,36 +139,3 @@ impl<A: RuntimeApp> Engine<A> {
 }
 
 
-#[cfg(test)]
-mod tests {
-    use super::EventBus;
-    use crate::assets::IblId;
-
-    #[test]
-    fn statistics_snapshot_is_drained_once() {
-        let mut bus = EventBus::new();
-        let frame = super::super::statistics::EngineFrameStatistics {
-            fps: 60.0,
-            ..Default::default()
-        };
-        let resources = super::super::statistics::EngineResourceStatistics::default();
-
-        bus.send_statistics(frame.clone(), resources.clone());
-
-        assert_eq!(bus.drain_statistics(), Some((frame, resources)));
-        assert!(bus.drain_statistics().is_none());
-    }
-
-    #[test]
-    fn selected_ibl_notifications_are_drained_once() {
-        let mut bus = EventBus::new();
-        let first = IblId::new(1);
-        let second = IblId::new(2);
-
-        bus.send_ibl_selected(first);
-        bus.send_ibl_selected(second);
-
-        assert_eq!(bus.drain_selected_ibls(), vec![first, second]);
-        assert!(bus.drain_selected_ibls().is_empty());
-    }
-}

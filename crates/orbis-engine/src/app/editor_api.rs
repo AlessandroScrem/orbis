@@ -1,7 +1,7 @@
 use crate::EntityRawU64;
 use crate::app::App;
 use crate::editor::{EditorCommand, EditorEvent, EntityId, Query, QueryResult};
-use crate::engine::core::EventBus;
+use crate::engine::application::EngineRequestSink;
 
 impl App {
     pub(crate) fn editor_query(&self, query: &Query) -> QueryResult {
@@ -22,17 +22,17 @@ impl App {
     pub(crate) fn execute_editor_command(
         &mut self,
         command: EditorCommand,
-        bus: &mut EventBus,
+        requests: &mut dyn EngineRequestSink,
     ) -> Option<EditorEvent> {
         match command {
             EditorCommand::Exit => {
-                bus.request_engine(crate::engine::EngineRequest::CloseRequested);
+                requests.request_engine(crate::engine::EngineRequest::CloseRequested);
                 None
             }
             command => {
                 let settings_changed = command.settings_changed();
                 if settings_changed {
-                    self.dispatch_editor_command(command, bus);
+                    self.dispatch_editor_command(command, requests);
                     Some(EditorEvent::SettingsChanged)
                 } else {
                     self.dispatch_editor_command(command, bus)

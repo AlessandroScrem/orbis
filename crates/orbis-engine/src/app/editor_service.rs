@@ -1,6 +1,6 @@
 use crate::app::App;
 use crate::editor::{EditorEvent, EditorResourceStatsData, EditorServiceChannels, EditorStatisticsData, Query, QueryResponse, QueryResult};
-use crate::engine::core::EventBus;
+use crate::engine::application::EngineRequestSink;
 
 pub(crate) struct EditorService {
     pub(super) channels: EditorServiceChannels,
@@ -23,9 +23,9 @@ impl EditorService {
         }
     }
 
-    pub(crate) fn process(&mut self, app: &mut App, bus: &mut EventBus) {
+    pub(crate) fn process(&mut self, app: &mut App, requests: &mut dyn EngineRequestSink) {
         while let Ok(command) = self.channels.command_rx.try_recv() {
-            if let Some(event) = app.execute_editor_command(command, bus) {
+            if let Some(event) = app.execute_editor_command(command, requests) {
                 let _ = self.channels.event_tx.send(event);
             }
         }
