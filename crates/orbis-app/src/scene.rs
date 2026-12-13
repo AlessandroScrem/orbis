@@ -54,7 +54,7 @@ pub struct Scene {
 impl Default for Scene {
     fn default() -> Self {
         let world = World::default();
-        let schedule = orbis_engine::ecs::create_current_scene_schedule_builder();
+        let schedule = crate::ecs::create_current_scene_schedule_builder();
         let resources = Resources::default();
         Scene {
             filename: None,
@@ -433,7 +433,7 @@ pub(crate) fn spawn_demo_cube(
 mod tests {
     use super::*;
     use orbis_engine::assets::material_desc::MaterialTextureSlot;
-    use orbis_engine::ecs::components::{MeshComponent, SceneComponent, TagComponent};
+    use crate::ecs::components::{MeshComponent, SceneComponent, TagComponent};
 
     #[test]
     fn spawn_scene_registers_cube_mesh_material_texture_and_ecs_entity() {
