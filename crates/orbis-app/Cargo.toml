@@ -1,0 +1,14 @@
+[package]
+name = "orbis-app"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+orbis-engine = { path = "../orbis-engine" }
+legion = { version = "0.4.0", features = ["extended-tuple-impls"] }
+serde = { version = "1.0.228", features = ["derive"] }
+serde_json = "1.0.149"
+anyhow = "1.0.99"
+image = "0.25.6"
+gltf = { version = "1.4.1", features = ["KHR_materials_transmission", "KHR_materials_volume", "KHR_materials_ior", "KHR_texture_transform", "extensions"] }
+log = "0.4.28"
