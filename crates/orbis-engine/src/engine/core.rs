@@ -1,5 +1,5 @@
 use super::Runtime;
-use crate::engine::RuntimeApp;
+use crate::engine::Application;
 use crate::engine::{PlatformEvent, EngineRequest};
 use crate::prelude::*;
 use crate::ui::{UiFrontend, UiFrontendFactory};
@@ -55,7 +55,7 @@ impl EngineRequestQueue {
 
 }
 
-pub(crate) struct Engine<A: RuntimeApp> {
+pub(crate) struct Engine<A: Application> {
     pub app: A,
     pub runtime: Option<Runtime>,
     requests: EngineRequestQueue,
@@ -63,7 +63,7 @@ pub(crate) struct Engine<A: RuntimeApp> {
     ui_frontend: Option<Box<dyn UiFrontend>>,
 }
 
-impl<A: RuntimeApp> Engine<A> {
+impl<A: Application> Engine<A> {
     pub(crate) fn new(app: A, ui_factory: Box<dyn UiFrontendFactory>) -> Self {
         Self { app, runtime: None, requests: EngineRequestQueue::new(), ui_factory, ui_frontend: None }
     }
@@ -137,7 +137,7 @@ impl<A: RuntimeApp> Engine<A> {
     ) -> Option<String> {
         app.on_input(runtime.handle_input());
         runtime.handle_runtime_events(requests, |event| match event {
-            super::runtime::RuntimeApplicationEvent::CloseRequested => app.on_close(),
+            super::runtime::ApplicationlicationEvent::CloseRequested => app.on_close(),
         })
     }
 
