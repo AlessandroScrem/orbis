@@ -1,5 +1,4 @@
 use crate::assets::{AssetStore, IblId};
-use crate::engine::statistics::{EngineFrameStatistics, EngineResourceStatistics};
 use crate::renderer::RenderFrameInput;
 use crate::input::InputFrame;
 use std::path::PathBuf;
@@ -26,7 +25,6 @@ pub trait Application {
     fn on_input(&mut self, input: InputFrame);
     fn on_update(&mut self, requests: &mut dyn EngineRequestSink);
     fn on_events(&mut self, requests: &mut dyn EngineRequestSink);
-    fn on_statistics(&mut self, frame: EngineFrameStatistics, resources: EngineResourceStatistics);
     fn on_ibl_selected(&mut self, id: IblId);
     fn on_resize(&mut self, width: u32, height: u32);
     fn on_drop(&mut self, path: PathBuf);
