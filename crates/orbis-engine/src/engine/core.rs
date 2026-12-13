@@ -1,6 +1,6 @@
 use super::Runtime;
 use crate::engine::Application;
-use crate::engine::{PlatformEvent, EngineRequest};
+use crate::engine::{PlatformEvent, EngineRequest, RuntimeRequest};
 use crate::prelude::*;
 use crate::input::InputEvent;
 use crate::ui::{UiFrontend, UiFrontendFactory};
@@ -26,15 +26,15 @@ impl super::application::EngineRequestSink for EngineRequestQueue {
     }
 
     fn update_ibl_maps(&mut self, id: crate::assets::IblId) {
-        self.request_engine(EngineRequest::UpdateIblMaps(id));
+        self.request_engine(EngineRequest::Runtime(RuntimeRequest::UpdateIblMaps(id)));
     }
 
     fn clear_ibl_maps(&mut self) {
-        self.request_engine(EngineRequest::ClearIblMaps);
+        self.request_engine(EngineRequest::Runtime(RuntimeRequest::ClearIblMaps));
     }
 
     fn readback_selection(&mut self, origin: (u32, u32), size: (u32, u32)) {
-        self.request_engine(EngineRequest::ReadbackSelection(origin, size));
+        self.request_engine(EngineRequest::Runtime(RuntimeRequest::ReadbackSelection(origin, size)));
     }
 }
 
@@ -139,10 +139,20 @@ impl<A: Application> Engine<A> {
         runtime: &mut Runtime,
     ) -> Option<String> {
         app.on_input(runtime.handle_input());
-        let (window_title, close_requested) = runtime.handle_runtime_events(requests);
-        if close_requested {
-            app.on_platform_event(PlatformEvent::CloseRequested);
+
+        let mut runtime_requests = Vec::new();
+        let mut window_title = None;
+        for request in requests.drain_engine_requests() {
+            match request {
+                EngineRequest::CloseRequested => {
+                    runtime.wait_for_exit = true;
+                    app.on_platform_event(PlatformEvent::CloseRequested);
+                }
+                EngineRequest::SetWindowTitle(title) => window_title = Some(title),
+                EngineRequest::Runtime(request) => runtime_requests.push(request),
+            }
         }
+        runtime.handle_runtime_requests(runtime_requests);
         window_title
     }
 
