@@ -1,4 +1,4 @@
-pub mod asset_store;
+pub(crate) mod asset_store;
 mod file;
 mod image_decoder;
 pub mod loaded_scene;
@@ -13,7 +13,7 @@ pub mod mesh_asset;
 pub mod texture_asset;
 pub(crate) mod texture_upload;
 
-pub use self::asset_store::AssetStore;
+pub use self::asset_store::{AssetStore, IblStore, MaterialStore, MeshStore, TextureStore};
 pub use self::asset_store::{MaterialId, TextureId};
 pub use self::asset_store::IblId;
 pub use self::asset_store::{AssetId, MeshId};
