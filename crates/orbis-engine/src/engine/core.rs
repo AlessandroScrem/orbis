@@ -133,7 +133,11 @@ impl<A: Application> Engine<A> {
         runtime: &mut Runtime,
     ) -> Option<String> {
         app.on_input(runtime.handle_input());
-        runtime.handle_runtime_events(requests, || app.on_platform_event(PlatformEvent::CloseRequested))
+        let (window_title, close_requested) = runtime.handle_runtime_events(requests);
+        if close_requested {
+            app.on_platform_event(PlatformEvent::CloseRequested);
+        }
+        window_title
     }
 
     fn update_and_render_frame(app: &mut A, requests: &mut EngineRequestQueue, runtime: &mut Runtime, frontend: &mut dyn UiFrontend) {
