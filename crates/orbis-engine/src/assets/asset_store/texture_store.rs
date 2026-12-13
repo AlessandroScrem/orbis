@@ -49,7 +49,6 @@ impl TextureStore {
         Some(asset)
     }
 
-    #[cfg(test)]
     pub fn iter(&self) -> impl Iterator<Item = (TextureId, &TextureAsset)> {
         self.textures.iter().map(|(id, asset)| (*id, asset))
     }
