@@ -7,7 +7,7 @@ use crate::app::{
     App,
     domain::events::{AssetEvent, CameraEvent, DomainEvent, EntityEvent, GlobalEvent, SceneEvent},
 };
-use crate::ecs::components::{LightComponent, TagComponent, TransformComponent};
+use orbis_engine::ecs::components::{LightComponent, TagComponent, TransformComponent};
 use orbis_engine::editor::{
     EditorCommand, EditorEvent, EntityCommand, MaterialCommand, PickCommand, TransformData,
 };
