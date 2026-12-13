@@ -10,9 +10,6 @@ on:
         description: Existing Git tag to build and release (for example Rev03)
         required: true
         type: string
-  pull_request:
-    paths:
-      - ".github/workflows/release.yml"
 
 permissions:
   contents: write
@@ -42,6 +39,15 @@ jobs:
         with:
           ref: ${{ inputs.tag || github.ref }}
           fetch-depth: 0
+
+      - name: Verify tag belongs to master
+        shell: bash
+        run: |
+          git fetch origin master
+          if ! git merge-base --is-ancestor HEAD origin/master; then
+            echo "The selected tag does not point to a commit contained in master."
+            exit 1
+          fi
 
       - name: Install Rust
         uses: dtolnay/rust-toolchain@stable
@@ -83,7 +89,6 @@ jobs:
 
   release:
     name: Create draft GitHub Release
-    if: github.event_name != 'pull_request'
     needs: build
     runs-on: ubuntu-latest
 
