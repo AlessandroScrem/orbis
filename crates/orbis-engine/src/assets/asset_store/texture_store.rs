@@ -27,14 +27,17 @@ impl TextureStore {
         (id, true)
     }
 
+    /// Returns the texture associated with `id`, if it is registered.
     pub fn get(&self, id: TextureId) -> Option<&TextureAsset> {
         self.textures.get(&id)
     }
 
+    /// Returns the number of registered texture assets.
     pub fn len(&self) -> usize {
         self.textures.len()
     }
 
+    /// Returns whether the store contains no texture assets.
     pub fn is_empty(&self) -> bool {
         self.textures.is_empty()
     }
@@ -49,6 +52,7 @@ impl TextureStore {
         Some(asset)
     }
 
+    /// Iterates over registered texture assets and their typed IDs.
     pub fn iter(&self) -> impl Iterator<Item = (TextureId, &TextureAsset)> {
         self.textures.iter().map(|(id, asset)| (*id, asset))
     }
