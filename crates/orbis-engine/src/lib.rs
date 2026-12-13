@@ -3,7 +3,6 @@ pub mod bounding_box;
 pub mod camera;
 pub mod ecs;
 pub mod globals;
-pub mod editor;
 pub mod engine;
 mod error;
 mod gpu;
@@ -16,8 +15,6 @@ mod timestep;
 mod ui;
 
 pub use assets::{AssetStore, MaterialId, TextureId};
-pub use editor::EditorConnection;
-pub use editor::EditorServiceChannels;
 pub use engine::{Application, EngineRequestSink};
 pub use ui::UiFrontend;
 pub use ui::UiTextures;
