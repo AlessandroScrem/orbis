@@ -1,4 +1,4 @@
-use orbis_engine::editor::{
+use orbis_app::editor::{
     AssetCommand, EditorCommand, EntityCommand, EntityId, HierarchyData, HierarchyNode,
     SelectionCommand,
 };
