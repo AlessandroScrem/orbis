@@ -3,14 +3,17 @@ use std::sync::Arc;
 use winit::{
     application::ApplicationHandler,
     dpi::{PhysicalPosition, PhysicalSize},
-    event::{DeviceEvent, Event, WindowEvent},
+    event::{DeviceEvent, ElementState, Event, MouseButton as WinitMouseButton, MouseScrollDelta, WindowEvent},
     event_loop::{ActiveEventLoop, ControlFlow, EventLoop},
+    keyboard::{Key as WinitKey, NamedKey},
     window::{Window, WindowAttributes, WindowId},
 };
 
 use crate::engine::Application;
 use crate::engine::{Engine, PlatformEvent};
 use crate::ui::UiFrontendFactory;
+use crate::input::{InputEvent, KeyButton, MouseButton};
+use crate::math::Vec2;
 
 pub(crate) type WindowHandle = Arc<Window>;
 
@@ -76,6 +79,58 @@ fn create_window(event_loop: &ActiveEventLoop, size: PhysicalSize<u32>) -> Windo
     .try_fit_center_to_monitor()
 }
 
+
+fn translate_input_event(event: &Event<()>) -> Option<InputEvent> {
+    match event {
+        Event::WindowEvent { event: WindowEvent::KeyboardInput { event, .. }, .. } => {
+            let key = match &event.logical_key {
+                WinitKey::Named(NamedKey::Alt) => KeyButton::Alt,
+                WinitKey::Named(NamedKey::Control) => KeyButton::Control,
+                _ => return None,
+            };
+            Some(InputEvent::Key {
+                key,
+                pressed: event.state == ElementState::Pressed,
+            })
+        }
+        Event::WindowEvent { event: WindowEvent::MouseInput { state, button, .. }, .. } => {
+            let button = match button {
+                WinitMouseButton::Left | WinitMouseButton::Other(0) => MouseButton::Left,
+                WinitMouseButton::Right | WinitMouseButton::Other(1) => MouseButton::Right,
+                WinitMouseButton::Middle | WinitMouseButton::Other(2) => MouseButton::Middle,
+                WinitMouseButton::Other(3) => MouseButton::Extra1,
+                WinitMouseButton::Other(4) => MouseButton::Extra2,
+                WinitMouseButton::Other(8) => MouseButton::X1,
+                WinitMouseButton::Other(9) => MouseButton::X2,
+                _ => return None,
+            };
+            Some(InputEvent::MouseButton {
+                button,
+                pressed: *state == ElementState::Pressed,
+            })
+        }
+        Event::WindowEvent { event: WindowEvent::MouseWheel { delta, .. }, .. } => {
+            let delta = match delta {
+                MouseScrollDelta::LineDelta(x, y) => Vec2::new(*x, *y),
+                MouseScrollDelta::PixelDelta(position) => {
+                    Vec2::new(position.x as f32, position.y as f32)
+                }
+            };
+            Some(InputEvent::MouseWheel(delta))
+        }
+        Event::WindowEvent { event: WindowEvent::CursorMoved { position, .. }, .. } => {
+            Some(InputEvent::CursorMoved(Vec2::new(
+                position.x as f32,
+                position.y as f32,
+            )))
+        }
+        Event::DeviceEvent { event: DeviceEvent::MouseMotion { delta }, .. } => {
+            Some(InputEvent::MouseMotion(Vec2::new(delta.0 as f32, delta.1 as f32)))
+        }
+        _ => None,
+    }
+}
+
 fn is_minimized(window: &WindowHandle) -> bool {
     window.is_minimized().unwrap_or(false)
 }
@@ -102,7 +157,10 @@ impl<A: Application> ApplicationHandler for MyApplication<A> {
         event: DeviceEvent,
     ) {
         let event: Event<()> = Event::DeviceEvent { device_id, event };
-        self.engine.handle_platform_event(&event);
+        let capture_mouse = self.engine.handle_platform_event(&event);
+        if let Some(input_event) = translate_input_event(&event) {
+            self.engine.handle_input_event(input_event, capture_mouse);
+        }
     }
 
     fn about_to_wait(&mut self, event_loop: &ActiveEventLoop) {
@@ -138,7 +196,10 @@ impl<A: Application> ApplicationHandler for MyApplication<A> {
         };
 
         let evt: Event<()> = Event::WindowEvent { window_id, event: event.clone() };
-        self.engine.handle_platform_event(&evt);
+        let capture_mouse = self.engine.handle_platform_event(&evt);
+        if let Some(input_event) = translate_input_event(&evt) {
+            self.engine.handle_input_event(input_event, capture_mouse);
+        }
 
         match event {
             WindowEvent::CloseRequested => {
