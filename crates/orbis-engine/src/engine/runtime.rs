@@ -1,6 +1,6 @@
 use super::RuntimeEvent;
 use super::gpu_sync::TextureLoadService;
-use crate::app::{Application, HasAssetStore};
+use crate::engine::{Application, HasAssetStore};
 use crate::assets::AssetStore;
 use crate::assets::{IblId, TextureId};
 use crate::editor::{EditorConnection, EditorServiceChannels};
