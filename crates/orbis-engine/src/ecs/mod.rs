@@ -1,5 +1,5 @@
-pub(crate) mod components;
-pub(crate) mod entity_id;
-mod systems;
+pub mod components;
+pub mod entity_id;
+pub(crate) mod systems;
 
-pub(crate) use systems::create_current_scene_schedule_builder;
+pub use systems::create_current_scene_schedule_builder;
