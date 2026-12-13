@@ -2777,7 +2777,6 @@ dependencies = [
  "anyhow",
  "cgmath",
  "criterion",
- "gltf",
  "image",
  "legion",
  "log",
