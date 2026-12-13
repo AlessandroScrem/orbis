@@ -213,7 +213,7 @@ Platform event
     -> present
 ```
 
-In the current implementation, `orbis-platform` forwards native events to the UI adapter and translates input into neutral events. The engine forwards input facts to `orbis-app`; the app updates domain/ECS state and services editor queries; the UI frontend builds draw data; the engine synchronizes GPU assets, renders and presents. UI behavior never performs GPU synchronization directly.
+In the current implementation, `orbis-platform` forwards native events to the UI adapter and translates native input into neutral events. Platform lifecycle messages are consumed by the engine: it resizes the rendering surface, controls shutdown and translates relevant lifecycle consequences into narrow application callbacks (`on_viewport_resized`, `on_file_dropped`, `on_shutdown`). The application never receives the platform event enum. It interprets only application-level consequences, updates domain/ECS state and services editor queries; the UI frontend builds draw data; the engine synchronizes GPU assets, renders and presents. UI behavior never performs GPU synchronization directly.
 
 The engine owns rendering and GPU resource lifecycle. The application owns application state and decides what should change. The launcher coordinates their lifecycle without becoming a place for domain logic.
 
@@ -278,7 +278,7 @@ The application and platform crates have now been extracted as real workspace me
 - `orbis-engine` owns asset storage/import data, GPU resources, renderer and runtime coordination. It no longer contains the concrete App, editor protocol, application ECS, camera/global state, Legion dependency or Winit dependency.
 - Imported `LoadedScene` data now uses engine-neutral `LoadedTransform` values rather than application ECS components. The application converts those values into its own `TransformComponent` when spawning a scene.
 - The application submits renderer-facing `RenderFrameInput` values with extracted `RenderObjects`, camera frame values and an opaque selected-object ID. The renderer does not query Legion or receive application ECS entities.
-- Engine requests remain behind `EngineRequestSink`; the engine's request queue is private to the lifecycle coordinator. The platform-neutral `InputFrame` and `PlatformEvent` contracts are the only lifecycle input facts passed to the application.
+- Engine requests remain behind `EngineRequestSink`; the engine's request queue is private to the lifecycle coordinator. `InputFrame` and narrow application lifecycle callbacks are the only platform-derived facts exposed to the application; the `PlatformEvent` enum is confined to the platform-to-engine boundary.
 
 The AssetStore review now keeps the implementation module crate-private and re-exports `AssetStore` plus the typed stores from `orbis_engine::assets`. External code can query stores through `get`, `iter`, `len` and `is_empty`; per-asset insertion/removal remains internal and lifetime/dependency changes go through `AssetStore`. Public AssetStore operations cover application needs such as texture/IBL creation, scene registration, reference retention/release and material updates. Linux CI on the current PR head `aa5c62bc` passed both the workspace build and all tests. Windows/macOS jobs are intentionally skipped by the Linux-only PR workflow.
 
@@ -294,7 +294,7 @@ The following rules constrain the implementation of the application boundary. Th
 - The application may request engine operations through an explicit command/result boundary. The engine must not send application domain events.
 - A shared event bus must not contain both application domain events and engine runtime events.
 
-In particular, resize, close, dropped-file and window-title handling are runtime/platform concerns. Camera orbit/pan/zoom and selection semantics are application concerns, even when their raw input originates in the platform.
+In particular, native resize, close, dropped-file event acquisition and window-title application are platform/runtime concerns. The engine consumes those platform events and owns surface resizing and exit state. It may notify the application through narrow, platform-neutral lifecycle callbacks when application state must react (for example, updating camera aspect, applying file-import policy, or saving settings before shutdown); the application must not receive or interpret the platform event enum. Camera orbit/pan/zoom and selection semantics remain application concerns, even when their raw input originates in the platform.
 
 ### 2. Keep editor services application-owned
 
