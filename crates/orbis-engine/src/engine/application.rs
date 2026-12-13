@@ -19,6 +19,7 @@ pub trait Application {
     fn on_engine_statistics(&mut self, frame: EngineFrameStatistics, resources: EngineResourceStatistics, bus: &mut EventBus);
     fn render_data(&self) -> RenderFrameInput<'_>;
     fn on_update(&mut self, bus: &mut EventBus);
+    fn on_events(&mut self, bus: &mut EventBus);
     fn on_resize(&mut self, width: u32, height: u32);
     fn on_input(&mut self, input: InputFrame);
     fn on_drop(&mut self, path: PathBuf, bus: &mut EventBus);
