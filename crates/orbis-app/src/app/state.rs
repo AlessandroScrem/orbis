@@ -3,8 +3,8 @@ use std::collections::{HashSet, VecDeque};
 use crate::app::domain::events::DomainEvent;
 use crate::app::editor_service::EditorService;
 
-use crate::camera::Camera;
-use crate::globals::Globals;
+use orbis_engine::Camera;
+use orbis_engine::Globals;
 use crate::app::Settings;
 use orbis_engine::assets::{AssetStore, IblId};
 use crate::scene::Scene;
