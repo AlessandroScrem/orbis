@@ -1,6 +1,5 @@
 use super::types::*;
-use crate::ResourceId;
-use crate::assets::asset_manager::AssetManager;
+use crate::assets::AssetStore;
 use crate::prelude::warn;
 
 use legion::*;
@@ -90,19 +89,19 @@ pub(crate) fn has_hierarchy(entity: Entity, world: &legion::World) -> bool {
 }
 
 pub(crate) fn remove_entity(
-    asset_mgr: &mut AssetManager,
+    asset_store: &mut AssetStore,
     entity: Entity,
     world: &mut legion::World,
 ) {
     if has_hierarchy(entity, world) {
-        remove_meshes_from_all(asset_mgr, entity, world);
+        remove_meshes_from_all(asset_store, entity, world);
     } else {
         // is light
         world.remove(entity);
     }
 }
 
-fn remove_meshes_from_all(asset_mgr: &mut AssetManager, entity: Entity, world: &mut legion::World) {
+fn remove_meshes_from_all(asset_store: &mut AssetStore, entity: Entity, world: &mut legion::World) {
     let entities = collect_mesh_entities_from_root(entity, world);
     let mesh_ids = collect_mesh_asset_ids_from_entity(world, &entities);
 
@@ -111,20 +110,19 @@ fn remove_meshes_from_all(asset_mgr: &mut AssetManager, entity: Entity, world: &
         world.remove(e);
     }
 
-    // remove mesh from asset
-    // asset will remove dependency : (material, textures)
-    // TODO: check if mesh is shared by others before removing
+    // Releasing this entity's mesh reference preserves assets still used elsewhere.
+    // The last release recursively removes the mesh and its dependencies.
     for mesh_id in mesh_ids {
-        asset_mgr.remove(mesh_id);
+        asset_store.release(mesh_id.into());
     }
 }
 
-type ResourceIdCollectionCollection = Vec<ResourceId>;
+type MeshAssetIdCollection = Vec<crate::assets::MeshId>;
 
 fn collect_mesh_asset_ids_from_entity(
     world: &legion::World,
     entities: &[Entity],
-) -> ResourceIdCollectionCollection {
+) -> MeshAssetIdCollection {
     let mut ids = vec![];
 
     for e in entities {

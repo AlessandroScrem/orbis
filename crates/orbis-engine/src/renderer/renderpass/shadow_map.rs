@@ -7,7 +7,7 @@ use super::*;
 pub struct ShadowPass {}
 
 const FIELDS: &[ResourceUse] = &[ResourceUse {
-    resource: ResourceId::SHADOWMAP,
+    resource: RenderResource::SHADOWMAP,
     access: ResourceAccess::Write,
 }];
 
@@ -17,7 +17,7 @@ impl RenderPass for ShadowPass {
     }
 
     fn resources(&self) -> &[ResourceUse] {
-       FIELDS
+        FIELDS
     }
 
     fn execute(

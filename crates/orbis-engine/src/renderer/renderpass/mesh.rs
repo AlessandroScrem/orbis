@@ -8,42 +8,42 @@ pub enum MeshPassMode {
 
 const OPAQUE_FIELDS: &[ResourceUse] = &[
     ResourceUse {
-        resource: ResourceId::SHADOWMAP,
+        resource: RenderResource::SHADOWMAP,
         access: ResourceAccess::Read,
     },
     ResourceUse {
-        resource: ResourceId::HDR,
+        resource: RenderResource::HDR,
         access: ResourceAccess::Write,
     },
     ResourceUse {
-        resource: ResourceId::ENTITY,
+        resource: RenderResource::ENTITY,
         access: ResourceAccess::Write,
     },
     ResourceUse {
-        resource: ResourceId::DEPTH,
+        resource: RenderResource::DEPTH,
         access: ResourceAccess::Write,
     },
 ];
 
 const TRANSMISSION_FIELDS: &[ResourceUse] = &[
     ResourceUse {
-        resource: ResourceId::HDR,
+        resource: RenderResource::HDR,
         access: ResourceAccess::ReadWrite,
     },
     ResourceUse {
-        resource: ResourceId::OPAQUE,
+        resource: RenderResource::OPAQUE,
         access: ResourceAccess::Read,
     },
     ResourceUse {
-        resource: ResourceId::ENTITY,
+        resource: RenderResource::ENTITY,
         access: ResourceAccess::ReadWrite,
     },
     ResourceUse {
-        resource: ResourceId::DEPTH,
+        resource: RenderResource::DEPTH,
         access: ResourceAccess::ReadWrite,
     },
     ResourceUse {
-        resource: ResourceId::SHADOWMAP,
+        resource: RenderResource::SHADOWMAP,
         access: ResourceAccess::Read,
     },
 ];

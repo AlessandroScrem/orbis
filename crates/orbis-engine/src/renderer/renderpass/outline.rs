@@ -4,11 +4,11 @@ pub struct OutlinePass {}
 
 const FIELDS: &[ResourceUse] = &[
     ResourceUse {
-        resource: ResourceId::ENTITY,
+        resource: RenderResource::ENTITY,
         access: ResourceAccess::Read,
     },
     ResourceUse {
-        resource: ResourceId::LDR,
+        resource: RenderResource::LDR,
         access: ResourceAccess::ReadWrite,
     },
 ];

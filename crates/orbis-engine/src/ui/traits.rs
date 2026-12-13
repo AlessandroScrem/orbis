@@ -1,17 +1,17 @@
-use crate::ResourceId;
+use crate::assets::TextureId;
 use crate::gpu::GpuInternalCounters;
 use std::collections::HashMap;
 
 #[derive(Clone, Default)]
 pub struct UiTextures {
-    textures: HashMap<ResourceId, imgui::TextureId>,
+    textures: HashMap<TextureId, imgui::TextureId>,
     pub shadow_map: Option<imgui::TextureId>,
     pub material_preview: Option<imgui::TextureId>,
 }
 
 impl UiTextures {
     pub(crate) fn new(
-        textures: HashMap<ResourceId, imgui::TextureId>,
+        textures: HashMap<TextureId, imgui::TextureId>,
         shadow_map: Option<imgui::TextureId>,
         material_preview: Option<imgui::TextureId>,
     ) -> Self {
@@ -22,7 +22,7 @@ impl UiTextures {
         }
     }
 
-    pub fn asset(&self, id: ResourceId) -> Option<imgui::TextureId> {
+    pub fn asset(&self, id: TextureId) -> Option<imgui::TextureId> {
         self.textures.get(&id).copied()
     }
 }

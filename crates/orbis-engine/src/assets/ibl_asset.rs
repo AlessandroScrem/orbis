@@ -1,16 +1,14 @@
 use std::path::PathBuf;
 
-use crate::ResourceId;
-use crate::assets::asset_manager::Asset;
+use crate::assets::asset_store::{AssetId, TextureId};
 
-#[derive(Default)]
 pub struct IblAsset {
     pub path: PathBuf,
-    pub hrd_id: ResourceId,
+    pub hrd_id: TextureId,
 }
 
 impl IblAsset {
-    pub fn new(hdr_id: ResourceId, path: impl Into<PathBuf>) -> Self {
+    pub fn new(hdr_id: TextureId, path: impl Into<PathBuf>) -> Self {
         Self {
             path: path.into(),
             hrd_id: hdr_id,
@@ -18,13 +16,12 @@ impl IblAsset {
     }
 }
 
-impl Asset for IblAsset {
-    type Key = std::path::PathBuf;
-    fn key(&self) -> &Self::Key {
-        &self.path
+impl IblAsset {
+    pub(crate) fn dependencies(&self) -> Vec<AssetId> {
+        vec![self.hrd_id.into()]
     }
 
-    fn dependencies(&self) -> Vec<ResourceId> {
-        vec![self.hrd_id]
+    pub(crate) fn estimated_size(&self) -> usize {
+        0
     }
 }

@@ -205,7 +205,6 @@ pub fn create_pipeline(
     shader: ShaderModule,
     label: &str,
 ) -> wgpu::RenderPipeline {
-
     device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
         label: Some(label),
         vertex: wgpu::VertexState {

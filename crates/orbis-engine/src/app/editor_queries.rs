@@ -113,7 +113,7 @@ impl App {
         let materials = entry
             .get_component::<MeshComponent>()
             .ok()
-            .and_then(|mesh| self.asset_mgr.get::<crate::assets::MeshAsset>(mesh.handle))
+            .and_then(|mesh| self.asset_store.meshes.get(mesh.handle))
             .map(|mesh| {
                 let mut ids = std::collections::HashSet::new();
                 mesh.desc
@@ -121,8 +121,9 @@ impl App {
                     .iter()
                     .filter_map(|submesh| {
                         if ids.insert(submesh.material) {
-                            self.asset_mgr
-                                .get::<crate::assets::MaterialAsset>(submesh.material)
+                            self.asset_store
+                                .materials
+                                .get(submesh.material)
                                 .map(|material| MaterialDto {
                                     id: submesh.material,
                                     name: material.desc.name.clone(),
@@ -186,8 +187,9 @@ impl App {
     }
 
     pub(crate) fn ibl_data(&self) -> Vec<IblData> {
-        self.asset_mgr
-            .iter::<crate::assets::IblAsset>()
+        self.asset_store
+            .ibls
+            .iter()
             .map(|(id, asset)| {
                 let name = asset
                     .path

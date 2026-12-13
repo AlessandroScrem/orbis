@@ -1,6 +1,5 @@
-use crate::ResourceId;
 use crate::assets::MeshVertexData;
-use crate::assets::asset_manager::Asset;
+use crate::assets::asset_store::{AssetId, MaterialId};
 
 use std::path::PathBuf;
 
@@ -15,7 +14,7 @@ pub struct MeshDesc {
 }
 
 impl MeshDesc {
-    pub fn get_materials(&self) -> Vec<ResourceId> {
+    pub fn get_materials(&self) -> Vec<MaterialId> {
         self.submeshes.iter().map(|sm| sm.material).collect()
     }
 
@@ -27,7 +26,7 @@ impl MeshDesc {
 
 pub struct SubMesh {
     pub index_range: std::ops::Range<u32>,
-    pub material: ResourceId,
+    pub material: MaterialId,
 }
 
 #[derive(Hash, Eq, PartialEq, Clone)]
@@ -43,18 +42,16 @@ pub struct MeshAsset {
     pub mesh_source: MeshSource,
 }
 
-impl Asset for MeshAsset {
-    type Key = MeshSource;
-
-    fn key(&self) -> &Self::Key {
-        &self.mesh_source
+impl MeshAsset {
+    pub(crate) fn dependencies(&self) -> Vec<AssetId> {
+        self.desc
+            .get_materials()
+            .into_iter()
+            .map(Into::into)
+            .collect()
     }
 
-    fn dependencies(&self) -> Vec<ResourceId> {
-        self.desc.get_materials()
-    }
-
-    fn estimated_size(&self) -> usize {
+    pub(crate) fn estimated_size(&self) -> usize {
         self.desc.estimated_size()
     }
 }

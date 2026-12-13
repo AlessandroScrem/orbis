@@ -4,11 +4,11 @@ pub struct SkyboxPass {}
 
 const FIELDS: &[ResourceUse] = &[
     ResourceUse {
-        resource: ResourceId::HDR,
+        resource: RenderResource::HDR,
         access: ResourceAccess::ReadWrite,
     },
     ResourceUse {
-        resource: ResourceId::DEPTH,
+        resource: RenderResource::DEPTH,
         access: ResourceAccess::ReadWrite,
     },
 ];
@@ -39,8 +39,7 @@ impl RenderPass for SkyboxPass {
         let mut renderpass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
             label: Some("Skybox Render Pass"),
             color_attachments: &[Some(wgpu::RenderPassColorAttachment {
-                view: ctx
-                    .framebuffer_attachement_view(FramebufferKind::Hdr),
+                view: ctx.framebuffer_attachement_view(FramebufferKind::Hdr),
                 ops: wgpu::Operations {
                     load: wgpu::LoadOp::Load,
                     store: wgpu::StoreOp::Store,

@@ -2,12 +2,10 @@ use super::*;
 
 pub struct AxisPass {}
 
-const FIELDS: &[ResourceUse] = &[
-    ResourceUse {
-        resource: ResourceId::HDR,
-        access: ResourceAccess::ReadWrite,
-    }
-];
+const FIELDS: &[ResourceUse] = &[ResourceUse {
+    resource: RenderResource::HDR,
+    access: ResourceAccess::ReadWrite,
+}];
 
 impl RenderPass for AxisPass {
     fn name(&self) -> &'static str {

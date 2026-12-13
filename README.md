@@ -66,6 +66,7 @@ cgmath = "0.18.0"
 
 ## Documentation
 
+- [Asset loading](docs/asset-loading.md) — format-independent CPU preparation, dependency registration, and runtime GPU synchronization.
 - [Resource IDs](docs/resource-id.md) — identity model, asset handles, GPU caches, runtime resources, and usage rules.
 
 ## Compiling and running

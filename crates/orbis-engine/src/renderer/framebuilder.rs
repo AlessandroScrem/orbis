@@ -4,12 +4,9 @@ use legion::Entity;
 
 use super::*;
 
-use crate::assets::asset_manager::AssetManager;
-use crate::assets::{
-    LinesVertexData, MaterialAsset, MaterialId, MeshAsset, MeshId, VertexInstance,
-};
+use crate::assets::AssetStore;
+use crate::assets::{LinesVertexData, MaterialId, MeshId, VertexInstance};
 
-use crate::engine::gpu_sync::TextureLoadService;
 use crate::globals::Globals;
 use crate::gpu::GpuCache;
 
@@ -100,21 +97,14 @@ pub struct FrameBuilder {
 impl FrameBuilder {
     pub fn prepare(
         objects: &RenderObjects,
-        assets: &AssetManager,
+        assets: &AssetStore,
         globals: &Globals,
         gpu_cache: &GpuCache,
-        texture_loader: &TextureLoadService,
     ) -> Self {
         let mut frame = FrameBuilder::default();
 
         // create batches & instances for meshes
-        Self::prepare_meshes(
-            &objects.meshes,
-            assets,
-            gpu_cache,
-            texture_loader,
-            &mut frame,
-        );
+        Self::prepare_meshes(&objects.meshes, assets, gpu_cache, &mut frame);
 
         // create uniform for lights
         Self::prepare_light_uniform(&objects.lights, &mut frame, globals.light_enable);
@@ -169,38 +159,33 @@ impl FrameBuilder {
 
     fn prepare_meshes(
         meshes: &[MeshRenderObject],
-        assets: &AssetManager,
+        assets: &AssetStore,
         gpu_cache: &GpuCache,
-        texture_loader: &TextureLoadService,
         frame: &mut FrameBuilder,
     ) {
         let mut opaque: HashMap<BatchKey, Vec<VertexInstance>> = HashMap::new();
         let mut transmission: HashMap<BatchKey, Vec<VertexInstance>> = HashMap::new();
 
         for object in meshes {
-            // Publish a whole object only when its mesh and every submesh material
-            // are ready. Failed textures count as resolved because their material
-            // bind groups use the built-in white fallback.
+            // Publish an object when its mesh and GPU materials are available.
             if gpu_cache.mesh.get(&object.mesh).is_none() {
                 continue;
             }
-            let Some(mesh) = assets.get::<MeshAsset>(object.mesh) else {
+            let Some(mesh) = assets.meshes.get(object.mesh) else {
                 continue;
             };
             let materials_ready = mesh.desc.submeshes.iter().all(|submesh| {
                 assets
-                    .get::<MaterialAsset>(submesh.material)
-                    .is_some_and(|material| {
-                        gpu_cache.material.get(&submesh.material).is_some()
-                            && texture_loader.is_material_ready(&material.desc)
-                    })
+                    .materials
+                    .get(submesh.material)
+                    .is_some_and(|_| gpu_cache.material.get(&submesh.material).is_some())
             });
             if !materials_ready {
                 continue;
             }
 
             for submesh in &mesh.desc.submeshes {
-                let Some(material) = assets.get::<MaterialAsset>(submesh.material) else {
+                let Some(material) = assets.materials.get(submesh.material) else {
                     continue;
                 };
 
@@ -295,9 +280,9 @@ mod tests {
 
     #[test]
     fn batches_are_sorted_deterministically() {
-        let mesh_a = MeshId::new();
-        let mesh_b = MeshId::new();
-        let material = MaterialId::new();
+        let mesh_a = MeshId::new(1);
+        let mesh_b = MeshId::new(2);
+        let material = MaterialId::new(1);
         let mut map = HashMap::new();
 
         map.insert(

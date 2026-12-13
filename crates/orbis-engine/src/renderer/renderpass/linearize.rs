@@ -4,13 +4,13 @@ pub struct LinearizePass {}
 
 const FIELDS: &[ResourceUse] = &[
     ResourceUse {
-        resource: ResourceId::HDR,
+        resource: RenderResource::HDR,
         access: ResourceAccess::Read,
     },
     ResourceUse {
-        resource: ResourceId::LDR,
+        resource: RenderResource::LDR,
         access: ResourceAccess::Write,
-    }
+    },
 ];
 
 impl RenderPass for LinearizePass {
@@ -54,4 +54,3 @@ impl RenderPass for LinearizePass {
         renderpass.draw(0..3, 0..1);
     }
 }
-

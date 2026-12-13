@@ -3,11 +3,11 @@ use super::gpu_sync::TextureLoadService;
 use crate::app::Application;
 use crate::app::domain::events::CameraEvent::{CameraOrbit, CameraPan, CameraZoom};
 use crate::app::domain::events::DomainEvent::Camera;
-use crate::assets::asset_manager::AssetManager;
+use crate::assets::AssetStore;
 use crate::assets::{IblId, TextureId};
 use crate::editor::EditorConnection;
-use crate::engine::editor::{EditorBackend, EditorService};
 use crate::engine::core::EventBus;
+use crate::engine::editor::{EditorBackend, EditorService};
 use crate::engine::frame_preparation;
 use crate::engine::picking::PickingService;
 use crate::engine::presentation;
@@ -225,9 +225,9 @@ impl Runtime {
         }
     }
 
-    pub fn sync_gpu_assets(&mut self, asset_mgr: &mut AssetManager, bus: &mut EventBus) {
+    pub fn sync_gpu_assets(&mut self, asset_store: &mut AssetStore, bus: &mut EventBus) {
         super::gpu_sync::sync_gpu_assets(
-            asset_mgr,
+            asset_store,
             bus,
             &self.gpu_context,
             &mut self.gpu_cache,
@@ -241,11 +241,11 @@ impl Runtime {
     }
 
     pub fn update_ui<A: Application + EditorBackend>(&mut self, app: &mut A, bus: &mut EventBus) {
-        let asset_mgr = app.render_data().asset_mgr;
+        let asset_store = app.render_data().asset_store;
         self.ui_statistics.update(
             &mut self.editor_service,
             &self.scene_renderer,
-            asset_mgr,
+            asset_store,
             &self.gpu_cache,
             &self.shadow_manager,
             &self.ibl_manager,
@@ -253,7 +253,7 @@ impl Runtime {
         self.editor_service.process(app, bus);
         let textures = self.imgui_render.registry.ui_textures(
             self.shadow_manager.get_rgba_id(),
-            self.material_preview_renderer.resource_id(),
+            self.material_preview_renderer.texture_key(),
         );
         let output = self.uilayer.build(&self.window, &textures);
         self.material_preview_renderer
@@ -269,7 +269,6 @@ impl Runtime {
                 &self.gpu_context,
                 &self.gpu_surface,
                 &self.gpu_cache,
-                &self.texture_loader,
                 &self.gpu_manager,
             );
             let mut context = SceneRenderContext {
@@ -292,7 +291,7 @@ impl Runtime {
                 self.imgui_render.registry.add(
                     &mut self.imgui_render.renderer,
                     &self.gpu_context.device,
-                    self.material_preview_renderer.resource_id(),
+                    self.material_preview_renderer.texture_key(),
                     &preview_texture,
                 );
             }

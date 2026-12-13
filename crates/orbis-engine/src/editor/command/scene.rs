@@ -6,4 +6,5 @@ pub enum SceneCommand {
     Save,
     SaveAs(PathBuf),
     Clear,
+    CreateDemoCube,
 }

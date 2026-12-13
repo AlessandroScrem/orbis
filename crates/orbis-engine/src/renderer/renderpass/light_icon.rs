@@ -4,15 +4,15 @@ pub struct LightsIconPass {}
 
 const FIELDS: &[ResourceUse] = &[
     ResourceUse {
-        resource: ResourceId::HDR,
+        resource: RenderResource::HDR,
         access: ResourceAccess::ReadWrite,
     },
     ResourceUse {
-        resource: ResourceId::ENTITY,
+        resource: RenderResource::ENTITY,
         access: ResourceAccess::ReadWrite,
     },
     ResourceUse {
-        resource: ResourceId::DEPTH,
+        resource: RenderResource::DEPTH,
         access: ResourceAccess::ReadWrite,
     },
 ];

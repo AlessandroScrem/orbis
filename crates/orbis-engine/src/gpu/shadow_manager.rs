@@ -1,7 +1,6 @@
 use wgpu::{BindGroup, BindGroupLayout, Buffer, Device, RenderPipeline, util::DeviceExt};
 
 use crate::{
-    ResourceId,
     assets::{
         self,
         texture_asset::{ColorSpace, SamplerDesc},
@@ -11,6 +10,7 @@ use crate::{
         GpuTextureUsage, HasGpuStats, pipeline_manager::PipelineExt,
     },
     renderer::uniform::LightUniform,
+    ui::UiTextureKey,
 };
 
 const MAX_SHADOWS: usize = 64;
@@ -23,7 +23,7 @@ impl HasGpuStats for ShadowManager {
 }
 
 pub struct ShadowManager {
-    texture_rgba_id: ResourceId,
+    texture_rgba_id: UiTextureKey,
     texture_rgba: GpuTexture,
     buffer: wgpu::Buffer,
     pipeline: RenderPipeline,
@@ -77,7 +77,7 @@ impl ShadowManager {
         };
 
         Self {
-            texture_rgba_id: ResourceId::new(),
+            texture_rgba_id: UiTextureKey::ShadowMap,
             shadow_map,
             layer_views,
             stats,
@@ -106,7 +106,7 @@ impl ShadowManager {
         &self.texture_rgba
     }
 
-    pub fn get_rgba_id(&self) -> ResourceId {
+    pub fn get_rgba_id(&self) -> UiTextureKey {
         self.texture_rgba_id
     }
 

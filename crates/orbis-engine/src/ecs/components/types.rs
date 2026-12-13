@@ -27,9 +27,17 @@ impl Default for LightComponent {
     }
 }
 
-#[derive(Default, Clone)]
+#[derive(Clone)]
 pub struct MeshComponent {
     pub handle: MeshId,
+}
+
+impl Default for MeshComponent {
+    fn default() -> Self {
+        Self {
+            handle: MeshId::new(u32::MAX),
+        }
+    }
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
