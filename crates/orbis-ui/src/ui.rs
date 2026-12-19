@@ -1,6 +1,6 @@
 use crate::{
     ChildDesc, DragConfig, MenuItemDesc, SliderConfig, TabBarDesc, TreeNodeDesc,
-    UiPainter, UiTextureId, WindowDesc, UiInput,
+    UiPainter, UiPointerButton, UiKey, UiStyleColor, UiColor, UiTextureId, WindowDesc, UiInput,
 };
 
 /// Toolkit-independent operations used to compose ORBIS application UI.
@@ -12,6 +12,7 @@ pub trait Ui {
     fn window(&mut self, desc: &WindowDesc, content: &mut dyn FnMut(&mut dyn Ui));
     fn child(&mut self, desc: &ChildDesc, content: &mut dyn FnMut(&mut dyn Ui));
     fn horizontal(&mut self, content: &mut dyn FnMut(&mut dyn Ui));
+    fn group(&mut self, content: &mut dyn FnMut(&mut dyn Ui));
     fn main_menu_bar(&mut self, content: &mut dyn FnMut(&mut dyn Ui));
     fn menu(&mut self, label: &str, content: &mut dyn FnMut(&mut dyn Ui));
     fn tab_bar(&mut self, desc: &TabBarDesc, content: &mut dyn FnMut(&mut dyn Ui));
@@ -23,10 +24,13 @@ pub trait Ui {
     fn tooltip(&mut self, content: &mut dyn FnMut(&mut dyn Ui));
     fn disabled(&mut self, content: &mut dyn FnMut(&mut dyn Ui));
     fn with_id(&mut self, id: &str, content: &mut dyn FnMut(&mut dyn Ui));
+    fn with_style_color(&mut self, slot: UiStyleColor, color: UiColor, content: &mut dyn FnMut(&mut dyn Ui));
 
     fn text(&mut self, text: &str);
     fn text_disabled(&mut self, text: &str);
     fn separator(&mut self);
+    fn same_line(&mut self);
+    fn same_line_at(&mut self, x: f32);
     fn button(&mut self, label: &str) -> bool;
     fn small_button(&mut self, label: &str) -> bool;
     fn checkbox(&mut self, label: &str, value: &mut bool) -> bool;
@@ -43,6 +47,23 @@ pub trait Ui {
     fn collapsing_header(&mut self, label: &str, default_open: bool) -> bool;
     fn image(&mut self, texture: UiTextureId, size: [f32; 2]);
     fn image_button(&mut self, texture: UiTextureId, size: [f32; 2]) -> bool;
+
+    /// Immediate-mode interaction state for the most recently submitted item.
+    fn is_item_hovered(&self) -> bool;
+    fn is_item_clicked(&self, button: UiPointerButton) -> bool;
+    fn is_item_activated(&self) -> bool;
+    fn is_item_deactivated_after_edit(&self) -> bool;
+    fn is_item_toggled_open(&self) -> bool;
+    fn is_any_item_hovered(&self) -> bool;
+    fn is_window_hovered(&self) -> bool;
+    fn window_content_region_max(&self) -> [f32; 2];
+    fn calc_text_size(&self, text: &str) -> [f32; 2];
+
+    /// Pointer and keyboard state used by viewport tools and shortcuts.
+    fn is_mouse_clicked(&self, button: UiPointerButton) -> bool;
+    fn is_mouse_dragging(&self, button: UiPointerButton) -> bool;
+    fn is_mouse_released(&self, button: UiPointerButton) -> bool;
+    fn is_key_down(&self, key: UiKey) -> bool;
 
     /// Emits custom overlay drawing through the backend-provided painter.
     fn paint(&mut self, content: &mut dyn FnMut(&mut dyn UiPainter));
