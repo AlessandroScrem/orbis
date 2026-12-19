@@ -3,10 +3,10 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use imgui_wgpu::{RawTextureConfig, Renderer, RendererConfig, Texture};
-use imgui_winit_support::{HiDpiMode, WinitPlatform};
-use orbis_ui::{UiTextureId, UiTextureIdAllocator};
+use orbis_ui::{
+    UiEvent, UiInput, UiKey, UiModifiers, UiPointerButton, UiTextureId, UiTextureIdAllocator,
+};
 use wgpu::{Device, Extent3d, Queue, TextureFormat, TextureView};
-use winit::{event::Event, window::Window};
 
 /// Owns the Dear ImGui renderer and the mapping from ORBIS UI texture IDs
 /// to the renderer's native texture IDs.
@@ -51,8 +51,6 @@ impl ImguiRenderer {
     }
 
     /// Replaces the GPU resource associated with an existing UI ID.
-    ///
-    /// The public ID remains stable across resource replacement.
     pub fn update_texture(
         &mut self,
         device: &Device,
@@ -137,68 +135,99 @@ impl ImguiRenderer {
     }
 }
 
-/// Dear ImGui implementation of the ORBIS UI platform and renderer lifecycle.
-///
-/// Owns Dear ImGui, its Winit platform integration, the wgpu renderer, and
-/// the registry for textures exposed to UI composition. The application-facing
-/// `orbis-ui::Ui` adapter is added separately; native ImGui types are not part
-/// of this crate's public API.
+/// Dear ImGui backend. It receives toolkit-independent events and frame
+/// dimensions from the host; it has no dependency on a windowing library.
 pub struct ImguiBackend {
-    window: Arc<Window>,
     context: imgui::Context,
-    platform: WinitPlatform,
     renderer: ImguiRenderer,
+    input: UiInput,
 }
 
 impl ImguiBackend {
     pub fn new(
-        window: Arc<Window>,
         device: &Device,
         queue: &Queue,
         texture_format: TextureFormat,
     ) -> Self {
         let mut context = imgui::Context::create();
         context.set_ini_filename(None);
-
-        let mut platform = WinitPlatform::new(&mut context);
-        platform.attach_window(
-            context.io_mut(),
-            window.as_ref(),
-            HiDpiMode::Default,
-        );
-
         let renderer = ImguiRenderer::new(&mut context, device, queue, texture_format);
 
         Self {
-            window,
             context,
-            platform,
             renderer,
+            input: UiInput::default(),
         }
     }
 
-    /// Forwards a native Winit event to Dear ImGui.
-    pub fn handle_winit_event(&mut self, event: &Event<()>) {
-        self.platform
-            .handle_event::<()>(self.context.io_mut(), self.window.as_ref(), event);
+    /// Delivers an event that has already been translated by the platform layer.
+    pub fn handle_event(&mut self, event: UiEvent) {
+        let io = self.context.io_mut();
+
+        match event {
+            UiEvent::PointerMoved { position } => {
+                io.add_mouse_pos_event(position);
+                self.input.pointer_position = Some(position);
+            }
+            UiEvent::PointerButton { button, pressed } => {
+                if let Some(native) = mouse_button(button) {
+                    io.add_mouse_button_event(native, pressed);
+                }
+                match button {
+                    UiPointerButton::Primary => self.input.primary_down = pressed,
+                    UiPointerButton::Secondary => self.input.secondary_down = pressed,
+                    UiPointerButton::Middle => self.input.middle_down = pressed,
+                    UiPointerButton::Other(_) => {}
+                }
+            }
+            UiEvent::PointerWheel { delta } => io.add_mouse_wheel_event(delta),
+            UiEvent::Key { key, pressed } => {
+                if let Some(native) = key_code(key) {
+                    io.add_key_event(native, pressed);
+                }
+            }
+            UiEvent::Text(text) => {
+                for character in text.chars() {
+                    io.add_input_character(character);
+                }
+            }
+            UiEvent::ModifiersChanged(modifiers) => {
+                set_modifiers(io, modifiers);
+                self.input.modifiers = modifiers;
+            }
+            UiEvent::Focused(focused) => {
+                io.add_focus_event(focused);
+                self.input.focused = focused;
+            }
+            UiEvent::Resized { size, scale_factor } => {
+                io.display_size = [size[0] as f32, size[1] as f32];
+                let scale = scale_factor as f32;
+                io.display_framebuffer_scale = [scale, scale];
+            }
+        }
     }
 
-    /// Prepares the next frame using the host's frame timing.
-    pub fn begin_frame(&mut self, delta_seconds: f32) -> Result<(), String> {
-        self.context.io_mut().update_delta_time(Duration::from_secs_f32(
+    /// Starts a frame with host-provided timing and logical dimensions.
+    pub fn begin_frame(
+        &mut self,
+        delta_seconds: f32,
+        logical_size: [f32; 2],
+        scale_factor: f32,
+    ) {
+        let io = self.context.io_mut();
+        io.update_delta_time(Duration::from_secs_f32(
             delta_seconds.max(1.0 / 1000.0),
         ));
-        self.platform
-            .prepare_frame(self.context.io_mut(), self.window.as_ref())
-            .map_err(|error| format!("{error:?}"))
+        io.display_size = logical_size;
+        io.display_framebuffer_scale = [scale_factor, scale_factor];
     }
 
-    /// Internal native frame hook. The public application-facing adapter will
-    /// call this through the backend-neutral `orbis-ui::Ui` implementation.
-    pub(crate) fn build_frame(&mut self, build: impl FnOnce(&imgui::Ui)) {
+    /// Builds the UI for the current frame.
+    ///
+    /// The native ImGui UI value remains confined to this backend crate.
+    pub fn build_frame(&mut self, build: impl FnOnce(&imgui::Ui)) {
         let ui = self.context.frame();
         build(ui);
-        self.platform.prepare_render(ui, self.window.as_ref());
     }
 
     /// Encodes the UI pass into the host's command encoder.
@@ -219,6 +248,14 @@ impl ImguiBackend {
 
     pub fn want_capture_keyboard(&self) -> bool {
         self.context.io().want_capture_keyboard
+    }
+
+    pub fn input(&self) -> UiInput {
+        UiInput {
+            pointer_captured: self.context.io().want_capture_mouse,
+            keyboard_captured: self.context.io().want_capture_keyboard,
+            ..self.input
+        }
     }
 
     pub fn register_texture(
@@ -246,4 +283,40 @@ impl ImguiBackend {
     pub fn unregister_texture(&mut self, id: UiTextureId) -> bool {
         self.renderer.unregister_texture(id)
     }
+}
+
+fn mouse_button(button: UiPointerButton) -> Option<imgui::MouseButton> {
+    match button {
+        UiPointerButton::Primary => Some(imgui::MouseButton::Left),
+        UiPointerButton::Secondary => Some(imgui::MouseButton::Right),
+        UiPointerButton::Middle => Some(imgui::MouseButton::Middle),
+        UiPointerButton::Other(_) => None,
+    }
+}
+
+fn key_code(key: UiKey) -> Option<imgui::Key> {
+    match key {
+        UiKey::Tab => Some(imgui::Key::Tab),
+        UiKey::Enter => Some(imgui::Key::Enter),
+        UiKey::Escape => Some(imgui::Key::Escape),
+        UiKey::Space => Some(imgui::Key::Space),
+        UiKey::Backspace => Some(imgui::Key::Backspace),
+        UiKey::Delete => Some(imgui::Key::Delete),
+        UiKey::ArrowLeft => Some(imgui::Key::LeftArrow),
+        UiKey::ArrowRight => Some(imgui::Key::RightArrow),
+        UiKey::ArrowUp => Some(imgui::Key::UpArrow),
+        UiKey::ArrowDown => Some(imgui::Key::DownArrow),
+        UiKey::Home => Some(imgui::Key::Home),
+        UiKey::End => Some(imgui::Key::End),
+        UiKey::PageUp => Some(imgui::Key::PageUp),
+        UiKey::PageDown => Some(imgui::Key::PageDown),
+        UiKey::Character(_) | UiKey::Other(_) => None,
+    }
+}
+
+fn set_modifiers(io: &mut imgui::Io, modifiers: UiModifiers) {
+    io.add_key_event(imgui::Key::ModShift, modifiers.shift);
+    io.add_key_event(imgui::Key::ModCtrl, modifiers.control);
+    io.add_key_event(imgui::Key::ModAlt, modifiers.alt);
+    io.add_key_event(imgui::Key::ModSuper, modifiers.super_key);
 }
