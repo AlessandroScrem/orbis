@@ -37,6 +37,13 @@ pub struct MaterialDto {
 }
 
 #[derive(Clone, Debug)]
+pub struct TextureData {
+    pub id: orbis_engine::assets::TextureId,
+    pub name: String,
+    pub usage: orbis_engine::assets::texture_asset::TextureUsage,
+}
+
+#[derive(Clone, Debug)]
 pub enum InspectorSection {
     Transform(TransformData),
     Mesh(MeshData),
