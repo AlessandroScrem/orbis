@@ -14,8 +14,6 @@ mod ui;
 pub use assets::{AssetStore, MaterialId, TextureId};
 pub use engine::{Application, EngineRequestSink};
 pub use engine::statistics::EngineUiSnapshot;
-pub use ui::UiFrontend;
-pub use ui::UiTextures;
 pub use ui::UiWgpuBackendFactory;
 pub use orbis_ui::{Ui, UiEvent, UiFrameInfo, UiInput, UiKey, UiModifiers, UiPointerButton, UiTextureId};
 
@@ -92,7 +90,6 @@ impl<A: Application> Engine<A> {
         &mut self,
         window: std::sync::Arc<W>,
         window_size: (u32, u32),
-        hidpi_factor: f64,
     ) -> Option<String>
     where
         W: raw_window_handle::HasWindowHandle
@@ -101,7 +98,7 @@ impl<A: Application> Engine<A> {
             + Sync
             + 'static,
     {
-        self.inner.resume(window, window_size, hidpi_factor)
+        self.inner.resume(window, window_size)
     }
 
     pub fn handle_platform_message(&mut self, event: engine::PlatformEvent) {
@@ -126,14 +123,6 @@ impl<A: Application> Engine<A> {
         F: FnMut(&mut dyn Ui, &EngineUiSnapshot) -> Option<MaterialId>,
     {
         self.inner.tick_ui(minimized, frame, build)
-    }
-
-    pub fn tick<F: UiFrontend + ?Sized>(
-        &mut self,
-        minimized: bool,
-        frontend: &mut F,
-    ) -> Option<String> {
-        self.inner.tick(minimized, frontend)
     }
 
     pub fn should_exit(&self) -> bool {
