@@ -4,7 +4,7 @@ use crate::engine::{EngineRequest, PlatformEvent, RuntimeRequest};
 use crate::input::InputEvent;
 use crate::prelude::*;
 use crate::ui::{UiFrontend, UiWgpuBackendFactory};
-use orbis_ui::{UiEvent, UiTextureId};
+use orbis_ui::{Ui, UiEvent, UiFrameInfo, UiTextureId};
 use raw_window_handle::{HasDisplayHandle, HasWindowHandle};
 use std::sync::Arc;
 
@@ -220,6 +220,41 @@ impl<A: Application> Engine<A> {
         }
 
         Self::update_and_render_frame(app, requests, runtime_requests, runtime, frontend);
+        window_title
+    }
+
+    pub(crate) fn tick_ui<F>(
+        &mut self,
+        minimized: bool,
+        frame: UiFrameInfo,
+        mut build: F,
+    ) -> Option<String>
+    where
+        F: FnMut(&mut dyn Ui),
+    {
+        let Self {
+            app,
+            requests,
+            runtime_requests,
+            runtime,
+            ..
+        } = self;
+        let Some(runtime) = runtime else {
+            return None;
+        };
+
+        let window_title = Self::process_frame_events(app, requests, runtime_requests, runtime);
+        if minimized {
+            return window_title;
+        }
+
+        app.on_update(requests);
+        runtime.sync_gpu_assets(app.asset_store_mut(), runtime_requests);
+        let _ = runtime.update_ui(app.asset_store());
+        app.on_events(requests);
+        runtime.build_ui(frame, &mut build);
+        let render_input = app.render_data();
+        runtime.render_ui(render_input, app.asset_store());
         window_title
     }
 
