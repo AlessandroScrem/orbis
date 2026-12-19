@@ -21,6 +21,7 @@ pub(crate) struct UiCommands {
     hierarchy: Option<HierarchyData>,
     selection: Vec<EntityId>,
     inspector: Option<InspectorData>,
+    inspector_revision: u64,
     settings: Option<EditorSettingsData>,
     statistics: Option<EditorStatisticsData>,
     resource_stats: Option<EditorResourceStatsData>,
@@ -36,6 +37,7 @@ impl UiCommands {
             hierarchy: None,
             selection: Vec::new(),
             inspector: None,
+            inspector_revision: 0,
             settings: None,
             statistics: None,
             resource_stats: None,
@@ -91,6 +93,10 @@ impl UiCommands {
 
     pub(crate) fn inspector(&self) -> Option<&InspectorData> {
         self.inspector.as_ref()
+    }
+
+    pub(crate) fn inspector_revision(&self) -> u64 {
+        self.inspector_revision
     }
 
     pub(crate) fn settings(&self) -> Option<&EditorSettingsData> {
@@ -184,6 +190,7 @@ impl UiCommands {
             }
             (QuerySlot::Inspector, QueryResult::Inspector(data)) => {
                 self.inspector = data;
+                self.inspector_revision = self.inspector_revision.wrapping_add(1);
             }
             _ => {}
         }
@@ -234,13 +241,17 @@ impl UiCommands {
             }
             EditorEvent::TransformChanged { entity, transform } => {
                 self.apply_transform_changed(entity, transform);
+                self.inspector_revision = self.inspector_revision.wrapping_add(1);
             }
             EditorEvent::NameChanged { entity, name } => {
                 self.apply_name_changed(entity, name);
+                self.inspector_revision = self.inspector_revision.wrapping_add(1);
             }
             EditorEvent::LightChanged { entity, light } => {
                 self.apply_light_changed(entity, light);
+                self.inspector_revision = self.inspector_revision.wrapping_add(1);
             }
+            EditorEvent::InspectorChanged => self.request_inspector(),
             EditorEvent::SettingsChanged => {
                 self.request(QuerySlot::Settings, Query::Settings);
             }
