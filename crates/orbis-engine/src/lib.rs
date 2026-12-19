@@ -16,7 +16,7 @@ pub use engine::{Application, EngineRequestSink};
 pub use ui::UiFrontend;
 pub use ui::UiTextures;
 pub use ui::UiWgpuBackendFactory;
-pub use orbis_ui::{Ui, UiEvent, UiFrameInfo, UiInput, UiTextureId};
+pub use orbis_ui::{Ui, UiEvent, UiFrameInfo, UiInput, UiKey, UiModifiers, UiPointerButton, UiTextureId};
 
 pub use bounding_box::BoundingBox;
 
