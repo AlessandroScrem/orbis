@@ -4,6 +4,7 @@ mod main_wnd;
 mod menu_bar;
 mod properties;
 mod properties_material;
+mod properties_material_abstract;
 mod properties_transform;
 mod settings;
 mod tools;
