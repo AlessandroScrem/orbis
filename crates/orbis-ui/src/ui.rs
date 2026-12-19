@@ -1,6 +1,6 @@
 use crate::{
     ChildDesc, DragConfig, MenuItemDesc, SliderConfig, TabBarDesc, TreeNodeDesc,
-    UiColor, UiPainter, UiTextureId, WindowDesc,
+    UiPainter, UiTextureId, WindowDesc, UiInput,
 };
 
 /// Toolkit-independent operations used to compose ORBIS application UI.
@@ -50,5 +50,3 @@ pub trait Ui {
     /// Returns the input snapshot produced by the backend for the current frame.
     fn input(&self) -> UiInput;
 }
-
-use crate::UiInput;
