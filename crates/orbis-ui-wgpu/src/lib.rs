@@ -11,6 +11,16 @@ use orbis_ui::{UiBackend, UiTextureId};
 ///
 /// The trait is toolkit-agnostic: implementations may use ImGui or another
 /// UI library, while Engine only depends on this WGPU integration contract.
+/// Creates a WGPU UI backend after the host has initialized its device and surface format.
+pub trait UiWgpuBackendFactory {
+    fn create(
+        &self,
+        device: &wgpu::Device,
+        queue: &wgpu::Queue,
+        target_format: wgpu::TextureFormat,
+    ) -> Box<dyn UiWgpuBackend>;
+}
+
 pub trait UiWgpuBackend: UiBackend {
     /// Encodes the UI pass into the supplied command encoder and target.
     fn render(
