@@ -1,7 +1,9 @@
+mod factory;
 mod texture_key;
 mod traits;
 
 pub(crate) use texture_key::UiTextureKey;
+pub use factory::UiWgpuBackendFactory;
 pub use traits::UiTextures;
 
 use crate::engine::statistics::{EngineFrameStatistics, EngineResourceStatistics};
