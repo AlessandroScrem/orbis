@@ -34,6 +34,15 @@ impl MenuItemDesc {
     }
 }
 
+/// Semantic style slots that can be temporarily overridden while composing UI.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum UiStyleColor {
+    Text,
+    Button,
+    ButtonHovered,
+    ButtonActive,
+}
+
 /// Description of a tree node.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct TreeNodeDesc {
@@ -42,6 +51,8 @@ pub struct TreeNodeDesc {
     pub selected: bool,
     pub default_open: bool,
     pub leaf: bool,
+    pub open_on_arrow: bool,
+    pub open_on_double_click: bool,
 }
 
 impl TreeNodeDesc {
@@ -52,6 +63,8 @@ impl TreeNodeDesc {
             selected: false,
             default_open: false,
             leaf: false,
+            open_on_arrow: true,
+            open_on_double_click: true,
         }
     }
 }
