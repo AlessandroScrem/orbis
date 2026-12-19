@@ -310,9 +310,13 @@ impl<A: Application> ApplicationHandler for PlatformApplication<A> {
         );
         self.window = Some(window.clone());
         self.last_frame = Instant::now();
+        let scale_factor = window.scale_factor();
         self.engine.handle_ui_event(UiEvent::Resized {
-            size: [size.width, size.height],
-            scale_factor: window.scale_factor(),
+            size: [
+                (size.width as f64 / scale_factor).round() as u32,
+                (size.height as f64 / scale_factor).round() as u32,
+            ],
+            scale_factor,
         });
         window.request_redraw();
     }
