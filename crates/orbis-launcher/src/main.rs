@@ -1,7 +1,7 @@
 use orbis_app::{App, EditorConnection};
 use orbis_editor_ui::EditorUiFactory;
 use orbis_engine::Engine;
-use orbis_engine::UiWgpuBackendFactory;
+use orbis_ui_wgpu::UiWgpuBackendFactory;
 use orbis_ui_imgui::ImguiBackend;
 
 use clap::crate_version;
