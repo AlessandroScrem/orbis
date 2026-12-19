@@ -21,6 +21,8 @@ default = []
 save_tests = []
 
 [dependencies]
+orbis-ui = { path = "../orbis-ui" }
+orbis-ui-wgpu = { path = "../orbis-ui-wgpu" }
 raw-window-handle = "0.6.2"
 wgpu = "29.0"
 imgui-wgpu = "0.28.0"
