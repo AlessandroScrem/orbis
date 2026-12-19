@@ -114,7 +114,7 @@ fn draw_textures(
             .map_or(0, |index| index + 1);
         if ui.combo(&format!("{} Texture", slot.as_str()), &options, &mut selected) {
             if selected == 0 {
-                material.set_texture(None, slot, 0, None);
+                material.clear_texture(slot);
             } else if let Some(texture) = available.get(selected - 1) {
                 let coord = material.texture_coord(slot);
                 let transform = material.uvtransform(slot);
