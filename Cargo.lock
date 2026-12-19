@@ -2665,8 +2665,6 @@ dependencies = [
  "gltf",
  "half",
  "image",
- "imgui",
- "imgui-wgpu",
  "log",
  "mikktspace",
  "orbis-ui",
