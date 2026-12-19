@@ -207,7 +207,7 @@ impl<A: Application> Engine<A> {
         F: FnMut(
             &mut dyn Ui,
             &super::statistics::EngineUiSnapshot,
-        ) -> Option<crate::MaterialId>,
+        ) -> Option<u32>,
     {
         let Self {
             app,
@@ -233,7 +233,7 @@ impl<A: Application> Engine<A> {
         runtime.build_ui(frame, &mut |ui| {
             material_preview = build(ui, &ui_snapshot);
         });
-        runtime.set_material_preview(material_preview);
+        runtime.set_material_preview(material_preview.map(crate::MaterialId::from_raw));
         let render_input = app.render_data();
         runtime.render(render_input, app.asset_store());
         window_title
