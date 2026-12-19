@@ -1,8 +1,7 @@
 use orbis_app::editor::{
     EditorConnection, EditorResourceStatsData, EditorStatisticsData, ResourceStatsData,
 };
-use orbis_editor_ui::{EditorUiComposition, EditorUiSnapshot};
-use orbis_editor_ui::ui_commands::UiCommands;
+use orbis_editor_ui::{EditorUiSession, EditorUiSnapshot};
 use orbis_platform::{PlatformUi, PlatformUiFactory};
 
 /// Creates the editor frontend and adapts Engine frame data at the application boundary.
@@ -17,15 +16,13 @@ impl EditorUiFactory {
 }
 
 struct EditorUiFrontend {
-    commands: UiCommands,
-    composition: EditorUiComposition,
+    session: EditorUiSession,
 }
 
 impl EditorUiFrontend {
     fn new(connection: EditorConnection, adapter_string: String) -> Self {
         Self {
-            commands: UiCommands::new(connection),
-            composition: EditorUiComposition::new(adapter_string),
+            session: EditorUiSession::new(connection, adapter_string),
         }
     }
 }
@@ -52,7 +49,7 @@ impl PlatformUi for EditorUiFrontend {
                 estimated_bytes: value.estimated_bytes,
             }
         };
-        self.commands.update_statistics(
+        self.session.update_statistics(
             EditorStatisticsData {
                 fps: frame.fps,
                 frametime: frame.frame_time,
@@ -78,15 +75,8 @@ impl PlatformUi for EditorUiFrontend {
             shadow_map: snapshot.shadow_map,
             material_preview: snapshot.material_preview,
         };
-        self.commands.process();
-        self.composition.update(&self.commands);
-        self.composition
-            .build(
-                ui,
-                self.commands.command_client(),
-                &editor_snapshot,
-                self.commands.textures(),
-            )
+        self.session
+            .build(ui, &editor_snapshot)
             .map(|material| material.raw())
     }
 }
