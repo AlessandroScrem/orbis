@@ -161,7 +161,7 @@ impl<A: Application> Engine<A> {
 
         debug!("App resumed");
         self.app.init();
-        let (runtime, imgui_context) = Runtime::new(
+        let (runtime, _imgui_context) = Runtime::new(
             window,
             window_size,
             hidpi_factor,
@@ -169,7 +169,7 @@ impl<A: Application> Engine<A> {
         );
         let adapter_string = runtime.gpu_context.get_adapter_string();
         self.runtime = Some(runtime);
-        Some((imgui_context, adapter_string))
+        Some(adapter_string)
     }
 
     /// Dispatches platform lifecycle messages without routing them through the app command bus.
