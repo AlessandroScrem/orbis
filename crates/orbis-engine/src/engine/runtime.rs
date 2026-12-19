@@ -49,7 +49,7 @@ impl Runtime {
         window: Arc<W>,
         window_size: (u32, u32),
         hidpi_factor: f64,
-        ui_backend_factory: Option<&mut dyn UiWgpuBackendFactory>,
+        ui_backend_factory: Option<&dyn UiWgpuBackendFactory>,
     ) -> (Self, imgui::Context)
     where
         W: HasWindowHandle + HasDisplayHandle + Send + Sync + 'static,
