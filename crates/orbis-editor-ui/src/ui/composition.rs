@@ -18,13 +18,13 @@ pub struct EditorUiComposition {
 }
 
 impl EditorUiComposition {
-    pub fn new() -> Self {
+    pub fn new(adapter_string: String) -> Self {
         Self {
             viewport: ViewportUi::default(),
             menu_bar: MenuBarUi::default(),
             entity_list: EntityListUi::default(),
             properties: PropertyUi::default(),
-            settings: SettingsUi::default(),
+            settings: SettingsUi::new(adapter_string),
         }
     }
 
@@ -55,7 +55,7 @@ impl EditorUiComposition {
 
 impl Default for EditorUiComposition {
     fn default() -> Self {
-        Self::new()
+        Self::new(String::new())
     }
 }
 
