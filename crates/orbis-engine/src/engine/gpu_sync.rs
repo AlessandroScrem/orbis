@@ -9,7 +9,7 @@ use crate::gpu::{
     BindgroupLayoutKind, GpuCache, GpuContext, GpuManager, GpuMaterial, GpuMesh, GpuTextureCache,
     IblManager,
 };
-use crate::renderer::{ImguiRender, MaterialPreviewRenderer};
+use crate::renderer::MaterialPreviewRenderer;
 use rayon::iter::{IntoParallelIterator, ParallelIterator};
 use std::collections::{HashMap, HashSet};
 use std::sync::mpsc::{self, Receiver, Sender};
@@ -129,7 +129,6 @@ pub(crate) fn sync_gpu_assets(
     texture_loader: &mut TextureLoadService,
     gpu_manager: &mut GpuManager,
     ibl_manager: &mut IblManager,
-    imgui_render: &mut ImguiRender,
     hdr_vec: &mut Vec<(TextureId, IblId)>,
     material_preview_renderer: &mut MaterialPreviewRenderer,
 ) {
@@ -140,7 +139,6 @@ pub(crate) fn sync_gpu_assets(
         &gpu_context.as_ref(),
         &mut gpu_cache.textures,
         texture_loader,
-        Some(imgui_render),
         changes.textures,
     );
 
@@ -215,7 +213,6 @@ fn sync_textures(
     gpu_context: &crate::gpu::GpuContextRef<'_>,
     texture_cache: &mut GpuTextureCache,
     texture_loader: &mut TextureLoadService,
-    mut imgui_render: Option<&mut ImguiRender>,
     changes: TextureAssetChanges,
 ) -> TextureChanges {
     let mut jobs = Vec::new();
@@ -228,14 +225,14 @@ fn sync_textures(
         };
 
         let cpu_data = asset_store.take_texture_data(id);
-        remove_gpu_texture(texture_cache, imgui_render.as_deref_mut(), id);
+        texture_cache.remove(id);
         jobs.push((id, desc, cpu_data));
     }
 
     for id in changes.removed {
         changed.insert(id);
         texture_loader.invalidate(id);
-        remove_gpu_texture(texture_cache, imgui_render.as_deref_mut(), id);
+        texture_cache.remove(id);
     }
 
     texture_loader.request(jobs);
@@ -244,13 +241,7 @@ fn sync_textures(
         match result {
             Ok(data) => {
                 let texture = GpuTextureBuilder::from_cpu(data).build(gpu_context);
-                register_gpu_texture(
-                    texture_cache,
-                    imgui_render.as_deref_mut(),
-                    &gpu_context.device,
-                    id,
-                    texture,
-                );
+                texture_cache.insert(id, texture);
             }
             Err(Some(cpu_data)) => asset_store.restore_texture_data(id, cpu_data),
             Err(None) => {}
@@ -389,31 +380,6 @@ fn select_fallback_ibl(hdr_vec: &[(TextureId, IblId)], requests: &mut Vec<Runtim
         requests.push(RuntimeRequest::UpdateIblMaps(*id));
     } else {
         requests.push(RuntimeRequest::ClearIblMaps);
-    }
-}
-
-fn register_gpu_texture(
-    cache: &mut GpuTextureCache,
-    imgui: Option<&mut ImguiRender>,
-    device: &wgpu::Device,
-    id: TextureId,
-    texture: crate::gpu::texture::GpuTexture,
-) {
-    cache.insert(id, texture);
-    let texture = cache
-        .get(id)
-        .expect("registered GPU texture must be available");
-    if let Some(imgui) = imgui {
-        imgui
-            .registry
-            .add_asset(&mut imgui.renderer, device, id, texture);
-    }
-}
-
-fn remove_gpu_texture(cache: &mut GpuTextureCache, imgui: Option<&mut ImguiRender>, id: TextureId) {
-    cache.remove(id);
-    if let Some(imgui) = imgui {
-        imgui.registry.remove_asset(&mut imgui.renderer, id);
     }
 }
 
