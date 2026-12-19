@@ -25,8 +25,6 @@ orbis-ui = { path = "../orbis-ui" }
 orbis-ui-wgpu = { path = "../orbis-ui-wgpu" }
 raw-window-handle = "0.6.2"
 wgpu = "29.0"
-imgui-wgpu = "0.28.0"
-imgui = { version = "0.12.0", features = ["docking", "tables-api"] }
 cgmath = "0.18.0"
 bytemuck = { version = "1.16", features = ["derive"] }
 mikktspace = { version = "0.3.0", default-features = false, features = ["glam"] }
