@@ -3,7 +3,7 @@ use super::{EntityListUi, MenuBarUi, PropertyUi, SettingsUi, ViewportUi};
 use crate::ui::tools;
 use orbis_app::editor::EditorCommandClient;
 use orbis_engine::{UiFrontend, UiTextures};
-use orbis_platform::{PlatformUi, UiFrontendFactory};
+use orbis_platform::{PlatformUi, PlatformUiFactory};
 
 use imgui::Ui;
 use imgui_winit_support::WinitPlatform;
@@ -175,18 +175,50 @@ impl EditorUiFactory {
     }
 }
 
-impl UiFrontendFactory for EditorUiFactory {
+struct AbstractUiLayer {
+    commands: UiCommands,
+    composition: super::EditorUiComposition,
+}
+
+impl AbstractUiLayer {
+    fn new(connection: orbis_app::editor::EditorConnection) -> Self {
+        Self {
+            commands: UiCommands::new(connection),
+            composition: super::EditorUiComposition::new(),
+        }
+    }
+}
+
+impl PlatformUiFactory for EditorUiFactory {
     fn create(
         &mut self,
-        window: Arc<Window>,
-        context: imgui::Context,
-        adapter_string: String,
+        _window: Arc<Window>,
+        _adapter_string: String,
     ) -> Box<dyn PlatformUi> {
         let connection = self
             .connection
             .take()
             .expect("editor UI factory can only create one frontend");
-        Box::new(UiLayer::new(window, context, adapter_string, connection))
+        Box::new(AbstractUiLayer::new(connection))
+    }
+}
+
+impl PlatformUi for AbstractUiLayer {
+    fn build(
+        &mut self,
+        ui: &mut dyn orbis_engine::Ui,
+        snapshot: &orbis_engine::EngineUiSnapshot,
+    ) -> Option<orbis_engine::MaterialId> {
+        self.commands
+            .update_statistics(snapshot.frame.clone(), snapshot.resources.clone());
+        self.commands.process();
+        self.composition.update(&self.commands);
+        self.composition.build(
+            ui,
+            self.commands.command_client(),
+            snapshot,
+            self.commands.textures(),
+        )
     }
 }
 
