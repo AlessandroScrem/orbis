@@ -13,10 +13,9 @@ use crate::gpu::{
     IblManager, ShadowManager,
 };
 use crate::input::{Input, InputEvent, InputFrame};
-use crate::renderer::ImguiRender;
 use crate::renderer::scene_renderer::SceneRenderContext;
 use crate::renderer::{MaterialPreviewRenderer, RenderFrameInput, SceneRenderer};
-use crate::ui::{UiTextures, UiWgpuBackendFactory};
+use crate::ui::UiWgpuBackendFactory;
 use orbis_ui::{Ui, UiEvent, UiFrameInfo, UiInput, UiTextureId};
 use orbis_ui_wgpu::UiWgpuBackend;
 use raw_window_handle::{HasDisplayHandle, HasWindowHandle};
@@ -42,7 +41,6 @@ pub(crate) struct Runtime {
     pub input: Input,
     pub scene_renderer: SceneRenderer,
     pub material_preview_renderer: MaterialPreviewRenderer,
-    pub imgui_render: ImguiRender,
     ui_backend: Option<Box<dyn UiWgpuBackend>>,
     ui_asset_textures: HashMap<TextureId, RegisteredUiTexture>,
     ui_shadow_map: Option<UiTextureId>,
@@ -58,13 +56,11 @@ impl Runtime {
     pub(crate) fn new<W>(
         window: Arc<W>,
         window_size: (u32, u32),
-        hidpi_factor: f64,
         ui_backend_factory: Option<&dyn UiWgpuBackendFactory>,
-    ) -> (Self, imgui::Context)
+    ) -> Self
     where
         W: HasWindowHandle + HasDisplayHandle + Send + Sync + 'static,
     {
-        let mut imgui_context = imgui::Context::create();
         let gpu_context = GpuContext::default();
         let gpu_surface = GpuSurface::new(
             gpu_context.adapter(),
@@ -79,13 +75,6 @@ impl Runtime {
                 gpu_surface.get_config().format,
             )
         });
-        let mut imgui_render = ImguiRender::new(
-            &gpu_context.device,
-            &gpu_context.queue,
-            hidpi_factor,
-            &mut imgui_context,
-            gpu_surface.get_config().format,
-        );
         let gpu_cache = GpuCache {
             textures: GpuTextureCache::new(&gpu_context.as_ref()),
             material: GpuMaterialCache::default(),
@@ -97,12 +86,6 @@ impl Runtime {
         );
         let gpu_manager = GpuManager::new(&gpu_context.as_ref(), width, height);
         let shadow_manager = ShadowManager::new(&gpu_context.as_ref());
-        imgui_render.registry.add(
-            &mut imgui_render.renderer,
-            &gpu_context.device,
-            shadow_manager.get_rgba_id(),
-            shadow_manager.get_rgba(),
-        );
         let ibl_manager = IblManager::new(&gpu_context.as_ref());
         let pipeline_manager = PipelineManager::new(
             &gpu_context.device,
@@ -114,7 +97,6 @@ impl Runtime {
             input: Input::new(),
             scene_renderer,
             material_preview_renderer: MaterialPreviewRenderer::new(&gpu_context.device),
-            imgui_render,
             ui_backend,
             ui_asset_textures: HashMap::new(),
             ui_shadow_map: None,
@@ -134,7 +116,7 @@ impl Runtime {
             texture_loader: TextureLoadService::new(),
             ui_statistics: UiStatistics::default(),
         };
-        (runtime, imgui_context)
+        runtime
     }
 
     pub(crate) fn build_ui(
@@ -285,7 +267,6 @@ impl Runtime {
             &mut self.texture_loader,
             &mut self.gpu_manager,
             &mut self.ibl_manager,
-            &mut self.imgui_render,
             &mut self.hdr_vec,
             &mut self.material_preview_renderer,
         );
@@ -428,13 +409,6 @@ impl Runtime {
         }
     }
 
-    pub(crate) fn ui_textures(&self) -> UiTextures {
-        self.imgui_render.registry.ui_textures(
-            self.shadow_manager.get_rgba_id(),
-            self.material_preview_renderer.texture_key(),
-        )
-    }
-
     pub(crate) fn set_material_preview(&mut self, material: Option<crate::MaterialId>) {
         self.material_preview_renderer.set_material(material);
     }
@@ -443,24 +417,14 @@ impl Runtime {
         &mut self,
         render_input: RenderFrameInput<'_>,
         asset_store: &AssetStore,
-        draw_data: &imgui::DrawData,
     ) {
-        self.render_frame(render_input, asset_store, Some(draw_data));
-    }
-
-    pub(crate) fn render_ui(
-        &mut self,
-        render_input: RenderFrameInput<'_>,
-        asset_store: &AssetStore,
-    ) {
-        self.render_frame(render_input, asset_store, None);
+        self.render_frame(render_input, asset_store);
     }
 
     fn render_frame(
         &mut self,
         render_input: RenderFrameInput<'_>,
         asset_store: &AssetStore,
-        draw_data: Option<&imgui::DrawData>,
     ) {
         let mut encoder = self.gpu_context.create_encoder();
         if let Some(frame) = self.gpu_surface.get_frame() {
@@ -483,30 +447,15 @@ impl Runtime {
             self.scene_renderer
                 .render(&mut context, &mut encoder, &target, &frame_data);
 
-            if let Some(preview_texture) = self.material_preview_renderer.render(
+            self.material_preview_renderer.render(
                 &mut encoder,
                 &self.gpu_context,
                 &self.gpu_manager,
                 &self.gpu_cache,
                 &self.pipeline_manager,
-            ) {
-                self.imgui_render.registry.add(
-                    &mut self.imgui_render.renderer,
-                    &self.gpu_context.device,
-                    self.material_preview_renderer.texture_key(),
-                    &preview_texture,
-                );
-            }
+            );
 
-            if let Some(draw_data) = draw_data {
-                self.imgui_render.render(
-                    draw_data,
-                    &mut encoder,
-                    &target,
-                    &self.gpu_context.device,
-                    &self.gpu_context.queue,
-                );
-            } else if let Some(backend) = self.ui_backend.as_mut() {
+            if let Some(backend) = self.ui_backend.as_mut() {
                 if let Err(error) = backend.render(
                     &mut encoder,
                     &target,
