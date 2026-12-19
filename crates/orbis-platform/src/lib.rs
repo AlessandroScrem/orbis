@@ -3,7 +3,7 @@ use std::sync::Arc;
 use orbis_engine::engine::PlatformEvent;
 use orbis_engine::input::{InputEvent, KeyButton, MouseButton};
 use orbis_engine::math::Vec2;
-use orbis_engine::{Application, Engine};
+use orbis_engine::{Application, Engine, UiFrameInfo};
 use winit::{
     application::ApplicationHandler,
     dpi::{PhysicalPosition, PhysicalSize},
@@ -16,11 +16,15 @@ use winit::{
     window::{Window, WindowAttributes, WindowId},
 };
 use orbis_engine::{UiEvent, UiKey, UiModifiers, UiPointerButton};
+use std::time::Instant;
 
 /// Winit-specific half of an application UI frontend.
 pub trait PlatformUi: orbis_engine::UiFrontend {
     fn handle_event(&mut self, window: &Window, event: &Event<()>);
     fn want_capture_mouse(&self) -> bool;
+
+    /// Builds the toolkit-independent UI when an abstract backend is configured.
+    fn build_abstract(&mut self, _ui: &mut dyn orbis_engine::Ui) {}
 }
 
 /// Creates the application UI after the engine has initialized its ImGui context.
@@ -39,6 +43,7 @@ struct PlatformApplication<A: Application> {
     ui_frontend: Option<Box<dyn PlatformUi>>,
     size: PhysicalSize<u32>,
     window: Option<Arc<Window>>,
+    last_frame: Instant,
 }
 
 impl<A: Application> PlatformApplication<A> {
@@ -54,6 +59,7 @@ impl<A: Application> PlatformApplication<A> {
             ui_frontend: None,
             size: PhysicalSize::new(width, height),
             window: None,
+            last_frame: Instant::now(),
         }
     }
 
@@ -303,6 +309,7 @@ impl<A: Application> ApplicationHandler for PlatformApplication<A> {
                 .create(window.clone(), context, adapter_string),
         );
         self.window = Some(window.clone());
+        self.last_frame = Instant::now();
         self.engine.handle_ui_event(UiEvent::Resized {
             size: [size.width, size.height],
             scale_factor: window.scale_factor(),
@@ -323,10 +330,16 @@ impl<A: Application> ApplicationHandler for PlatformApplication<A> {
         for ui_event in translate_ui_events(&event, window.as_ref()) {
             self.engine.handle_ui_event(ui_event);
         }
-        let capture_mouse = self.ui_frontend.as_mut().is_some_and(|ui| {
-            ui.handle_event(window.as_ref(), &event);
-            ui.want_capture_mouse()
-        });
+        let capture_mouse = if self.engine.has_ui_backend() {
+            self.engine
+                .ui_input()
+                .is_some_and(|input| input.pointer_captured)
+        } else {
+            self.ui_frontend.as_mut().is_some_and(|ui| {
+                ui.handle_event(window.as_ref(), &event);
+                ui.want_capture_mouse()
+            })
+        };
         if let Some(input_event) = translate_input_event(&event) {
             self.engine.handle_input_event(input_event, capture_mouse);
         }
@@ -366,10 +379,16 @@ impl<A: Application> ApplicationHandler for PlatformApplication<A> {
         for ui_event in translate_ui_events(&evt, window.as_ref()) {
             self.engine.handle_ui_event(ui_event);
         }
-        let capture_mouse = self.ui_frontend.as_mut().is_some_and(|ui| {
-            ui.handle_event(window.as_ref(), &evt);
-            ui.want_capture_mouse()
-        });
+        let capture_mouse = if self.engine.has_ui_backend() {
+            self.engine
+                .ui_input()
+                .is_some_and(|input| input.pointer_captured)
+        } else {
+            self.ui_frontend.as_mut().is_some_and(|ui| {
+                ui.handle_event(window.as_ref(), &evt);
+                ui.want_capture_mouse()
+            })
+        };
         if let Some(input_event) = translate_input_event(&evt) {
             self.engine.handle_input_event(input_event, capture_mouse);
         }
@@ -386,10 +405,34 @@ impl<A: Application> ApplicationHandler for PlatformApplication<A> {
                 });
             }
             WindowEvent::RedrawRequested => {
-                if !is_minimized(window.as_ref())
-                    && let Some(ui) = self.ui_frontend.as_mut()
-                    && let Some(title) = self.engine.tick(false, ui.as_mut())
-                {
+                if is_minimized(window.as_ref()) {
+                    return;
+                }
+
+                let scale_factor = window.scale_factor() as f32;
+                let size = window.inner_size();
+                let frame = UiFrameInfo {
+                    delta_seconds: self.last_frame.elapsed().as_secs_f32(),
+                    logical_size: [
+                        size.width as f32 / scale_factor,
+                        size.height as f32 / scale_factor,
+                    ],
+                    scale_factor,
+                };
+                self.last_frame = Instant::now();
+
+                let title = if self.engine.has_ui_backend() {
+                    self.ui_frontend.as_mut().and_then(|ui| {
+                        self.engine
+                            .tick_ui(false, frame, |abstract_ui| ui.build_abstract(abstract_ui))
+                    })
+                } else {
+                    self.ui_frontend
+                        .as_mut()
+                        .and_then(|ui| self.engine.tick(false, ui.as_mut()))
+                };
+
+                if let Some(title) = title {
                     set_window_title(window.as_ref(), &title);
                 }
             }
