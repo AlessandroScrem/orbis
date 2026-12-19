@@ -48,7 +48,9 @@ pub trait Ui {
     fn menu_item(&mut self, desc: &MenuItemDesc) -> bool;
     fn collapsing_header(&mut self, label: &str, default_open: bool) -> bool;
     fn image(&mut self, texture: UiTextureId, size: [f32; 2]);
-    fn image_button(&mut self, texture: UiTextureId, size: [f32; 2]) -> bool;
+    /// Displays an image as a button. `id` must be stable and unique among
+    /// sibling widgets, independently of the texture being displayed.
+    fn image_button(&mut self, id: &str, texture: UiTextureId, size: [f32; 2]) -> bool;
 
     /// Immediate-mode interaction state for the most recently submitted item.
     fn is_item_hovered(&self) -> bool;
