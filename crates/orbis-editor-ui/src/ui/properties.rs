@@ -30,7 +30,7 @@ impl PropertyUi {
         &mut self,
         ui: &mut dyn orbis_ui::Ui,
         commands: &orbis_app::editor::EditorCommandClient,
-        snapshot: &orbis_engine::EngineUiSnapshot,
+        material_preview_texture: Option<orbis_ui::UiTextureId>,
         textures: &[orbis_app::editor::TextureData],
     ) -> Option<orbis_engine::MaterialId> {
         use orbis_app::editor::{EntityCommand, InspectorSection, TransformData};
@@ -167,7 +167,7 @@ impl PropertyUi {
                                 }
 
                                 if material_preview.is_some()
-                                    && let Some(texture) = snapshot.material_preview
+                                    && let Some(texture) = material_preview_texture
                                 {
                                     ui.separator();
                                     ui.text("Material Preview");
