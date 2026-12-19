@@ -62,6 +62,7 @@ pub struct UiLayer {
     timestep: crate::timestep::Timestep,
     stack: UiStack,
     commands: UiCommands,
+    abstract_composition: super::EditorUiComposition,
 }
 
 impl UiLayer {
@@ -99,6 +100,7 @@ impl UiLayer {
             timestep: crate::timestep::Timestep::new(),
             stack: ui,
             commands: UiCommands::new(connection),
+            abstract_composition: super::EditorUiComposition::new(),
         }
     }
 
@@ -205,6 +207,13 @@ impl UiFrontend for UiLayer {
 }
 
 impl PlatformUi for UiLayer {
+    fn build_abstract(&mut self, ui: &mut dyn orbis_engine::Ui) {
+        self.commands.process();
+        self.abstract_composition.update(&self.commands);
+        self.abstract_composition
+            .build(ui, self.commands.command_client());
+    }
+
     fn want_capture_mouse(&self) -> bool {
         UiLayer::want_capture_mouse(self)
     }
