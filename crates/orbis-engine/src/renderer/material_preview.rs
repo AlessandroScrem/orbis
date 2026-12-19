@@ -221,6 +221,26 @@ impl MaterialPreviewRenderer {
         self.texture_key
     }
 
+    pub(crate) fn ui_texture(
+        &self,
+    ) -> Option<(std::sync::Arc<wgpu::Texture>, std::sync::Arc<wgpu::TextureView>, wgpu::Extent3d)> {
+        let material = self.displayed_material?;
+        if self.active_material != Some(material) {
+            return None;
+        }
+
+        let target = &self.cache.get(&material)?.target;
+        Some((
+            target.target.clone(),
+            target.target_view.clone(),
+            wgpu::Extent3d {
+                width: MaterialPreviewTarget::SIZE,
+                height: MaterialPreviewTarget::SIZE,
+                depth_or_array_layers: 1,
+            },
+        ))
+    }
+
     pub fn invalidate_environment(&mut self) {
         self.environment_revision = self.environment_revision.wrapping_add(1);
     }
