@@ -2,7 +2,7 @@ use orbis_app::editor::{
     EditorCommandClient, EditorConnection, EditorEvent, EditorResourceStatsData,
     EditorSettingsData, EditorStatisticsData, EntityId, HierarchyData, IblData, InspectorData,
     InspectorSection, LightData, Query, QueryId, QueryResponse, QueryResult, ResourceStatsData,
-    SceneSettingsData, TransformData,
+    SceneSettingsData, TextureData, TransformData,
 };
 use std::collections::HashMap;
 
@@ -14,6 +14,7 @@ enum QuerySlot {
     Settings,
     SceneSettings,
     Ibls,
+    Textures,
 }
 
 pub(crate) struct UiCommands {
@@ -27,6 +28,7 @@ pub(crate) struct UiCommands {
     resource_stats: Option<EditorResourceStatsData>,
     scene_settings: SceneSettingsData,
     ibls: Vec<IblData>,
+    textures: Vec<TextureData>,
     pending_queries: HashMap<QueryId, QuerySlot>,
 }
 
@@ -43,6 +45,7 @@ impl UiCommands {
             resource_stats: None,
             scene_settings: SceneSettingsData::default(),
             ibls: Vec::new(),
+            textures: Vec::new(),
             pending_queries: HashMap::new(),
         }
     }
@@ -115,6 +118,10 @@ impl UiCommands {
         &self.scene_settings
     }
 
+    pub(crate) fn textures(&self) -> &[TextureData] {
+        &self.textures
+    }
+
     pub(crate) fn ibls(&self) -> &[IblData] {
         &self.ibls
     }
@@ -141,6 +148,7 @@ impl UiCommands {
         self.request(QuerySlot::Settings, Query::Settings);
         self.request(QuerySlot::SceneSettings, Query::SceneSettings);
         self.request(QuerySlot::Ibls, Query::Ibls);
+        self.request(QuerySlot::Textures, Query::Textures);
     }
 
     fn invalidate_all(&mut self) {
@@ -150,6 +158,7 @@ impl UiCommands {
         self.resource_stats = None;
         self.scene_settings = SceneSettingsData::default();
         self.ibls.clear();
+        self.textures.clear();
         self.pending_queries.clear();
 
         self.inspector = None;
@@ -183,6 +192,9 @@ impl UiCommands {
             }
             (QuerySlot::Ibls, QueryResult::Ibls(data)) => {
                 self.ibls = data;
+            }
+            (QuerySlot::Textures, QueryResult::Textures(data)) => {
+                self.textures = data;
             }
             (QuerySlot::Selection, QueryResult::Selection(selection)) => {
                 self.selection = selection;
