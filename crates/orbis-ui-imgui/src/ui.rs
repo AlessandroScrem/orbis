@@ -125,7 +125,7 @@ impl Ui for ImguiUi<'_> {
     }
 
     fn disabled(&mut self, content: &mut dyn FnMut(&mut dyn Ui)) {
-        self.ui.disabled(|| self.nested(content));
+        self.ui.disabled(true, || self.nested(content));
     }
 
     fn with_id(&mut self, id: &str, content: &mut dyn FnMut(&mut dyn Ui)) {
