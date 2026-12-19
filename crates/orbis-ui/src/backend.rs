@@ -23,9 +23,6 @@ pub trait UiBackend {
     /// Builds the application UI for the current frame.
     fn build(&mut self, content: &mut dyn FnMut(&mut dyn Ui));
 
-    /// Finalizes the current UI frame.
-    fn end_frame(&mut self);
-
     /// Returns the input/capture state produced by the backend.
     fn input(&self) -> UiInput;
 }
