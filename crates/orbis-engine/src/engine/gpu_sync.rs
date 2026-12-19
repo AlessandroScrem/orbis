@@ -495,7 +495,6 @@ mod tests {
             &gpu,
             &mut texture_cache,
             &mut loader,
-            None,
             changes.textures,
         );
 
