@@ -290,7 +290,7 @@ impl Runtime {
             textures: self
                 .ui_asset_textures
                 .iter()
-                .map(|(id, registered)| (*id, registered.id))
+                .map(|(id, registered)| (id.raw(), registered.id))
                 .collect(),
             shadow_map: self.ui_shadow_map,
             material_preview: self.ui_material_preview.as_ref().map(|texture| texture.id),
