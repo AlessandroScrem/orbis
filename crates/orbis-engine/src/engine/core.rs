@@ -238,7 +238,7 @@ impl<A: Application> Engine<A> {
         mut build: F,
     ) -> Option<String>
     where
-        F: FnMut(&mut dyn Ui),
+        F: FnMut(&mut dyn Ui, &super::statistics::EngineUiSnapshot),
     {
         let Self {
             app,
