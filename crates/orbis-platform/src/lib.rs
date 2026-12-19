@@ -18,34 +18,27 @@ use winit::{
 use orbis_engine::{UiEvent, UiKey, UiModifiers, UiPointerButton};
 use std::time::Instant;
 
-/// Winit-specific half of an application UI frontend.
-pub trait PlatformUi: orbis_engine::UiFrontend {
-    fn handle_event(&mut self, window: &Window, event: &Event<()>);
-    fn want_capture_mouse(&self) -> bool;
-
-    /// Builds the toolkit-independent UI when an abstract backend is configured.
-    fn build_abstract(
+/// Application-owned UI composition built through the toolkit-independent UI contract.
+pub trait PlatformUi {
+    fn build(
         &mut self,
-        _ui: &mut dyn orbis_engine::Ui,
-        _snapshot: &orbis_engine::EngineUiSnapshot,
-    ) -> Option<orbis_engine::MaterialId> {
-        None
-    }
+        ui: &mut dyn orbis_engine::Ui,
+        snapshot: &orbis_engine::EngineUiSnapshot,
+    ) -> Option<orbis_engine::MaterialId>;
 }
 
-/// Creates the application UI after the engine has initialized its ImGui context.
-pub trait UiFrontendFactory {
+/// Creates the application UI without exposing a toolkit context to Platform.
+pub trait PlatformUiFactory {
     fn create(
         &mut self,
         window: Arc<Window>,
-        context: imgui::Context,
         adapter_string: String,
     ) -> Box<dyn PlatformUi>;
 }
 
 struct PlatformApplication<A: Application> {
     engine: Engine<A>,
-    ui_factory: Box<dyn UiFrontendFactory>,
+    ui_factory: Box<dyn PlatformUiFactory>,
     ui_frontend: Option<Box<dyn PlatformUi>>,
     size: PhysicalSize<u32>,
     window: Option<Arc<Window>>,
@@ -55,7 +48,7 @@ struct PlatformApplication<A: Application> {
 impl<A: Application> PlatformApplication<A> {
     fn new(
         engine: Engine<A>,
-        ui_factory: Box<dyn UiFrontendFactory>,
+        ui_factory: Box<dyn PlatformUiFactory>,
         width: u32,
         height: u32,
     ) -> Self {
@@ -303,7 +296,7 @@ impl<A: Application> ApplicationHandler for PlatformApplication<A> {
 
         let window = create_window(event_loop, self.size);
         let size = window.inner_size();
-        let Some((context, adapter_string)) = self.engine.resume(
+        let Some(adapter_string) = self.engine.resume(
             window.clone(),
             (size.width, size.height),
             window.scale_factor(),
@@ -312,7 +305,7 @@ impl<A: Application> ApplicationHandler for PlatformApplication<A> {
         };
         self.ui_frontend = Some(
             self.ui_factory
-                .create(window.clone(), context, adapter_string),
+                .create(window.clone(), adapter_string),
         );
         self.window = Some(window.clone());
         self.last_frame = Instant::now();
@@ -340,16 +333,10 @@ impl<A: Application> ApplicationHandler for PlatformApplication<A> {
         for ui_event in translate_ui_events(&event, window.as_ref()) {
             self.engine.handle_ui_event(ui_event);
         }
-        let capture_mouse = if self.engine.has_ui_backend() {
-            self.engine
-                .ui_input()
-                .is_some_and(|input| input.pointer_captured)
-        } else {
-            self.ui_frontend.as_mut().is_some_and(|ui| {
-                ui.handle_event(window.as_ref(), &event);
-                ui.want_capture_mouse()
-            })
-        };
+        let capture_mouse = self
+            .engine
+            .ui_input()
+            .is_some_and(|input| input.pointer_captured);
         if let Some(input_event) = translate_input_event(&event) {
             self.engine.handle_input_event(input_event, capture_mouse);
         }
@@ -389,16 +376,10 @@ impl<A: Application> ApplicationHandler for PlatformApplication<A> {
         for ui_event in translate_ui_events(&evt, window.as_ref()) {
             self.engine.handle_ui_event(ui_event);
         }
-        let capture_mouse = if self.engine.has_ui_backend() {
-            self.engine
-                .ui_input()
-                .is_some_and(|input| input.pointer_captured)
-        } else {
-            self.ui_frontend.as_mut().is_some_and(|ui| {
-                ui.handle_event(window.as_ref(), &evt);
-                ui.want_capture_mouse()
-            })
-        };
+        let capture_mouse = self
+            .engine
+            .ui_input()
+            .is_some_and(|input| input.pointer_captured);
         if let Some(input_event) = translate_input_event(&evt) {
             self.engine.handle_input_event(input_event, capture_mouse);
         }
@@ -431,18 +412,11 @@ impl<A: Application> ApplicationHandler for PlatformApplication<A> {
                 };
                 self.last_frame = Instant::now();
 
-                let title = if self.engine.has_ui_backend() {
-                    self.ui_frontend.as_mut().and_then(|ui| {
-                        self.engine
-                            .tick_ui(false, frame, |abstract_ui, snapshot| {
-                                ui.build_abstract(abstract_ui, snapshot)
-                            })
+                let title = self.ui_frontend.as_mut().and_then(|ui| {
+                    self.engine.tick_ui(false, frame, |abstract_ui, snapshot| {
+                        ui.build(abstract_ui, snapshot)
                     })
-                } else {
-                    self.ui_frontend
-                        .as_mut()
-                        .and_then(|ui| self.engine.tick(false, ui.as_mut()))
-                };
+                });
 
                 if let Some(title) = title {
                     set_window_title(window.as_ref(), &title);
@@ -460,7 +434,7 @@ impl<A: Application> ApplicationHandler for PlatformApplication<A> {
 /// Creates the native event loop and runs the supplied engine.
 pub fn run<A: Application>(
     engine: Engine<A>,
-    ui_factory: Box<dyn UiFrontendFactory>,
+    ui_factory: Box<dyn PlatformUiFactory>,
     width: u32,
     height: u32,
 ) -> Result<(), Box<dyn std::error::Error>> {
