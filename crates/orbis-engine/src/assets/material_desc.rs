@@ -198,10 +198,15 @@ impl MaterialDesc {
         transform: Option<TextureTransform>,
     ) {
         let texture_slot = &mut self.texture_set[slot];
-        texture_slot.texture = id;
-        texture_slot.transform = transform;
-        texture_slot.coord = coord;
-        texture_slot.enabled = id.is_some();
+        if let Some(id) = id {
+            texture_slot.texture = Some(id);
+            texture_slot.transform = transform;
+            texture_slot.coord = coord;
+            texture_slot.enabled = true;
+        } else {
+            texture_slot.texture = None;
+            texture_slot.enabled = false;
+        }
     }
 
     /// Stores texture slot metadata before a global texture ID is assigned.
