@@ -4,7 +4,7 @@ use crate::engine::{EngineRequest, PlatformEvent, RuntimeRequest};
 use crate::input::InputEvent;
 use crate::prelude::*;
 use crate::ui::{UiFrontend, UiWgpuBackendFactory};
-use orbis_ui::{Ui, UiEvent, UiFrameInfo, UiTextureId};
+use orbis_ui::{Ui, UiEvent, UiFrameInfo, UiInput, UiTextureId};
 use raw_window_handle::{HasDisplayHandle, HasWindowHandle};
 use std::sync::Arc;
 
@@ -105,6 +105,10 @@ impl<A: Application> Engine<A> {
         let mut engine = Self::new(app);
         engine.ui_backend_factory = Some(factory);
         engine
+    }
+
+    pub(crate) fn ui_input(&self) -> Option<UiInput> {
+        self.runtime.as_ref().and_then(Runtime::ui_input)
     }
 
     pub(crate) fn handle_ui_event(&mut self, event: UiEvent) {
