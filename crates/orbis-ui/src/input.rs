@@ -51,9 +51,11 @@ pub enum UiEvent {
 }
 
 /// Snapshot of UI-relevant input state after processing platform events.
-#[derive(Clone, Copy, Debug, Default, PartialEq)]
+#[derive(Clone, Copy, Debug, PartialEq)]
 pub struct UiInput {
     pub pointer_position: Option<[f32; 2]>,
+    /// Scale from logical pointer coordinates to framebuffer pixels.
+    pub scale_factor: f32,
     pub primary_down: bool,
     pub secondary_down: bool,
     pub middle_down: bool,
@@ -61,4 +63,20 @@ pub struct UiInput {
     pub pointer_captured: bool,
     pub keyboard_captured: bool,
     pub focused: bool,
+}
+
+impl Default for UiInput {
+    fn default() -> Self {
+        Self {
+            pointer_position: None,
+            scale_factor: 1.0,
+            primary_down: false,
+            secondary_down: false,
+            middle_down: false,
+            modifiers: UiModifiers::default(),
+            pointer_captured: false,
+            keyboard_captured: false,
+            focused: false,
+        }
+    }
 }
