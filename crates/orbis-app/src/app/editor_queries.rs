@@ -9,7 +9,10 @@ use crate::ecs::entity_id::EntityRawU64;
 use crate::editor::{
     BoundingBoxData, EditorSettingsData, EntityData, EntityId, HierarchyData, HierarchyNode,
     IblData, InspectorData, InspectorSection, LightData, MaterialDto, MeshData, SceneSettingsData,
-    TransformData, TextureData,
+    TransformData, TextureData, MaterialDesc, MaterialId, TextureId, IblId,
+    MaterialTextureSlot as AppMaterialTextureSlot, TextureTransform as AppTextureTransform,
+    AlphaMode as AppAlphaMode, Transmission as AppTransmission, Volume as AppVolume,
+    Sheen as AppSheen,
 };
 
 impl App {
@@ -125,9 +128,9 @@ impl App {
                                 .materials
                                 .get(submesh.material)
                                 .map(|material| MaterialDto {
-                                    id: submesh.material,
+                                    id: MaterialId::from_raw(submesh.material.raw()),
                                     name: material.desc.name.clone(),
-                                    desc: material.desc.clone(),
+                                    desc: material_desc_from_engine(&material.desc),
                                 })
                         } else {
                             None
@@ -212,7 +215,7 @@ impl App {
                     orbis_engine::assets::texture_asset::TextureUsage::HDR16
                     | orbis_engine::assets::texture_asset::TextureUsage::HDR32 => crate::editor::TextureUsage::Hdr,
                 };
-                TextureData { id, name, usage }
+                TextureData { id: TextureId::from_raw(id.raw()), name, usage }
             })
             .collect()
     }
@@ -229,8 +232,8 @@ impl App {
                     .unwrap_or("IBL")
                     .to_owned();
                 IblData {
-                    id,
-                    texture: asset.hrd_id,
+                    id: IblId::from_raw(id.raw()),
+                    texture: TextureId::from_raw(asset.hrd_id.raw()),
                     name,
                     selected: self.selected_ibl == Some(id),
                 }
@@ -270,4 +273,59 @@ impl App {
             .collect();
         SceneSettingsData { recent }
     }
+}
+
+fn material_desc_from_engine(
+    source: &orbis_engine::assets::material_desc::MaterialDesc,
+) -> MaterialDesc {
+    use AppMaterialTextureSlot as A;
+    use orbis_engine::assets::material_desc::MaterialTextureSlot as E;
+
+    let mut desc = MaterialDesc {
+        name: source.name.clone(),
+        alpha_mode: match source.alpha_mode {
+            orbis_engine::assets::material_desc::AlphaMode::Opaque => AppAlphaMode::Opaque,
+            orbis_engine::assets::material_desc::AlphaMode::Mask { alpha_cutoff } => AppAlphaMode::Mask { alpha_cutoff },
+            orbis_engine::assets::material_desc::AlphaMode::Blend => AppAlphaMode::Blend,
+        },
+        base_color_factor: source.base_color_factor.into(),
+        emissive_factor: source.emissive_factor.into(),
+        roughness_factor: source.roughness_factor,
+        metallic_factor: source.metallic_factor,
+        normal_scale: source.normal_scale,
+        occlusion_strength: source.occlusion_strength,
+        transmission: source.transmission.map(|value| AppTransmission { factor: value.factor }),
+        volume: source.volume.map(|value| AppVolume {
+            thickness_factor: value.thickness_factor,
+            attenuation_distance: value.attenuation_distance,
+            attenuation_color: value.attenuation_color,
+        }),
+        ior: source.ior,
+        sheen: source.sheen.map(|value| AppSheen {
+            color_factor: value.color_factor,
+            roughness_factor: value.roughness_factor,
+        }),
+        ..MaterialDesc::default()
+    };
+
+    for (app_slot, engine_slot) in [
+        (A::BaseColor, E::BaseColor), (A::Normal, E::Normal),
+        (A::MetallicRoughness, E::MetallicRoughness), (A::Emissive, E::Emissive),
+        (A::Occlusion, E::Occlusion), (A::Transmission, E::Transmission),
+        (A::Volume, E::Volume),
+    ] {
+        if let Some(texture) = source.texture(engine_slot) {
+            let transform = source.uvtransform(engine_slot).map(|value| AppTextureTransform {
+                offset: value.offset, rotation: value.rotation, scale: value.scale,
+            });
+            desc.set_texture(
+                Some(TextureId::from_raw(texture.raw())),
+                app_slot,
+                source.texture_coord(engine_slot),
+                transform,
+            );
+        }
+        desc.slot_set(app_slot, source.slot_get(engine_slot));
+    }
+    desc
 }
