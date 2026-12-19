@@ -1,8 +1,8 @@
 use orbis_app::editor::{
     EditorCommandClient, EditorConnection, EditorEvent, EditorResourceStatsData,
     EditorSettingsData, EditorStatisticsData, EntityId, HierarchyData, IblData, InspectorData,
-    InspectorSection, LightData, Query, QueryId, QueryResponse, QueryResult, ResourceStatsData,
-    SceneSettingsData, TransformData,
+    InspectorSection, LightData, Query, QueryId, QueryResponse, QueryResult,
+    SceneSettingsData, TextureData, TransformData,
 };
 use std::collections::HashMap;
 
@@ -14,6 +14,7 @@ enum QuerySlot {
     Settings,
     SceneSettings,
     Ibls,
+    Textures,
 }
 
 pub(crate) struct UiCommands {
@@ -21,11 +22,14 @@ pub(crate) struct UiCommands {
     hierarchy: Option<HierarchyData>,
     selection: Vec<EntityId>,
     inspector: Option<InspectorData>,
+    inspector_revision: u64,
     settings: Option<EditorSettingsData>,
     statistics: Option<EditorStatisticsData>,
     resource_stats: Option<EditorResourceStatsData>,
     scene_settings: SceneSettingsData,
     ibls: Vec<IblData>,
+    textures: Vec<TextureData>,
+    textures_loaded: bool,
     pending_queries: HashMap<QueryId, QuerySlot>,
 }
 
@@ -36,45 +40,25 @@ impl UiCommands {
             hierarchy: None,
             selection: Vec::new(),
             inspector: None,
+            inspector_revision: 0,
             settings: None,
             statistics: None,
             resource_stats: None,
             scene_settings: SceneSettingsData::default(),
             ibls: Vec::new(),
+            textures: Vec::new(),
+            textures_loaded: false,
             pending_queries: HashMap::new(),
         }
     }
 
     pub(crate) fn update_statistics(
         &mut self,
-        frame: orbis_engine::engine::statistics::EngineFrameStatistics,
-        resources: orbis_engine::engine::statistics::EngineResourceStatistics,
+        frame: EditorStatisticsData,
+        resources: EditorResourceStatsData,
     ) {
-        self.statistics = Some(EditorStatisticsData {
-            fps: frame.fps,
-            frametime: frame.frame_time,
-            opaque_draw_calls: frame.opaque_draw_calls,
-            opaque_instances: frame.opaque_instances,
-            transmission_draw_calls: frame.transmission_draw_calls,
-            transmission_instances: frame.transmission_instances,
-        });
-
-        let to_editor =
-            |value: orbis_engine::engine::statistics::ResourceUsage| ResourceStatsData {
-                count: value.count,
-                estimated_bytes: value.estimated_bytes,
-            };
-        self.resource_stats = Some(EditorResourceStatsData {
-            textures: to_editor(resources.textures),
-            materials: to_editor(resources.materials),
-            meshes: to_editor(resources.meshes),
-            ibl: to_editor(resources.ibl),
-            gpu_textures: to_editor(resources.gpu_textures),
-            gpu_materials: to_editor(resources.gpu_materials),
-            gpu_meshes: to_editor(resources.gpu_meshes),
-            gpu_shadows: to_editor(resources.gpu_shadows),
-            gpu_ibl: to_editor(resources.gpu_ibl),
-        });
+        self.statistics = Some(frame);
+        self.resource_stats = Some(resources);
     }
 
     pub(crate) fn command_client(&self) -> &EditorCommandClient {
@@ -93,6 +77,10 @@ impl UiCommands {
         self.inspector.as_ref()
     }
 
+    pub(crate) fn inspector_revision(&self) -> u64 {
+        self.inspector_revision
+    }
+
     pub(crate) fn settings(&self) -> Option<&EditorSettingsData> {
         self.settings.as_ref()
     }
@@ -107,6 +95,10 @@ impl UiCommands {
 
     pub(crate) fn scene_settings(&self) -> &SceneSettingsData {
         &self.scene_settings
+    }
+
+    pub(crate) fn textures(&self) -> &[TextureData] {
+        &self.textures
     }
 
     pub(crate) fn ibls(&self) -> &[IblData] {
@@ -135,6 +127,7 @@ impl UiCommands {
         self.request(QuerySlot::Settings, Query::Settings);
         self.request(QuerySlot::SceneSettings, Query::SceneSettings);
         self.request(QuerySlot::Ibls, Query::Ibls);
+        self.request(QuerySlot::Textures, Query::Textures);
     }
 
     fn invalidate_all(&mut self) {
@@ -144,6 +137,8 @@ impl UiCommands {
         self.resource_stats = None;
         self.scene_settings = SceneSettingsData::default();
         self.ibls.clear();
+        self.textures.clear();
+        self.textures_loaded = false;
         self.pending_queries.clear();
 
         self.inspector = None;
@@ -178,12 +173,17 @@ impl UiCommands {
             (QuerySlot::Ibls, QueryResult::Ibls(data)) => {
                 self.ibls = data;
             }
+            (QuerySlot::Textures, QueryResult::Textures(data)) => {
+                self.textures = data;
+                self.textures_loaded = true;
+            }
             (QuerySlot::Selection, QueryResult::Selection(selection)) => {
                 self.selection = selection;
                 self.request_inspector();
             }
             (QuerySlot::Inspector, QueryResult::Inspector(data)) => {
                 self.inspector = data;
+                self.inspector_revision = self.inspector_revision.wrapping_add(1);
             }
             _ => {}
         }
@@ -234,13 +234,17 @@ impl UiCommands {
             }
             EditorEvent::TransformChanged { entity, transform } => {
                 self.apply_transform_changed(entity, transform);
+                self.inspector_revision = self.inspector_revision.wrapping_add(1);
             }
             EditorEvent::NameChanged { entity, name } => {
                 self.apply_name_changed(entity, name);
+                self.inspector_revision = self.inspector_revision.wrapping_add(1);
             }
             EditorEvent::LightChanged { entity, light } => {
                 self.apply_light_changed(entity, light);
+                self.inspector_revision = self.inspector_revision.wrapping_add(1);
             }
+            EditorEvent::InspectorChanged => self.request_inspector(),
             EditorEvent::SettingsChanged => {
                 self.request(QuerySlot::Settings, Query::Settings);
             }
@@ -267,6 +271,7 @@ impl UiCommands {
         self.ensure_settings();
         self.ensure_scene_settings();
         self.ensure_ibls();
+        self.ensure_textures();
     }
 
     fn ensure_hierarchy(&mut self) {
@@ -284,6 +289,12 @@ impl UiCommands {
     fn ensure_scene_settings(&mut self) {
         if self.scene_settings.recent.is_empty() && !self.has_pending(QuerySlot::SceneSettings) {
             self.request(QuerySlot::SceneSettings, Query::SceneSettings);
+        }
+    }
+
+    fn ensure_textures(&mut self) {
+        if !self.textures_loaded && !self.has_pending(QuerySlot::Textures) {
+            self.request(QuerySlot::Textures, Query::Textures);
         }
     }
 
@@ -363,6 +374,29 @@ mod tests {
         let current = commands.inspector().expect("current inspector");
         assert_eq!(current.entity, 2);
         assert_eq!(current.name, "current");
+    }
+
+    #[test]
+    fn inspector_changed_event_requests_fresh_inspector_data() {
+        let (connection, service) = EditorConnection::new();
+        let mut commands = UiCommands::new(connection);
+
+        commands.apply_event(EditorEvent::SelectionChanged { entities: vec![7] });
+        let initial = service.query_rx.recv().expect("initial inspector query");
+        service
+            .response_tx
+            .send(QueryResponse {
+                id: initial.id,
+                result: QueryResult::Inspector(Some(inspector(7, "before"))),
+            })
+            .unwrap();
+        commands.process_responses();
+        assert_eq!(commands.inspector_revision(), 1);
+
+        commands.apply_event(EditorEvent::InspectorChanged);
+
+        let refresh = service.query_rx.recv().expect("refreshed inspector query");
+        assert!(matches!(refresh.query, Query::Inspector { entity: 7 }));
     }
 
     #[test]
@@ -489,15 +523,15 @@ mod tests {
         let mut commands = UiCommands::new(connection);
 
         commands.update_statistics(
-            orbis_engine::engine::statistics::EngineFrameStatistics {
+            orbis_app::editor::EditorStatisticsData {
                 fps: 120.0,
-                frame_time: 1.0 / 120.0,
+                frametime: 1.0 / 120.0,
                 opaque_draw_calls: 3,
                 opaque_instances: 12,
                 transmission_draw_calls: 2,
                 transmission_instances: 4,
             },
-            orbis_engine::engine::statistics::EngineResourceStatistics::default(),
+            orbis_app::editor::EditorResourceStatsData::default(),
         );
 
         let statistics = commands.statistics().expect("statistics updated");

@@ -1,6 +1,8 @@
 use orbis_app::{App, EditorConnection};
-use orbis_editor_ui::EditorUiFactory;
+mod editor_ui;
+use editor_ui::EditorUiFactory;
 use orbis_engine::Engine;
+use orbis_ui_imgui::ImguiBackendFactory;
 
 use clap::crate_version;
 use clap::{AppSettings, Arg};
@@ -106,6 +108,9 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let (connection, channels) = EditorConnection::new();
     let app = App::new(channels);
     let ui_factory = Box::new(EditorUiFactory::new(connection));
-    let engine = Engine::new(app);
+    let engine = Engine::new_with_ui_backend_factory(
+        app,
+        Box::new(ImguiBackendFactory),
+    );
     orbis_platform::run(engine, ui_factory, width, height)
 }

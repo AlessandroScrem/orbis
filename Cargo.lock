@@ -2644,13 +2644,11 @@ dependencies = [
 name = "orbis-editor-ui"
 version = "0.1.0"
 dependencies = [
- "imgui",
- "imgui-winit-support",
+ "orbis-ui",
  "orbis-app",
  "orbis-engine",
  "orbis-platform",
  "rfd",
- "winit",
 ]
 
 [[package]]
@@ -2664,10 +2662,10 @@ dependencies = [
  "gltf",
  "half",
  "image",
- "imgui",
- "imgui-wgpu",
  "log",
  "mikktspace",
+ "orbis-ui",
+ "orbis-ui-wgpu",
  "pollster",
  "raw-window-handle",
  "rayon",
@@ -2688,6 +2686,29 @@ dependencies = [
  "imgui",
  "orbis-engine",
  "winit",
+]
+
+[[package]]
+name = "orbis-ui"
+version = "0.1.0"
+
+[[package]]
+name = "orbis-ui-imgui"
+version = "0.1.0"
+dependencies = [
+ "imgui",
+ "imgui-wgpu",
+ "orbis-ui",
+ "orbis-ui-wgpu",
+ "wgpu",
+]
+
+[[package]]
+name = "orbis-ui-wgpu"
+version = "0.1.0"
+dependencies = [
+ "orbis-ui",
+ "wgpu",
 ]
 
 [[package]]

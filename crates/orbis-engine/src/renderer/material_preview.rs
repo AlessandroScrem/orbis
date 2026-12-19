@@ -3,7 +3,6 @@ use crate::assets::{MaterialId, VertexInstance};
 use crate::gpu::pipeline_manager::{PipelineKind, PipelineManager};
 use crate::gpu::{BindgroupKind, BindgroupLayoutKind, GpuCache, GpuContext, GpuManager, GpuMesh};
 use crate::math::{Deg, Mat4, Point3f, Vec3, perspective};
-use crate::ui::UiTextureKey;
 use cgmath::SquareMatrix;
 use wgpu::util::DeviceExt;
 
@@ -114,7 +113,6 @@ struct CachedMaterialPreview {
 }
 
 pub struct MaterialPreviewRenderer {
-    texture_key: UiTextureKey,
     cache: std::collections::HashMap<MaterialId, CachedMaterialPreview>,
     sphere: GpuMesh,
     index_count: u32,
@@ -202,7 +200,6 @@ impl MaterialPreviewRenderer {
         });
 
         Self {
-            texture_key: UiTextureKey::MaterialPreview,
             cache: std::collections::HashMap::new(),
             sphere,
             index_count,
@@ -217,8 +214,24 @@ impl MaterialPreviewRenderer {
         }
     }
 
-    pub fn texture_key(&self) -> UiTextureKey {
-        self.texture_key
+    pub(crate) fn ui_texture(
+        &self,
+    ) -> Option<(std::sync::Arc<wgpu::Texture>, std::sync::Arc<wgpu::TextureView>, wgpu::Extent3d)> {
+        let material = self.displayed_material?;
+        if self.active_material != Some(material) {
+            return None;
+        }
+
+        let target = &self.cache.get(&material)?.target;
+        Some((
+            target.target.clone(),
+            target.target_view.clone(),
+            wgpu::Extent3d {
+                width: MaterialPreviewTarget::SIZE,
+                height: MaterialPreviewTarget::SIZE,
+                depth_or_array_layers: 1,
+            },
+        ))
     }
 
     pub fn invalidate_environment(&mut self) {

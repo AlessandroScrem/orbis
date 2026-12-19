@@ -1,0 +1,381 @@
+use std::collections::HashMap;
+use std::sync::Arc;
+use std::time::Duration;
+
+use imgui_wgpu::{RawTextureConfig, Renderer, RendererConfig, Texture};
+use orbis_ui::{
+    UiEvent, UiInput, UiKey, UiModifiers, UiPointerButton, UiTextureId, UiTextureIdAllocator,
+};
+use wgpu::{Device, Extent3d, Queue, TextureFormat, TextureView};
+
+/// Owns the Dear ImGui renderer and the mapping from ORBIS UI texture IDs
+/// to the renderer's native texture IDs.
+struct ImguiRenderer {
+    renderer: Renderer,
+    pub(super) textures: HashMap<UiTextureId, imgui::TextureId>,
+    texture_ids: UiTextureIdAllocator,
+}
+
+impl ImguiRenderer {
+    fn new(
+        context: &mut imgui::Context,
+        device: &Device,
+        queue: &Queue,
+        texture_format: TextureFormat,
+    ) -> Self {
+        let config = RendererConfig {
+            texture_format,
+            ..Default::default()
+        };
+
+        Self {
+            renderer: Renderer::new(context, device, queue, config),
+            textures: HashMap::new(),
+            texture_ids: UiTextureIdAllocator::default(),
+        }
+    }
+
+    /// Registers a GPU texture and returns its backend-independent UI ID.
+    fn register_texture(
+        &mut self,
+        device: &Device,
+        texture: &Arc<wgpu::Texture>,
+        view: &Arc<TextureView>,
+        extent: Extent3d,
+    ) -> Option<UiTextureId> {
+        let id = self.texture_ids.allocate()?;
+        let texture = Self::create_texture(&mut self.renderer, device, texture, view, extent);
+        let native_id = self.renderer.textures.insert(texture);
+        self.textures.insert(id, native_id);
+        Some(id)
+    }
+
+    /// Replaces the GPU resource associated with an existing UI ID.
+    fn update_texture(
+        &mut self,
+        device: &Device,
+        id: UiTextureId,
+        texture: &Arc<wgpu::Texture>,
+        view: &Arc<TextureView>,
+        extent: Extent3d,
+    ) -> bool {
+        let Some(native_id) = self.textures.get(&id).copied() else {
+            return false;
+        };
+
+        let native = Self::create_texture(&mut self.renderer, device, texture, view, extent);
+        self.renderer.textures.replace(native_id, native);
+        true
+    }
+
+    /// Removes a registered texture. The ID is never reused.
+    fn unregister_texture(&mut self, id: UiTextureId) -> bool {
+        let Some(native_id) = self.textures.remove(&id) else {
+            return false;
+        };
+        self.renderer.textures.remove(native_id);
+        true
+    }
+
+    fn create_texture(
+        renderer: &mut Renderer,
+        device: &Device,
+        texture: &Arc<wgpu::Texture>,
+        view: &Arc<TextureView>,
+        extent: Extent3d,
+    ) -> Texture {
+        let config = RawTextureConfig {
+            label: None,
+            sampler_desc: wgpu::SamplerDescriptor {
+                mag_filter: wgpu::FilterMode::Linear,
+                min_filter: wgpu::FilterMode::Linear,
+                mipmap_filter: wgpu::MipmapFilterMode::Linear,
+                ..Default::default()
+            },
+        };
+
+        Texture::from_raw_parts(
+            device,
+            renderer,
+            texture.clone(),
+            view.clone(),
+            None,
+            Some(&config),
+            extent,
+        )
+    }
+
+    fn render(
+        &mut self,
+        context: &mut imgui::Context,
+        encoder: &mut wgpu::CommandEncoder,
+        target: &TextureView,
+        device: &Device,
+        queue: &Queue,
+    ) -> Result<(), String> {
+        let draw_data = context.render();
+        let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
+            label: Some("ORBIS UI"),
+            color_attachments: &[Some(wgpu::RenderPassColorAttachment {
+                view: target,
+                resolve_target: None,
+                ops: wgpu::Operations {
+                    load: wgpu::LoadOp::Load,
+                    store: wgpu::StoreOp::Store,
+                },
+                depth_slice: None,
+            })],
+            depth_stencil_attachment: None,
+            ..Default::default()
+        });
+
+        self.renderer
+            .render(draw_data, queue, device, &mut pass)
+            .map_err(|error| format!("{error:?}"))
+    }
+}
+
+/// Dear ImGui backend. It receives toolkit-independent events and frame
+/// dimensions from the host; it has no dependency on a windowing library.
+pub(super) struct ImguiBackend {
+    context: imgui::Context,
+    renderer: ImguiRenderer,
+    input: UiInput,
+}
+
+impl ImguiBackend {
+    pub(super) fn new(
+        device: &Device,
+        queue: &Queue,
+        texture_format: TextureFormat,
+    ) -> Self {
+        let mut context = imgui::Context::create();
+        context.set_ini_filename(None);
+        let renderer = ImguiRenderer::new(&mut context, device, queue, texture_format);
+
+        Self {
+            context,
+            renderer,
+            input: UiInput::default(),
+        }
+    }
+
+    /// Delivers an event that has already been translated by the platform layer.
+    fn handle_event(&mut self, event: UiEvent) {
+        let io = self.context.io_mut();
+
+        match event {
+            UiEvent::PointerMoved { position } => {
+                io.add_mouse_pos_event(position);
+                self.input.pointer_position = Some(position);
+            }
+            UiEvent::PointerButton { button, pressed } => {
+                if let Some(native) = mouse_button(button) {
+                    io.add_mouse_button_event(native, pressed);
+                }
+                match button {
+                    UiPointerButton::Primary => self.input.primary_down = pressed,
+                    UiPointerButton::Secondary => self.input.secondary_down = pressed,
+                    UiPointerButton::Middle => self.input.middle_down = pressed,
+                    UiPointerButton::Other(_) => {}
+                }
+            }
+            UiEvent::PointerWheel { delta } => io.add_mouse_wheel_event(delta),
+            UiEvent::Key { key, pressed } => {
+                if let Some(native) = key_code(key) {
+                    io.add_key_event(native, pressed);
+                }
+            }
+            UiEvent::Text(text) => {
+                for character in text.chars() {
+                    io.add_input_character(character);
+                }
+            }
+            UiEvent::ModifiersChanged(modifiers) => {
+                set_modifiers(io, modifiers);
+                self.input.modifiers = modifiers;
+            }
+            UiEvent::Focused(focused) => {
+                self.input.focused = focused;
+            }
+            UiEvent::Resized { size, scale_factor } => {
+                io.display_size = [size[0] as f32, size[1] as f32];
+                let scale = scale_factor as f32;
+                io.display_framebuffer_scale = [scale, scale];
+                self.input.scale_factor = scale;
+            }
+        }
+    }
+
+    /// Starts a frame with host-provided timing and logical dimensions.
+    fn begin_frame(
+        &mut self,
+        delta_seconds: f32,
+        logical_size: [f32; 2],
+        scale_factor: f32,
+    ) {
+        let io = self.context.io_mut();
+        io.update_delta_time(Duration::from_secs_f32(
+            delta_seconds.max(1.0 / 1000.0),
+        ));
+        io.display_size = logical_size;
+        io.display_framebuffer_scale = [scale_factor, scale_factor];
+        self.input.scale_factor = scale_factor;
+    }
+
+    /// Encodes the completed UI frame into the host's command encoder.
+    ///
+    /// This is deliberately backend-specific: the generic UiBackend contract
+    /// does not expose wgpu types, while the Engine can call this method from
+    /// its renderer integration.
+    fn render(
+        &mut self,
+        encoder: &mut wgpu::CommandEncoder,
+        target: &TextureView,
+        device: &Device,
+        queue: &Queue,
+    ) -> Result<(), String> {
+        self.renderer
+            .render(&mut self.context, encoder, target, device, queue)
+    }
+
+    fn input(&self) -> UiInput {
+        UiInput {
+            pointer_captured: self.context.io().want_capture_mouse,
+            keyboard_captured: self.context.io().want_capture_keyboard,
+            ..self.input
+        }
+    }
+
+    fn register_texture(
+        &mut self,
+        device: &Device,
+        texture: &Arc<wgpu::Texture>,
+        view: &Arc<TextureView>,
+        extent: Extent3d,
+    ) -> Option<UiTextureId> {
+        self.renderer.register_texture(device, texture, view, extent)
+    }
+
+    fn update_texture(
+        &mut self,
+        device: &Device,
+        id: UiTextureId,
+        texture: &Arc<wgpu::Texture>,
+        view: &Arc<TextureView>,
+        extent: Extent3d,
+    ) -> bool {
+        self.renderer
+            .update_texture(device, id, texture, view, extent)
+    }
+
+    fn unregister_texture(&mut self, id: UiTextureId) -> bool {
+        self.renderer.unregister_texture(id)
+    }
+}
+
+fn mouse_button(button: UiPointerButton) -> Option<imgui::MouseButton> {
+    match button {
+        UiPointerButton::Primary => Some(imgui::MouseButton::Left),
+        UiPointerButton::Secondary => Some(imgui::MouseButton::Right),
+        UiPointerButton::Middle => Some(imgui::MouseButton::Middle),
+        UiPointerButton::Other(_) => None,
+    }
+}
+
+fn key_code(key: UiKey) -> Option<imgui::Key> {
+    match key {
+        UiKey::Tab => Some(imgui::Key::Tab),
+        UiKey::Enter => Some(imgui::Key::Enter),
+        UiKey::Escape => Some(imgui::Key::Escape),
+        UiKey::Space => Some(imgui::Key::Space),
+        UiKey::Backspace => Some(imgui::Key::Backspace),
+        UiKey::Delete => Some(imgui::Key::Delete),
+        UiKey::ArrowLeft => Some(imgui::Key::LeftArrow),
+        UiKey::ArrowRight => Some(imgui::Key::RightArrow),
+        UiKey::ArrowUp => Some(imgui::Key::UpArrow),
+        UiKey::ArrowDown => Some(imgui::Key::DownArrow),
+        UiKey::Home => Some(imgui::Key::Home),
+        UiKey::End => Some(imgui::Key::End),
+        UiKey::PageUp => Some(imgui::Key::PageUp),
+        UiKey::PageDown => Some(imgui::Key::PageDown),
+        UiKey::Character(_) | UiKey::Other(_) => None,
+    }
+}
+
+fn set_modifiers(io: &mut imgui::Io, modifiers: UiModifiers) {
+    io.add_key_event(imgui::Key::ModShift, modifiers.shift);
+    io.add_key_event(imgui::Key::ModCtrl, modifiers.control);
+    io.add_key_event(imgui::Key::ModAlt, modifiers.alt);
+    io.add_key_event(imgui::Key::ModSuper, modifiers.super_key);
+}
+
+
+impl orbis_ui::UiBackend for ImguiBackend {
+    fn handle_event(&mut self, event: UiEvent) {
+        ImguiBackend::handle_event(self, event);
+    }
+
+    fn begin_frame(&mut self, frame: orbis_ui::UiFrameInfo) {
+        ImguiBackend::begin_frame(
+            self,
+            frame.delta_seconds,
+            frame.logical_size,
+            frame.scale_factor,
+        );
+    }
+
+    fn build(&mut self, content: &mut dyn FnMut(&mut dyn orbis_ui::Ui)) {
+        let ImguiBackend { context, renderer, input } = self;
+        let input = orbis_ui::UiInput {
+            pointer_captured: context.io().want_capture_mouse,
+            keyboard_captured: context.io().want_capture_keyboard,
+            ..*input
+        };
+        let native_ui = context.frame();
+        let mut ui = super::ui::ImguiUi::new(native_ui, &renderer.textures, input);
+        content(&mut ui);
+    }
+
+
+    fn input(&self) -> UiInput {
+        ImguiBackend::input(self)
+    }
+}
+
+impl orbis_ui_wgpu::UiWgpuBackend for ImguiBackend {
+    fn render(
+        &mut self,
+        encoder: &mut wgpu::CommandEncoder,
+        target: &wgpu::TextureView,
+        device: &wgpu::Device,
+        queue: &wgpu::Queue,
+    ) -> Result<(), String> {
+        ImguiBackend::render(self, encoder, target, device, queue)
+    }
+
+    fn register_texture(
+        &mut self,
+        device: &wgpu::Device,
+        texture: &std::sync::Arc<wgpu::Texture>,
+        view: &std::sync::Arc<wgpu::TextureView>,
+        extent: wgpu::Extent3d,
+    ) -> Option<orbis_ui::UiTextureId> {
+        ImguiBackend::register_texture(self, device, texture, view, extent)
+    }
+
+    fn update_texture(
+        &mut self,
+        device: &wgpu::Device,
+        id: orbis_ui::UiTextureId,
+        texture: &std::sync::Arc<wgpu::Texture>,
+        view: &std::sync::Arc<wgpu::TextureView>,
+        extent: wgpu::Extent3d,
+    ) -> bool {
+        ImguiBackend::update_texture(self, device, id, texture, view, extent)
+    }
+
+    fn unregister_texture(&mut self, id: orbis_ui::UiTextureId) -> bool {
+        ImguiBackend::unregister_texture(self, id)
+    }
+}

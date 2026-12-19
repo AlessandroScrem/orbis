@@ -8,6 +8,7 @@ use crate::ecs::entity_id::EntityRawU64;
 use crate::prelude::*;
 use crate::scene;
 use orbis_engine::assets::IblAsset;
+use crate::app::editor_commands::material_desc_to_engine;
 use orbis_engine::engine::application::EngineRequestSink;
 
 impl App {
@@ -157,7 +158,10 @@ pub fn handle_entity_event(app: &mut App, event: EntityEvent) {
 pub fn handle_asset_event(app: &mut App, event: AssetEvent) {
     match event {
         AssetEvent::UpdateMaterial(material_id, desc) => {
-            app.asset_store.update_material(material_id, desc);
+            app.asset_store.update_material(
+                orbis_engine::assets::MaterialId::from_raw(material_id.raw()),
+                material_desc_to_engine(desc),
+            );
         }
         // Decode the file into raw CPU vectors, then enqueue scene creation.
         // AssetStore registration and GPU synchronization happen in later stages.
@@ -195,9 +199,10 @@ pub fn handle_selection_event(
                 .collect::<HashSet<_>>();
         }
         SelectionEvent::SelectIbl(ibl_id) => {
-            app.selected_ibl = Some(ibl_id);
+            let engine_id = orbis_engine::assets::IblId::new(ibl_id.raw());
+            app.selected_ibl = Some(engine_id);
             app.editor_ibl_revision = app.editor_ibl_revision.wrapping_add(1);
-            requests.update_ibl_maps(ibl_id);
+            requests.update_ibl_maps(engine_id);
         }
     }
 }
