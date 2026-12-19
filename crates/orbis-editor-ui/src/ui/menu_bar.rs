@@ -156,7 +156,7 @@ impl MenuBarUi {
                 ui.separator();
                 ui.menu("Recent Files", &mut |ui| {
                     for (name, path) in self.scene_settings.recent.iter() {
-                        if ui.menu_item(&MenuItemDesc::new(name)) {
+                        if ui.menu_item(&MenuItemDesc::new(name.as_str())) {
                             ctx.commands.send(EditorCommand::Scene(SceneCommand::Open(path.into())));
                         }
                     }
