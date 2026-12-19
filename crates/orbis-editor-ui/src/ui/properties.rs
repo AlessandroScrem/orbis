@@ -142,6 +142,7 @@ impl PropertyUi {
         ui: &mut dyn orbis_ui::Ui,
         commands: &orbis_app::editor::EditorCommandClient,
         snapshot: &orbis_engine::EngineUiSnapshot,
+        textures: &[orbis_app::editor::TextureData],
     ) -> Option<orbis_engine::MaterialId> {
         use orbis_app::editor::{EntityCommand, InspectorSection, TransformData};
         use orbis_ui::WindowDesc;
@@ -267,13 +268,12 @@ impl PropertyUi {
                                     if ui.collapsing_header(
                                         &format!("{} Properties", material.name),
                                         false,
-                                    ) {
-                                        if properties_material_abstract::draw(ui, material) {
-                                            properties_material_abstract::send_update(
-                                                commands,
-                                                material,
-                                            );
-                                        }
+                                    ) && properties_material_abstract::draw(ui, material, textures)
+                                    {
+                                        properties_material_abstract::send_update(
+                                            commands,
+                                            material,
+                                        );
                                     }
                                 }
 
