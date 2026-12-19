@@ -23,8 +23,7 @@ struct EditorUiFrontend {
 
 impl EditorUiFrontend {
     fn new(connection: EditorConnection, adapter_string: String) -> Self {
-        let mut composition = EditorUiComposition::new();
-        composition.set_adapter_string(adapter_string);
+        let composition = EditorUiComposition::new(adapter_string);
         Self {
             commands: UiCommands::new(connection),
             composition,
