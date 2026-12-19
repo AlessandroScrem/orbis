@@ -466,7 +466,6 @@ mod tests {
             &gpu,
             &mut texture_cache,
             &mut loader,
-            None,
             changes.textures,
         );
 
@@ -481,7 +480,6 @@ mod tests {
                 &gpu,
                 &mut texture_cache,
                 &mut loader,
-                None,
                 super::TextureAssetChanges::default(),
             );
             std::thread::yield_now();
