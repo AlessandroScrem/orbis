@@ -41,3 +41,32 @@ impl UiTextureIdAllocator {
         Some(UiTextureId(value))
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn allocator_issues_distinct_ids() {
+        let mut allocator = UiTextureIdAllocator::default();
+
+        let first = allocator.allocate().unwrap();
+        let second = allocator.allocate().unwrap();
+
+        assert_ne!(first, second);
+        assert_eq!(first.as_raw(), 1);
+        assert_eq!(second.as_raw(), 2);
+    }
+
+    #[test]
+    fn allocator_reports_exhaustion_without_wrapping() {
+        let mut allocator = UiTextureIdAllocator {
+            next: NonZeroU64::new(u64::MAX),
+        };
+
+        let last = allocator.allocate().unwrap();
+
+        assert_eq!(last.as_raw(), u64::MAX);
+        assert!(allocator.allocate().is_none());
+    }
+}
