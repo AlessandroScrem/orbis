@@ -318,7 +318,7 @@ impl EntityListUi {
             ui.text("Meshes");
             ui.separator();
             for node in hierarchy.nodes.iter().filter(|node| node.parent.is_none() && !node.is_light) {
-                draw_node_abstract(ui, node, hierarchy, &mut selection, &mut action, ctx);
+                draw_node_abstract(ui, node, hierarchy, &mut selection, &mut action);
             }
 
             ui.separator();
@@ -356,8 +356,7 @@ fn draw_node_abstract(
     hierarchy: &HierarchyData,
     selection: &mut HashSet<EntityId>,
     action: &mut Option<EditorCommand>,
-    ctx: &mut super::composition::AbstractUiContext<'_>,
-) {
+ ) {
     use orbis_ui::TreeNodeDesc;
 
     let selected = selection.contains(&node.entity);
@@ -371,7 +370,7 @@ fn draw_node_abstract(
     desc.leaf = children.is_empty();
     ui.tree_node(&desc, &mut |ui| {
         for child in &children {
-            draw_node_abstract(ui, child, hierarchy, selection, action, ctx);
+            draw_node_abstract(ui, child, hierarchy, selection, action);
         }
     });
 
@@ -398,7 +397,6 @@ fn draw_node_abstract(
     if node.parent.is_none() {
         abstract_row_actions(ui, node, action);
     }
-    let _ = ctx;
 }
 
 fn draw_light_abstract(
@@ -408,7 +406,7 @@ fn draw_light_abstract(
     action: &mut Option<EditorCommand>,
     _ctx: &mut super::composition::AbstractUiContext<'_>,
 ) {
-    use orbis_ui::{TreeNodeDesc, UiPointerButton};
+    use orbis_ui::TreeNodeDesc;
 
     let selected = selection.contains(&node.entity);
     let mut desc = TreeNodeDesc::new(node.entity.to_string(), format!("{} {}", ICON_LIGHTBULB, node.name));
@@ -424,9 +422,6 @@ fn draw_light_abstract(
             selection.clear();
             selection.insert(node.entity);
         }
-    }
-    if ui.is_item_clicked(UiPointerButton::Secondary) {
-        ui.open_popup(&format!("entity_context_{}", node.entity));
     }
     ui.context_menu(&format!("entity_context_{}", node.entity), &mut |ui| {
         if ui.menu_item(&orbis_ui::MenuItemDesc::new("Remove")) {
