@@ -44,13 +44,14 @@ impl EditorUiComposition {
         ui: &mut dyn orbis_ui::Ui,
         commands: &EditorCommandClient,
         snapshot: &orbis_engine::EngineUiSnapshot,
-    ) {
+    ) -> Option<orbis_engine::MaterialId> {
         let mut context = AbstractUiContext { commands };
         self.viewport.build_abstract(ui, commands);
         self.menu_bar.build_abstract(ui, &mut context);
         self.entity_list.build_abstract(ui, &mut context);
-        self.properties.build_abstract(ui, commands);
+        let material_preview = self.properties.build_abstract(ui, commands, snapshot);
         self.settings.build_abstract(ui, commands, snapshot);
+        material_preview
     }
 }
 
