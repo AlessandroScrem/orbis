@@ -111,6 +111,10 @@ impl<A: Application> Engine<A> {
         self.runtime.as_ref().and_then(Runtime::ui_input)
     }
 
+    pub(crate) fn has_ui_backend(&self) -> bool {
+        self.ui_backend_factory.is_some()
+    }
+
     pub(crate) fn handle_ui_event(&mut self, event: UiEvent) {
         if let Some(runtime) = self.runtime.as_mut() {
             runtime.handle_ui_event(event);
