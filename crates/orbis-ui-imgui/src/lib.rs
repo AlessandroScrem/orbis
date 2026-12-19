@@ -7,7 +7,7 @@
 mod backend;
 mod ui;
 
-pub use backend::{ImguiBackend, ImguiRenderer};
+pub use backend::ImguiBackend;
 
 
 impl orbis_ui_wgpu::UiWgpuBackend for ImguiBackend {
