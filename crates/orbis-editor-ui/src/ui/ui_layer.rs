@@ -211,7 +211,7 @@ impl PlatformUi for UiLayer {
         &mut self,
         ui: &mut dyn orbis_engine::Ui,
         snapshot: &orbis_engine::EngineUiSnapshot,
-    ) {
+    ) -> Option<orbis_engine::MaterialId> {
         self.commands
             .update_statistics(snapshot.frame.clone(), snapshot.resources.clone());
         self.commands.process();
