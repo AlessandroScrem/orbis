@@ -151,7 +151,7 @@ impl<A: Application> Engine<A> {
         window: Arc<W>,
         window_size: (u32, u32),
         hidpi_factor: f64,
-    ) -> Option<(imgui::Context, String)>
+    ) -> Option<String>
     where
         W: HasWindowHandle + HasDisplayHandle + Send + Sync + 'static,
     {
