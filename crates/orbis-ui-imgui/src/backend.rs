@@ -138,8 +138,10 @@ impl ImguiRenderer {
 
 /// Dear ImGui implementation of the ORBIS UI platform and renderer lifecycle.
 ///
-/// The application supplies UI composition through the backend-neutral
-/// `orbis-ui` contract. This type owns all Dear ImGui and Winit integration.
+/// Owns Dear ImGui, its Winit platform integration, the wgpu renderer, and
+/// the registry for textures exposed to UI composition. The application-facing
+/// `orbis-ui::Ui` adapter is added separately; native ImGui types are not part
+/// of this crate's public API.
 pub struct ImguiBackend {
     window: Arc<Window>,
     context: imgui::Context,
@@ -190,8 +192,9 @@ impl ImguiBackend {
             .map_err(|error| format!("{error:?}"))
     }
 
-    /// Builds Dear ImGui widgets and prepares platform-specific draw data.
-    pub fn build_frame(&mut self, build: impl FnOnce(&imgui::Ui)) {
+    /// Internal native frame hook. The public application-facing adapter will
+    /// call this through the backend-neutral `orbis-ui::Ui` implementation.
+    pub(crate) fn build_frame(&mut self, build: impl FnOnce(&imgui::Ui)) {
         let ui = self.context.frame();
         build(ui);
         self.platform.prepare_render(ui, self.window.as_ref());
