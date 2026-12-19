@@ -350,7 +350,7 @@ impl Runtime {
                     continue;
                 }
 
-                if backend.update_texture(registered.id, &texture, &view, extent) {
+                if backend.update_texture(&self.gpu_context.device, registered.id, &texture, &view, extent) {
                     registered.texture = texture;
                     registered.view = view;
                     continue;
