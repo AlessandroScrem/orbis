@@ -229,7 +229,11 @@ impl ImguiBackend {
         build(ui);
     }
 
-    /// Encodes the UI pass into the host's command encoder.
+    /// Encodes the completed UI frame into the host's command encoder.
+    ///
+    /// This is deliberately backend-specific: the generic UiBackend contract
+    /// does not expose wgpu types, while the Engine can call this method from
+    /// its renderer integration.
     pub fn render(
         &mut self,
         encoder: &mut wgpu::CommandEncoder,
