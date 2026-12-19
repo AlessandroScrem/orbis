@@ -15,6 +15,7 @@ use winit::{
     keyboard::{Key as WinitKey, NamedKey},
     window::{Window, WindowAttributes, WindowId},
 };
+use orbis_engine::{UiEvent, UiKey, UiModifiers, UiPointerButton};
 
 /// Winit-specific half of an application UI frontend.
 pub trait PlatformUi: orbis_engine::UiFrontend {
@@ -173,6 +174,107 @@ fn translate_input_event(event: &Event<()>) -> Option<InputEvent> {
     }
 }
 
+fn translate_ui_events(event: &Event<()>, window: &Window) -> Vec<UiEvent> {
+    let scale_factor = window.scale_factor() as f32;
+    let logical_size = || {
+        let size = window.inner_size();
+        [
+            size.width as f32 / scale_factor,
+            size.height as f32 / scale_factor,
+        ]
+    };
+
+    match event {
+        Event::WindowEvent { event, .. } => match event {
+            WindowEvent::CursorMoved { position, .. } => vec![UiEvent::PointerMoved {
+                position: [
+                    position.x as f32 / scale_factor,
+                    position.y as f32 / scale_factor,
+                ],
+            }],
+            WindowEvent::MouseInput { state, button, .. } => {
+                let button = match button {
+                    WinitMouseButton::Left => UiPointerButton::Primary,
+                    WinitMouseButton::Right => UiPointerButton::Secondary,
+                    WinitMouseButton::Middle => UiPointerButton::Middle,
+                    WinitMouseButton::Other(button) => UiPointerButton::Other(*button),
+                    _ => return Vec::new(),
+                };
+                vec![UiEvent::PointerButton {
+                    button,
+                    pressed: *state == ElementState::Pressed,
+                }]
+            }
+            WindowEvent::MouseWheel { delta, .. } => {
+                let delta = match delta {
+                    MouseScrollDelta::LineDelta(x, y) => [*x, *y],
+                    MouseScrollDelta::PixelDelta(position) => [
+                        position.x as f32 / scale_factor,
+                        position.y as f32 / scale_factor,
+                    ],
+                };
+                vec![UiEvent::PointerWheel { delta }]
+            }
+            WindowEvent::KeyboardInput { event, .. } => {
+                let mut events = Vec::new();
+                if let Some(key) = translate_ui_key(&event.logical_key) {
+                    events.push(UiEvent::Key {
+                        key,
+                        pressed: event.state == ElementState::Pressed,
+                    });
+                }
+                if event.state == ElementState::Pressed {
+                    if let Some(text) = event.text.as_ref() {
+                        if !text.is_empty() {
+                            events.push(UiEvent::Text(text.to_string()));
+                        }
+                    }
+                }
+                events
+            }
+            WindowEvent::ModifiersChanged(modifiers) => {
+                let state = modifiers.state();
+                vec![UiEvent::ModifiersChanged(UiModifiers {
+                    shift: state.shift_key(),
+                    control: state.control_key(),
+                    alt: state.alt_key(),
+                    super_key: state.super_key(),
+                })]
+            }
+            WindowEvent::Focused(focused) => vec![UiEvent::Focused(*focused)],
+            WindowEvent::Resized(_) | WindowEvent::ScaleFactorChanged { .. } => {
+                vec![UiEvent::Resized {
+                    size: logical_size().map(|value| value.max(0.0) as u32),
+                    scale_factor: window.scale_factor(),
+                }]
+            }
+            _ => Vec::new(),
+        },
+        _ => Vec::new(),
+    }
+}
+
+fn translate_ui_key(key: &WinitKey) -> Option<UiKey> {
+    match key {
+        WinitKey::Named(NamedKey::Tab) => Some(UiKey::Tab),
+        WinitKey::Named(NamedKey::Enter) => Some(UiKey::Enter),
+        WinitKey::Named(NamedKey::Escape) => Some(UiKey::Escape),
+        WinitKey::Named(NamedKey::Space) => Some(UiKey::Space),
+        WinitKey::Named(NamedKey::Backspace) => Some(UiKey::Backspace),
+        WinitKey::Named(NamedKey::Delete) => Some(UiKey::Delete),
+        WinitKey::Named(NamedKey::ArrowLeft) => Some(UiKey::ArrowLeft),
+        WinitKey::Named(NamedKey::ArrowRight) => Some(UiKey::ArrowRight),
+        WinitKey::Named(NamedKey::ArrowUp) => Some(UiKey::ArrowUp),
+        WinitKey::Named(NamedKey::ArrowDown) => Some(UiKey::ArrowDown),
+        WinitKey::Named(NamedKey::Home) => Some(UiKey::Home),
+        WinitKey::Named(NamedKey::End) => Some(UiKey::End),
+        WinitKey::Named(NamedKey::PageUp) => Some(UiKey::PageUp),
+        WinitKey::Named(NamedKey::PageDown) => Some(UiKey::PageDown),
+        WinitKey::Character(value) => value.chars().next().map(UiKey::Character),
+        _ => None,
+    }
+}
+
 fn is_minimized(window: &Window) -> bool {
     window.is_minimized().unwrap_or(false)
 }
@@ -201,6 +303,13 @@ impl<A: Application> ApplicationHandler for PlatformApplication<A> {
                 .create(window.clone(), context, adapter_string),
         );
         self.window = Some(window.clone());
+        self.engine.handle_ui_event(UiEvent::Resized {
+            size: [
+                size.width as f32 / window.scale_factor() as f32,
+                size.height as f32 / window.scale_factor() as f32,
+            ],
+            scale_factor: window.scale_factor(),
+        });
         window.request_redraw();
     }
 
@@ -214,6 +323,9 @@ impl<A: Application> ApplicationHandler for PlatformApplication<A> {
             return;
         };
         let event: Event<()> = Event::DeviceEvent { device_id, event };
+        for ui_event in translate_ui_events(&event, window.as_ref()) {
+            self.engine.handle_ui_event(ui_event);
+        }
         let capture_mouse = self.ui_frontend.as_mut().is_some_and(|ui| {
             ui.handle_event(window.as_ref(), &event);
             ui.want_capture_mouse()
@@ -254,6 +366,9 @@ impl<A: Application> ApplicationHandler for PlatformApplication<A> {
             window_id,
             event: event.clone(),
         };
+        for ui_event in translate_ui_events(&evt, window.as_ref()) {
+            self.engine.handle_ui_event(ui_event);
+        }
         let capture_mouse = self.ui_frontend.as_mut().is_some_and(|ui| {
             ui.handle_event(window.as_ref(), &evt);
             ui.want_capture_mouse()
