@@ -356,33 +356,29 @@ fn draw_node_abstract(
     hierarchy: &HierarchyData,
     selection: &mut HashSet<EntityId>,
     action: &mut Option<EditorCommand>,
- ) {
+) {
     use orbis_ui::TreeNodeDesc;
 
-    let selected = selection.contains(&node.entity);
+    let mut selected = selection.contains(&node.entity);
+    if ui.selectable(&node.name, &mut selected) {
+        update_abstract_selection(ui, node.entity, selection);
+    }
+
     let children: Vec<&HierarchyNode> = hierarchy.nodes.iter()
         .filter(|child| child.parent == Some(node.entity) && !child.is_light)
         .collect();
-
-    let label = if node.visible { node.name.clone() } else { format!("{} (hidden)", node.name) };
-    let mut desc = TreeNodeDesc::new(node.entity.to_string(), label);
-    desc.selected = selected;
+    let mut desc = TreeNodeDesc::new(
+        node.entity.to_string(),
+        format!("##children_{}", node.entity),
+    );
     desc.leaf = children.is_empty();
+    ui.same_line();
     ui.tree_node(&desc, &mut |ui| {
         for child in &children {
             draw_node_abstract(ui, child, hierarchy, selection, action);
         }
     });
 
-    let mut clicked = selected;
-    if ui.selectable(&format!("Select##{}", node.entity), &mut clicked) {
-        if selected {
-            selection.remove(&node.entity);
-        } else {
-            selection.clear();
-            selection.insert(node.entity);
-        }
-    }
     ui.context_menu(&format!("entity_context_{}", node.entity), &mut |ui| {
         if ui.menu_item(&orbis_ui::MenuItemDesc::new("Remove")) {
             *action = Some(EditorCommand::Entity(EntityCommand::Remove {
@@ -406,22 +402,9 @@ fn draw_light_abstract(
     action: &mut Option<EditorCommand>,
     _ctx: &mut super::composition::AbstractUiContext<'_>,
 ) {
-    use orbis_ui::TreeNodeDesc;
-
-    let selected = selection.contains(&node.entity);
-    let mut desc = TreeNodeDesc::new(node.entity.to_string(), format!("{} {}", ICON_LIGHTBULB, node.name));
-    desc.selected = selected;
-    desc.leaf = true;
-    ui.tree_node(&desc, &mut |_| {});
-
-    let mut clicked = selected;
-    if ui.selectable(&format!("Select##{}", node.entity), &mut clicked) {
-        if selected {
-            selection.remove(&node.entity);
-        } else {
-            selection.clear();
-            selection.insert(node.entity);
-        }
+    let mut selected = selection.contains(&node.entity);
+    if ui.selectable(&format!("{} {}", ICON_LIGHTBULB, node.name), &mut selected) {
+        update_abstract_selection(ui, node.entity, selection);
     }
     ui.context_menu(&format!("entity_context_{}", node.entity), &mut |ui| {
         if ui.menu_item(&orbis_ui::MenuItemDesc::new("Remove")) {
@@ -431,6 +414,21 @@ fn draw_light_abstract(
         }
     });
     abstract_row_actions(ui, node, action);
+}
+
+fn update_abstract_selection(
+    ui: &dyn orbis_ui::Ui,
+    entity: EntityId,
+    selection: &mut HashSet<EntityId>,
+) {
+    if ui.input().modifiers.control {
+        if !selection.remove(&entity) {
+            selection.insert(entity);
+        }
+    } else {
+        selection.clear();
+        selection.insert(entity);
+    }
 }
 
 fn abstract_row_actions(
