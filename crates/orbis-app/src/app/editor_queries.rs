@@ -314,17 +314,20 @@ fn material_desc_from_engine(
         (A::Occlusion, E::Occlusion), (A::Transmission, E::Transmission),
         (A::Volume, E::Volume),
     ] {
-        if let Some(texture) = source.texture(engine_slot) {
-            let transform = source.uvtransform(engine_slot).map(|value| AppTextureTransform {
-                offset: value.offset, rotation: value.rotation, scale: value.scale,
-            });
-            desc.set_texture(
-                Some(TextureId::from_raw(texture.raw())),
-                app_slot,
-                source.texture_coord(engine_slot),
-                transform,
-            );
-        }
+        let texture = source
+            .texture(engine_slot)
+            .map(|texture| TextureId::from_raw(texture.raw()));
+        let transform = source.uvtransform(engine_slot).map(|value| AppTextureTransform {
+            offset: value.offset,
+            rotation: value.rotation,
+            scale: value.scale,
+        });
+        desc.set_texture(
+            texture,
+            app_slot,
+            source.texture_coord(engine_slot),
+            transform,
+        );
         desc.slot_set(app_slot, source.slot_get(engine_slot));
     }
     desc
