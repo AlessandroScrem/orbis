@@ -1,6 +1,6 @@
 use orbis_app::editor::{MaterialCommand, MaterialDto};
 use orbis_engine::assets::material_desc::{
-    AlphaMode, MaterialDesc, MaterialTextureSlot,
+    AlphaMode, MaterialDesc, MaterialTextureSlot, Sheen, Transmission, Volume,
 };
 
 pub(crate) fn draw(ui: &mut dyn orbis_ui::Ui, material: &mut MaterialDto) -> bool {
@@ -124,7 +124,12 @@ fn draw_textures(ui: &mut dyn orbis_ui::Ui, material: &mut MaterialDesc) -> bool
 fn draw_advanced(ui: &mut dyn orbis_ui::Ui, material: &mut MaterialDesc) -> bool {
     let mut changed = false;
 
-    if ui.collapsing_header("Transmission", false)
+    let mut transmission_enabled = material.transmission.is_some();
+    if ui.checkbox("Transmission Enabled", &mut transmission_enabled) {
+        material.transmission = transmission_enabled.then(Transmission::default);
+        changed = true;
+    }
+    if transmission_enabled && ui.collapsing_header("Transmission", false)
         && let Some(transmission) = material.transmission.as_mut()
     {
         changed |= ui.drag_f32(
@@ -132,14 +137,20 @@ fn draw_advanced(ui: &mut dyn orbis_ui::Ui, material: &mut MaterialDesc) -> bool
             &mut transmission.factor,
             orbis_ui::DragConfig { speed: 0.01, min: Some(0.0), max: Some(1.0) },
         );
-        changed |= ui.drag_f32(
-            "IOR",
-            &mut material.ior,
-            orbis_ui::DragConfig { speed: 0.01, min: Some(1.0), max: Some(2.5) },
-        );
     }
 
-    if ui.collapsing_header("Volume", false)
+    changed |= ui.drag_f32(
+        "IOR",
+        &mut material.ior,
+        orbis_ui::DragConfig { speed: 0.01, min: Some(1.0), max: Some(2.5) },
+    );
+
+    let mut volume_enabled = material.volume.is_some();
+    if ui.checkbox("Volume Enabled", &mut volume_enabled) {
+        material.volume = volume_enabled.then(Volume::default);
+        changed = true;
+    }
+    if volume_enabled && ui.collapsing_header("Volume", false)
         && let Some(volume) = material.volume.as_mut()
     {
         changed |= ui.drag_f32(
@@ -155,7 +166,12 @@ fn draw_advanced(ui: &mut dyn orbis_ui::Ui, material: &mut MaterialDesc) -> bool
         changed |= ui.color_edit3("Attenuation Color", &mut volume.attenuation_color);
     }
 
-    if ui.collapsing_header("Sheen", false)
+    let mut sheen_enabled = material.sheen.is_some();
+    if ui.checkbox("Sheen Enabled", &mut sheen_enabled) {
+        material.sheen = sheen_enabled.then(Sheen::default);
+        changed = true;
+    }
+    if sheen_enabled && ui.collapsing_header("Sheen", false)
         && let Some(sheen) = material.sheen.as_mut()
     {
         changed |= ui.color_edit3("Sheen Color", &mut sheen.color_factor);
