@@ -1,5 +1,4 @@
 use orbis_app::editor::{MaterialCommand, MaterialDto, TextureData};
-use orbis_engine::assets::texture_asset::TextureUsage;
 use orbis_engine::assets::material_desc::{
     AlphaMode, MaterialDesc, MaterialTextureSlot, Sheen, Transmission, Volume,
 };
@@ -82,6 +81,19 @@ fn draw_surface(ui: &mut dyn orbis_ui::Ui, material: &mut MaterialDesc) -> bool 
     changed
 }
 
+fn editor_texture_usage(slot: MaterialTextureSlot) -> orbis_app::editor::TextureUsage {
+    use orbis_app::editor::TextureUsage;
+    match slot {
+        MaterialTextureSlot::BaseColor => TextureUsage::Albedo,
+        MaterialTextureSlot::Normal => TextureUsage::Normal,
+        MaterialTextureSlot::MetallicRoughness => TextureUsage::MetallicRoughness,
+        MaterialTextureSlot::Emissive => TextureUsage::Emissive,
+        MaterialTextureSlot::Occlusion => TextureUsage::Occlusion,
+        MaterialTextureSlot::Transmission => TextureUsage::Transmission,
+        MaterialTextureSlot::Volume => TextureUsage::Volume,
+    }
+}
+
 fn draw_textures(
     ui: &mut dyn orbis_ui::Ui,
     material: &mut MaterialDesc,
@@ -98,7 +110,7 @@ fn draw_textures(
 
         let available: Vec<&TextureData> = textures
             .iter()
-            .filter(|texture| texture.usage == TextureUsage::from(slot))
+            .filter(|texture| texture.usage == editor_texture_usage(slot))
             .collect();
         let mut labels = Vec::with_capacity(available.len() + 1);
         labels.push("None".to_owned());
