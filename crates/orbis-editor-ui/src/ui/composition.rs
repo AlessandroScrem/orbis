@@ -39,13 +39,18 @@ impl EditorUiComposition {
     }
 
     /// Builds the migrated editor UI using the backend-independent contract.
-    pub fn build(&mut self, ui: &mut dyn orbis_ui::Ui, commands: &EditorCommandClient) {
+    pub fn build(
+        &mut self,
+        ui: &mut dyn orbis_ui::Ui,
+        commands: &EditorCommandClient,
+        snapshot: &orbis_engine::EngineUiSnapshot,
+    ) {
         let mut context = AbstractUiContext { commands };
         self.viewport.build_abstract(ui, commands);
         self.menu_bar.build_abstract(ui, &mut context);
         self.entity_list.build_abstract(ui, &mut context);
         self.properties.build_abstract(ui, commands);
-        self.settings.build_abstract(ui, commands);
+        self.settings.build_abstract(ui, commands, snapshot);
     }
 }
 
