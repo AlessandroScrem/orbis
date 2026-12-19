@@ -1,6 +1,6 @@
 use super::ui_commands::UiCommands;
 use super::ui_layer::{Layer, UiContext};
-use crate::ui::{properties_material, properties_transform};
+use crate::ui::{properties_material, properties_material_abstract, properties_transform};
 use imgui::{Condition, Image, TreeNodeFlags, Ui};
 use orbis_app::editor::{EntityCommand, EntityId, InspectorData, InspectorSection, LightData};
 
