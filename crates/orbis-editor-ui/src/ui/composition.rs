@@ -1,6 +1,7 @@
 use super::entity_list::EntityListUi;
 use super::menu_bar::MenuBarUi;
 use super::properties::PropertyUi;
+use super::settings::SettingsUi;
 use super::ui_commands::UiCommands;
 use super::ui_layer::Layer;
 use orbis_app::editor::EditorCommandClient;
@@ -13,6 +14,7 @@ pub struct EditorUiComposition {
     menu_bar: MenuBarUi,
     entity_list: EntityListUi,
     properties: PropertyUi,
+    settings: SettingsUi,
 }
 
 impl EditorUiComposition {
@@ -21,6 +23,7 @@ impl EditorUiComposition {
             menu_bar: MenuBarUi::default(),
             entity_list: EntityListUi::default(),
             properties: PropertyUi::default(),
+            settings: SettingsUi::default(),
         }
     }
 
@@ -28,6 +31,7 @@ impl EditorUiComposition {
         self.menu_bar.update(commands);
         self.entity_list.update(commands);
         self.properties.update(commands);
+        self.settings.update(commands);
     }
 
     /// Builds the migrated editor UI using the backend-independent contract.
@@ -36,6 +40,7 @@ impl EditorUiComposition {
         self.menu_bar.build_abstract(ui, &mut context);
         self.entity_list.build_abstract(ui, &mut context);
         self.properties.build_abstract(ui, commands);
+        self.settings.build_abstract(ui, commands);
     }
 }
 
