@@ -137,12 +137,14 @@ impl PropertyUi {
         &mut self,
         ui: &mut dyn orbis_ui::Ui,
         commands: &orbis_app::editor::EditorCommandClient,
-    ) {
+        snapshot: &orbis_engine::EngineUiSnapshot,
+    ) -> Option<orbis_engine::MaterialId> {
         use orbis_app::editor::{EntityCommand, InspectorSection, TransformData};
         use orbis_ui::WindowDesc;
 
         let mut window = WindowDesc::new("Properties");
         window.size = Some([620.0, 560.0]);
+        let mut material_preview = None;
         ui.window(&window, &mut |ui| {
             let Some(inspector) = self.draft.as_mut() else {
                 ui.text(&format!("{} entities selected", self.selection.len()));
@@ -238,7 +240,17 @@ impl PropertyUi {
                         }
                         InspectorSection::Materials(materials) => {
                             if ui.collapsing_header("Materials", true) {
-                                ui.text(&format!("{} material entries", materials.len()));
+                                for material in materials {
+                                    if ui.selectable(&material.name, &mut false) {
+                                        material_preview = Some(material.id);
+                                    }
+                                }
+
+                                if let Some(texture) = snapshot.material_preview {
+                                    ui.separator();
+                                    ui.text("Material Preview");
+                                    ui.image(texture, [180.0, 180.0]);
+                                }
                             }
                         }
                         InspectorSection::BoundingBox(bbox) => {
@@ -271,6 +283,7 @@ impl PropertyUi {
                 }
             });
         });
+        material_preview
     }
 }
 
