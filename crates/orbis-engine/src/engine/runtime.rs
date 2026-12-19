@@ -16,7 +16,9 @@ use crate::input::{Input, InputEvent, InputFrame};
 use crate::renderer::ImguiRender;
 use crate::renderer::scene_renderer::SceneRenderContext;
 use crate::renderer::{MaterialPreviewRenderer, RenderFrameInput, SceneRenderer};
-use crate::ui::UiTextures;
+use crate::ui::{UiTextures, UiWgpuBackendFactory};
+use orbis_ui::{UiEvent, UiTextureId};
+use orbis_ui_wgpu::UiWgpuBackend;
 use raw_window_handle::{HasDisplayHandle, HasWindowHandle};
 use std::sync::Arc;
 
@@ -34,6 +36,7 @@ pub(crate) struct Runtime {
     pub scene_renderer: SceneRenderer,
     pub material_preview_renderer: MaterialPreviewRenderer,
     pub imgui_render: ImguiRender,
+    ui_backend: Option<Box<dyn UiWgpuBackend>>,
     pub hdr_vec: Vec<(TextureId, IblId)>,
     active_ibl_id: Option<IblId>,
     pub(crate) wait_for_exit: bool,
@@ -46,6 +49,7 @@ impl Runtime {
         window: Arc<W>,
         window_size: (u32, u32),
         hidpi_factor: f64,
+        ui_backend_factory: Option<&mut dyn UiWgpuBackendFactory>,
     ) -> (Self, imgui::Context)
     where
         W: HasWindowHandle + HasDisplayHandle + Send + Sync + 'static,
@@ -58,6 +62,13 @@ impl Runtime {
             window,
             window_size,
         );
+        let ui_backend = ui_backend_factory.map(|factory| {
+            factory.create(
+                &gpu_context.device,
+                &gpu_context.queue,
+                gpu_surface.get_config().format,
+            )
+        });
         let mut imgui_render = ImguiRender::new(
             &gpu_context.device,
             &gpu_context.queue,
@@ -94,6 +105,7 @@ impl Runtime {
             scene_renderer,
             material_preview_renderer: MaterialPreviewRenderer::new(&gpu_context.device),
             imgui_render,
+            ui_backend,
             gpu_context,
             gpu_surface,
             gpu_cache,
@@ -110,6 +122,44 @@ impl Runtime {
             ui_statistics: UiStatistics::default(),
         };
         (runtime, imgui_context)
+    }
+
+    pub(crate) fn handle_ui_event(&mut self, event: UiEvent) {
+        if let Some(backend) = self.ui_backend.as_mut() {
+            backend.handle_event(event);
+        }
+    }
+
+    pub(crate) fn register_ui_texture(
+        &mut self,
+        texture: &Arc<wgpu::Texture>,
+        view: &Arc<wgpu::TextureView>,
+        extent: wgpu::Extent3d,
+    ) -> Option<UiTextureId> {
+        self.ui_backend.as_mut()?.register_texture(
+            &self.gpu_context.device,
+            texture,
+            view,
+            extent,
+        )
+    }
+
+    pub(crate) fn update_ui_texture(
+        &mut self,
+        id: UiTextureId,
+        texture: &Arc<wgpu::Texture>,
+        view: &Arc<wgpu::TextureView>,
+        extent: wgpu::Extent3d,
+    ) -> bool {
+        self.ui_backend.as_mut().is_some_and(|backend| {
+            backend.update_texture(&self.gpu_context.device, id, texture, view, extent)
+        })
+    }
+
+    pub(crate) fn unregister_ui_texture(&mut self, id: UiTextureId) -> bool {
+        self.ui_backend
+            .as_mut()
+            .is_some_and(|backend| backend.unregister_texture(id))
     }
 
     /// Updates engine input only when the application UI does not capture the mouse.
