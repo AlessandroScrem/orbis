@@ -337,12 +337,12 @@ impl orbis_ui::UiBackend for ImguiBackend {
 
     fn build(&mut self, content: &mut dyn FnMut(&mut dyn orbis_ui::Ui)) {
         let ImguiBackend { context, renderer, input } = self;
-        let native_ui = context.frame();
         let input = orbis_ui::UiInput {
             pointer_captured: context.io().want_capture_mouse,
             keyboard_captured: context.io().want_capture_keyboard,
             ..*input
         };
+        let native_ui = context.frame();
         let mut ui = super::ui::ImguiUi::new(native_ui, &renderer.textures, input);
         content(&mut ui);
     }
