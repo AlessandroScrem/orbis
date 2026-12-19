@@ -258,9 +258,9 @@ impl<A: Application> Engine<A> {
 
         app.on_update(requests);
         runtime.sync_gpu_assets(app.asset_store_mut(), runtime_requests);
-        let _ = runtime.update_ui(app.asset_store());
+        let ui_snapshot = runtime.update_ui(app.asset_store());
         app.on_events(requests);
-        runtime.build_ui(frame, &mut build);
+        runtime.build_ui(frame, &mut |ui| build(ui, &ui_snapshot));
         let render_input = app.render_data();
         runtime.render_ui(render_input, app.asset_store());
         window_title
