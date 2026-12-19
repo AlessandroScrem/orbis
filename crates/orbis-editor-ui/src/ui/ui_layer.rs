@@ -2,8 +2,6 @@ use super::ui_commands::UiCommands;
 use super::EditorUiComposition;
 use orbis_app::editor::EditorConnection;
 use orbis_platform::{PlatformUi, PlatformUiFactory};
-use std::sync::Arc;
-use winit::window::Window;
 
 /// Creates the application-owned UI composition for the platform event loop.
 pub struct EditorUiFactory {
@@ -24,25 +22,23 @@ struct EditorUiFrontend {
 }
 
 impl EditorUiFrontend {
-    fn new(connection: EditorConnection) -> Self {
+    fn new(connection: EditorConnection, adapter_string: String) -> Self {
+        let mut composition = EditorUiComposition::new();
+        composition.set_adapter_string(adapter_string);
         Self {
             commands: UiCommands::new(connection),
-            composition: EditorUiComposition::new(),
+            composition,
         }
     }
 }
 
 impl PlatformUiFactory for EditorUiFactory {
-    fn create(
-        &mut self,
-        _window: Arc<Window>,
-        _adapter_string: String,
-    ) -> Box<dyn PlatformUi> {
+    fn create(&mut self, adapter_string: String) -> Box<dyn PlatformUi> {
         let connection = self
             .connection
             .take()
             .expect("editor UI factory can only create one frontend");
-        Box::new(EditorUiFrontend::new(connection))
+        Box::new(EditorUiFrontend::new(connection, adapter_string))
     }
 }
 
