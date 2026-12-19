@@ -32,7 +32,7 @@ impl PropertyUi {
         commands: &orbis_app::editor::EditorCommandClient,
         material_preview_texture: Option<orbis_ui::UiTextureId>,
         textures: &[orbis_app::editor::TextureData],
-    ) -> Option<orbis_engine::MaterialId> {
+    ) -> Option<MaterialId> {
         use orbis_app::editor::{EntityCommand, InspectorSection, TransformData};
         use orbis_ui::WindowDesc;
 
