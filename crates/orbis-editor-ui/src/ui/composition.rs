@@ -1,5 +1,6 @@
 use super::entity_list::EntityListUi;
 use super::menu_bar::MenuBarUi;
+use super::main_wnd::ViewportUi;
 use super::properties::PropertyUi;
 use super::settings::SettingsUi;
 use super::ui_commands::UiCommands;
@@ -11,6 +12,7 @@ use orbis_app::editor::EditorCommandClient;
 /// This is the migration boundary for editor panels: new layers are added here
 /// and progressively moved away from the legacy ImGui-specific stack.
 pub struct EditorUiComposition {
+    viewport: ViewportUi,
     menu_bar: MenuBarUi,
     entity_list: EntityListUi,
     properties: PropertyUi,
@@ -20,6 +22,7 @@ pub struct EditorUiComposition {
 impl EditorUiComposition {
     pub fn new() -> Self {
         Self {
+            viewport: ViewportUi::default(),
             menu_bar: MenuBarUi::default(),
             entity_list: EntityListUi::default(),
             properties: PropertyUi::default(),
@@ -28,6 +31,7 @@ impl EditorUiComposition {
     }
 
     pub(crate) fn update(&mut self, commands: &UiCommands) {
+        self.viewport.update(commands);
         self.menu_bar.update(commands);
         self.entity_list.update(commands);
         self.properties.update(commands);
@@ -37,6 +41,7 @@ impl EditorUiComposition {
     /// Builds the migrated editor UI using the backend-independent contract.
     pub fn build(&mut self, ui: &mut dyn orbis_ui::Ui, commands: &EditorCommandClient) {
         let mut context = AbstractUiContext { commands };
+        self.viewport.build_abstract(ui, commands);
         self.menu_bar.build_abstract(ui, &mut context);
         self.entity_list.build_abstract(ui, &mut context);
         self.properties.build_abstract(ui, commands);
