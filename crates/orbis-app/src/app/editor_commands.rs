@@ -18,7 +18,7 @@ use orbis_engine::assets::material_desc::{
     AlphaMode as EngineAlphaMode, MaterialTextureSlot as EngineMaterialTextureSlot,
     TextureTransform as EngineTextureTransform,
 };
-use orbis_engine::assets::{MaterialId as EngineMaterialId, TextureId as EngineTextureId};
+use orbis_engine::assets::TextureId as EngineTextureId;
 
 
 impl App {
@@ -156,7 +156,7 @@ impl App {
                 self.send_domain_event(Selection(SelectionEvent::Select(entities)));
             }
             SelectionCommand::SelectIbl { id } => {
-                self.send_domain_event(Selection(SelectionEvent::SelectIbl(orbis_engine::assets::IblId::new(id.raw()))));
+                self.send_domain_event(Selection(SelectionEvent::SelectIbl(id)));
             }
         }
     }
@@ -198,8 +198,8 @@ impl App {
         match command {
             MaterialCommand::Update { id, desc } => {
                 self.send_domain_event(DomainEvent::Assets(AssetEvent::UpdateMaterial(
-                    EngineMaterialId::from_raw(id.raw()),
-                    material_desc_to_engine(desc),
+                    id,
+                    desc,
                 )));
             }
         }
@@ -271,7 +271,7 @@ impl App {
     }
 }
 
-fn material_desc_to_engine(desc: AppMaterialDesc) -> orbis_engine::assets::material_desc::MaterialDesc {
+pub(crate) fn material_desc_to_engine(desc: AppMaterialDesc) -> orbis_engine::assets::material_desc::MaterialDesc {
     use AppMaterialTextureSlot as A;
     use EngineMaterialTextureSlot as E;
 
