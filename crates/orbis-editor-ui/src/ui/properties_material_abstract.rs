@@ -1,11 +1,15 @@
-use orbis_app::editor::{MaterialCommand, MaterialDto};
+use orbis_app::editor::{MaterialCommand, MaterialDto, TextureData};
 use orbis_engine::assets::material_desc::{
-    AlphaMode, MaterialDesc, MaterialTextureSlot, Sheen, Transmission, Volume,
+    AlphaMode, MaterialDesc, MaterialTextureSlot, Sheen, Transmission, Volume, texture_asset::TextureUsage,
 };
 
-pub(crate) fn draw(ui: &mut dyn orbis_ui::Ui, material: &mut MaterialDto) -> bool {
+pub(crate) fn draw(
+    ui: &mut dyn orbis_ui::Ui,
+    material: &mut MaterialDto,
+    textures: &[TextureData],
+) -> bool {
     let mut changed = draw_surface(ui, &mut material.desc);
-    changed |= draw_textures(ui, &mut material.desc);
+    changed |= draw_textures(ui, &mut material.desc, textures);
     changed |= draw_advanced(ui, &mut material.desc);
 
     changed
@@ -77,29 +81,56 @@ fn draw_surface(ui: &mut dyn orbis_ui::Ui, material: &mut MaterialDesc) -> bool 
     changed
 }
 
-fn draw_textures(ui: &mut dyn orbis_ui::Ui, material: &mut MaterialDesc) -> bool {
+fn draw_textures(
+    ui: &mut dyn orbis_ui::Ui,
+    material: &mut MaterialDesc,
+    textures: &[TextureData],
+) -> bool {
     let mut changed = false;
     if !ui.collapsing_header("Textures", false) {
         return false;
     }
 
     for slot in MaterialTextureSlot::ALL {
-        let Some(texture_id) = material.texture(slot) else {
-            continue;
-        };
-
         ui.separator();
         ui.text(slot.as_str());
-        ui.same_line();
-        ui.text_disabled(&format!("#{}", texture_id.raw()));
 
-        let mut enabled = material.slot_get(slot);
-        if ui.checkbox("Enabled", &mut enabled) {
-            material.slot_set(slot, enabled);
+        let available: Vec<&TextureData> = textures
+            .iter()
+            .filter(|texture| texture.usage == TextureUsage::from(slot))
+            .collect();
+        let mut labels = Vec::with_capacity(available.len() + 1);
+        labels.push("None".to_owned());
+        labels.extend(
+            available
+                .iter()
+                .map(|texture| format!("{} [#{}]", texture.name, texture.id.raw())),
+        );
+        let options: Vec<&str> = labels.iter().map(String::as_str).collect();
+        let current = material.texture(slot);
+        let mut selected = current
+            .and_then(|id| available.iter().position(|texture| texture.id == id))
+            .map_or(0, |index| index + 1);
+        if ui.combo("Texture", &options, &mut selected) {
+            if selected == 0 {
+                material.set_texture(None, slot, 0, None);
+            } else if let Some(texture) = available.get(selected - 1) {
+                let coord = material.texture_coord(slot);
+                let transform = material.uvtransform(slot);
+                material.set_texture(Some(texture.id), slot, coord, transform);
+            }
             changed = true;
         }
 
-        if enabled && let Some(transform) = material.uvtransform_mut(slot) {
+        if material.texture(slot).is_some() {
+            let mut enabled = material.slot_get(slot);
+            if ui.checkbox("Enabled", &mut enabled) {
+                material.slot_set(slot, enabled);
+                changed = true;
+            }
+        }
+
+        if material.slot_get(slot) && let Some(transform) = material.uvtransform_mut(slot) {
             changed |= ui.drag_vec2(
                 "UV Offset",
                 &mut transform.offset,
