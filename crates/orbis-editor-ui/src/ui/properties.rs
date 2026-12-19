@@ -131,3 +131,119 @@ fn draw_light_properties(ui: &Ui, light: &mut LightData) -> bool {
     }
     edited
 }
+
+impl PropertyUi {
+    pub(crate) fn build_abstract(
+        &mut self,
+        ui: &mut dyn orbis_ui::Ui,
+        commands: &orbis_app::editor::EditorCommandClient,
+    ) {
+        use orbis_app::editor::{EntityCommand, InspectorSection, TransformData};
+        use orbis_ui::WindowDesc;
+
+        let mut window = WindowDesc::new("Properties");
+        window.size = Some([620.0, 560.0]);
+        ui.window(&window, &mut |ui| {
+            let Some(inspector) = self.draft.as_mut() else {
+                ui.text(&format!("{} entities selected", self.selection.len()));
+                for entity in &self.selection {
+                    ui.text(&format!("Entity: {entity}"));
+                }
+                return;
+            };
+
+            ui.text(&format!("{}  [#{}]", inspector.name, inspector.entity));
+            ui.separator();
+
+            if ui.collapsing_header("Tag", true)
+                && ui.input_text("Name", &mut inspector.name)
+            {
+                commands.send(EntityCommand::SetName {
+                    entity: inspector.entity,
+                    name: inspector.name.clone(),
+                });
+            }
+
+            let entity = inspector.entity;
+            ui.disabled(&mut |ui| {
+                for section in &mut inspector.sections {
+                    match section {
+                        InspectorSection::Transform(transform) => {
+                            if ui.collapsing_header("Transform", true) {
+                                let mut changed = false;
+                                changed |= ui.drag_vec3(
+                                    "Translation",
+                                    &mut transform.translation,
+                                    orbis_ui::DragConfig { speed: 0.1, ..Default::default() },
+                                );
+                                changed |= ui.drag_vec3(
+                                    "Rotation",
+                                    &mut transform.rotation,
+                                    orbis_ui::DragConfig { speed: 0.01, ..Default::default() },
+                                );
+                                changed |= ui.drag_vec3(
+                                    "Scale",
+                                    &mut transform.scale,
+                                    orbis_ui::DragConfig { speed: 0.1, ..Default::default() },
+                                );
+                                if changed {
+                                    commands.send(EntityCommand::SetTransform {
+                                        entity,
+                                        transform: transform.clone(),
+                                    });
+                                }
+                                if ui.small_button("Reset Transform") {
+                                    *transform = TransformData {
+                                        translation: [0.0; 3],
+                                        rotation: [0.0; 3],
+                                        scale: [1.0; 3],
+                                    };
+                                    commands.send(EntityCommand::SetTransform {
+                                        entity,
+                                        transform: transform.clone(),
+                                    });
+                                }
+                            }
+                        }
+                        InspectorSection::Mesh(mesh) => {
+                            if ui.collapsing_header("Mesh", true) {
+                                ui.text(&format!("Mesh: {}", mesh.id));
+                            }
+                        }
+                        InspectorSection::Materials(materials) => {
+                            if ui.collapsing_header("Materials", true) {
+                                ui.text(&format!("{} material entries", materials.len()));
+                            }
+                        }
+                        InspectorSection::BoundingBox(bbox) => {
+                            if ui.collapsing_header("Bounding Box", true) {
+                                ui.text(&format!("Local min: {:?}", bbox.min));
+                                ui.text(&format!("Local max: {:?}", bbox.max));
+                                ui.separator();
+                                ui.text(&format!("Global min: {:?}", bbox.global_min));
+                                ui.text(&format!("Global max: {:?}", bbox.global_max));
+                            }
+                        }
+                        InspectorSection::Light(light) => {
+                            if ui.collapsing_header("Light", true) {
+                                let mut changed = false;
+                                changed |= ui.color_edit3("Color", &mut light.color);
+                                changed |= ui.checkbox("Directional", &mut light.directional);
+                                changed |= ui.checkbox("Cast Shadow", &mut light.cast_shadow);
+                                if light.cast_shadow {
+                                    changed |= ui.checkbox("Frustum", &mut light.frustum);
+                                }
+                                if changed {
+                                    commands.send(EntityCommand::SetLight {
+                                        entity,
+                                        light: light.clone(),
+                                    });
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        });
+    }
+}
