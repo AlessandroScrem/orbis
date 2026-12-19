@@ -1,4 +1,4 @@
-use orbis_engine::assets::{MaterialId, material_desc::MaterialDesc};
+use crate::editor::{MaterialDesc, MaterialId};
 
 #[derive(Clone, Debug)]
 pub enum MaterialCommand {
