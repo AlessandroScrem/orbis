@@ -24,7 +24,7 @@ pub trait PlatformUi {
         &mut self,
         ui: &mut dyn orbis_engine::Ui,
         snapshot: &orbis_engine::EngineUiSnapshot,
-    ) -> Option<orbis_engine::MaterialId>;
+    ) -> Option<u32>;
 }
 
 /// Creates the application UI without exposing a toolkit context to Platform.
