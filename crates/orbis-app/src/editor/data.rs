@@ -40,7 +40,19 @@ pub struct MaterialDto {
 pub struct TextureData {
     pub id: orbis_engine::assets::TextureId,
     pub name: String,
-    pub usage: orbis_engine::assets::texture_asset::TextureUsage,
+    pub usage: TextureUsage,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum TextureUsage {
+    Albedo,
+    Normal,
+    MetallicRoughness,
+    Emissive,
+    Occlusion,
+    Transmission,
+    Volume,
+    Hdr,
 }
 
 #[derive(Clone, Debug)]
