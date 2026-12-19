@@ -26,3 +26,10 @@ pub struct EngineResourceStatistics {
     pub gpu_shadows: ResourceUsage,
     pub gpu_ibl: ResourceUsage,
 }
+
+/// Toolkit-independent snapshot of the Engine data exposed to application UI.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct EngineUiSnapshot {
+    pub frame: EngineFrameStatistics,
+    pub resources: EngineResourceStatistics,
+}
