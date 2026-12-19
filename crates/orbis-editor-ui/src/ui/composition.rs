@@ -42,7 +42,7 @@ impl EditorUiComposition {
         commands: &EditorCommandClient,
         snapshot: &orbis_engine::EngineUiSnapshot,
         textures: &[orbis_app::editor::TextureData],
-    ) -> Option<orbis_engine::MaterialId> {
+    ) -> Option<MaterialId> {
         let mut context = AbstractUiContext { commands };
         self.viewport.build_abstract(ui, commands);
         self.menu_bar.build_abstract(ui, &mut context);
