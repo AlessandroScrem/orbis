@@ -46,16 +46,13 @@ impl PlatformUi for EditorUiFrontend {
         &mut self,
         ui: &mut dyn orbis_engine::Ui,
         snapshot: &orbis_engine::EngineUiSnapshot,
-    ) -> Option<orbis_engine::MaterialId> {
+    ) -> Option<u32> {
         self.commands
             .update_statistics(snapshot.frame.clone(), snapshot.resources.clone());
         self.commands.process();
         self.composition.update(&self.commands);
-        self.composition.build(
-            ui,
-            self.commands.command_client(),
-            snapshot,
-            self.commands.textures(),
-        )
+        self.composition
+            .build(ui, self.commands.command_client(), snapshot, self.commands.textures())
+            .map(|material| material.raw())
     }
 }
