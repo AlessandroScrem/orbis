@@ -154,6 +154,10 @@ impl MaterialDesc {
         size_of::<MaterialDesc>()
     }
 
+    pub fn texture_coord(&self, slot: MaterialTextureSlot) -> u32 {
+        self.texture_set[slot].coord
+    }
+
     pub fn slot_get(&self, slot: MaterialTextureSlot) -> bool {
         self.texture_set[slot].enabled
     }
@@ -193,12 +197,11 @@ impl MaterialDesc {
         coord: u32,
         transform: Option<TextureTransform>,
     ) {
-        if let Some(id) = id {
-            self.texture_set[slot].texture = Some(id);
-            self.texture_set[slot].transform = transform;
-            self.texture_set[slot].coord = coord;
-            self.texture_set[slot].enabled = true;
-        }
+        let texture_slot = &mut self.texture_set[slot];
+        texture_slot.texture = id;
+        texture_slot.transform = transform;
+        texture_slot.coord = coord;
+        texture_slot.enabled = id.is_some();
     }
 
     /// Stores texture slot metadata before a global texture ID is assigned.
