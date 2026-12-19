@@ -2649,7 +2649,6 @@ dependencies = [
  "orbis-engine",
  "orbis-platform",
  "rfd",
- "winit",
 ]
 
 [[package]]
