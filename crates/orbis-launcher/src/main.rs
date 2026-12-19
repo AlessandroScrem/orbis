@@ -1,6 +1,8 @@
 use orbis_app::{App, EditorConnection};
 use orbis_editor_ui::EditorUiFactory;
 use orbis_engine::Engine;
+use orbis_engine::UiWgpuBackendFactory;
+use orbis_ui_imgui::ImguiBackend;
 
 use clap::crate_version;
 use clap::{AppSettings, Arg};
@@ -67,6 +69,19 @@ fn init_logger(verbose_count: u64) {
         .init();
 }
 
+struct ImguiUiBackendFactory;
+
+impl UiWgpuBackendFactory for ImguiUiBackendFactory {
+    fn create(
+        &self,
+        device: &wgpu::Device,
+        queue: &wgpu::Queue,
+        target_format: wgpu::TextureFormat,
+    ) -> Box<dyn orbis_ui_wgpu::UiWgpuBackend> {
+        Box::new(ImguiBackend::new(device, queue, target_format))
+    }
+}
+
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let args = clap::App::new("App WGPU")
         .version(option_env!("VERSION").unwrap_or(crate_version!()))
@@ -106,6 +121,9 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let (connection, channels) = EditorConnection::new();
     let app = App::new(channels);
     let ui_factory = Box::new(EditorUiFactory::new(connection));
-    let engine = Engine::new(app);
+    let engine = Engine::new_with_ui_backend_factory(
+        app,
+        Box::new(ImguiUiBackendFactory),
+    );
     orbis_platform::run(engine, ui_factory, width, height)
 }
