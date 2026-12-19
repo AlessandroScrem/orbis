@@ -235,7 +235,7 @@ impl<A: Application> Engine<A> {
         });
         runtime.set_material_preview(material_preview);
         let render_input = app.render_data();
-        runtime.render_ui(render_input, app.asset_store());
+        runtime.render(render_input, app.asset_store());
         window_title
     }
 
