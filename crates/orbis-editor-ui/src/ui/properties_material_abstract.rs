@@ -112,7 +112,7 @@ fn draw_textures(
         let mut selected = current
             .and_then(|id| available.iter().position(|texture| texture.id == id))
             .map_or(0, |index| index + 1);
-        if ui.combo("Texture", &options, &mut selected) {
+        if ui.combo(&format!("{} Texture", slot.as_str()), &options, &mut selected) {
             if selected == 0 {
                 material.set_texture(None, slot, 0, None);
             } else if let Some(texture) = available.get(selected - 1) {
@@ -125,7 +125,7 @@ fn draw_textures(
 
         if material.texture(slot).is_some() {
             let mut enabled = material.slot_get(slot);
-            if ui.checkbox("Enabled", &mut enabled) {
+            if ui.checkbox(&format!("{} Enabled", slot.as_str()), &mut enabled) {
                 material.slot_set(slot, enabled);
                 changed = true;
             }
@@ -133,17 +133,17 @@ fn draw_textures(
 
         if material.slot_get(slot) && let Some(transform) = material.uvtransform_mut(slot) {
             changed |= ui.drag_vec2(
-                "UV Offset",
+                &format!("{} UV Offset", slot.as_str()),
                 &mut transform.offset,
                 orbis_ui::DragConfig { speed: 0.01, ..Default::default() },
             );
             changed |= ui.drag_f32(
-                "UV Rotation",
+                &format!("{} UV Rotation", slot.as_str()),
                 &mut transform.rotation,
                 orbis_ui::DragConfig { speed: 0.01, ..Default::default() },
             );
             changed |= ui.drag_vec2(
-                "UV Scale",
+                &format!("{} UV Scale", slot.as_str()),
                 &mut transform.scale,
                 orbis_ui::DragConfig { speed: 0.01, ..Default::default() },
             );
