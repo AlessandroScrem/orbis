@@ -214,7 +214,7 @@ impl MaterialDesc {
     }
 
     /// Stores texture slot metadata before a global texture ID is assigned.
-    pub(crate) fn set_texture_metadata(
+    pub fn set_texture_metadata(
         &mut self,
         slot: MaterialTextureSlot,
         coord: u32,
