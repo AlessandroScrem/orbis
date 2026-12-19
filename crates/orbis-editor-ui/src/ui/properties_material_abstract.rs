@@ -1,6 +1,7 @@
 use orbis_app::editor::{MaterialCommand, MaterialDto, TextureData};
+use orbis_engine::assets::texture_asset::TextureUsage;
 use orbis_engine::assets::material_desc::{
-    AlphaMode, MaterialDesc, MaterialTextureSlot, Sheen, Transmission, Volume, texture_asset::TextureUsage,
+    AlphaMode, MaterialDesc, MaterialTextureSlot, Sheen, Transmission, Volume,
 };
 
 pub(crate) fn draw(
