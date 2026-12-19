@@ -41,4 +41,6 @@ pub struct EngineUiSnapshot {
     pub textures: HashMap<TextureId, UiTextureId>,
     /// Debug shadow-map texture, when registered with the UI backend.
     pub shadow_map: Option<UiTextureId>,
+    /// Active material preview texture, when available.
+    pub material_preview: Option<UiTextureId>,
 }
