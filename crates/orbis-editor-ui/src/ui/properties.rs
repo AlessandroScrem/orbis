@@ -171,37 +171,63 @@ impl PropertyUi {
                         InspectorSection::Transform(transform) => {
                             if ui.collapsing_header("Transform", true) {
                                 let mut changed = false;
+                                let mut activated = false;
+                                let mut deactivated = false;
+
                                 changed |= ui.drag_vec3(
                                     "Translation",
                                     &mut transform.translation,
                                     orbis_ui::DragConfig { speed: 0.1, ..Default::default() },
                                 );
+                                activated |= ui.is_item_activated();
+                                deactivated |= ui.is_item_deactivated_after_edit();
+
                                 changed |= ui.drag_vec3(
                                     "Rotation",
                                     &mut transform.rotation,
                                     orbis_ui::DragConfig { speed: 0.01, ..Default::default() },
                                 );
+                                activated |= ui.is_item_activated();
+                                deactivated |= ui.is_item_deactivated_after_edit();
+
                                 changed |= ui.drag_vec3(
                                     "Scale",
                                     &mut transform.scale,
                                     orbis_ui::DragConfig { speed: 0.1, ..Default::default() },
                                 );
+                                activated |= ui.is_item_activated();
+                                deactivated |= ui.is_item_deactivated_after_edit();
+
+                                if activated {
+                                    commands.send(EntityCommand::BeginTransformEdit { entity });
+                                }
                                 if changed {
                                     commands.send(EntityCommand::SetTransform {
                                         entity,
                                         transform: transform.clone(),
                                     });
                                 }
+                                if deactivated {
+                                    commands.send(EntityCommand::EndTransformEdit { entity });
+                                }
+
                                 if ui.small_button("Reset Transform") {
                                     *transform = TransformData {
                                         translation: [0.0; 3],
                                         rotation: [0.0; 3],
                                         scale: [1.0; 3],
                                     };
-                                    commands.send(EntityCommand::SetTransform {
-                                        entity,
-                                        transform: transform.clone(),
-                                    });
+                                    reset_transform(commands, entity, transform.clone());
+                                }
+                                ui.same_line();
+                                if ui.small_button("Reset Position") {
+                                    transform.translation = [0.0; 3];
+                                    reset_transform(commands, entity, transform.clone());
+                                }
+                                ui.same_line();
+                                if ui.small_button("Reset Rotation") {
+                                    transform.rotation = [0.0; 3];
+                                    reset_transform(commands, entity, transform.clone());
                                 }
                             }
                         }
@@ -246,4 +272,15 @@ impl PropertyUi {
             });
         });
     }
+}
+
+
+fn reset_transform(
+    commands: &orbis_app::editor::EditorCommandClient,
+    entity: EntityId,
+    transform: orbis_app::editor::TransformData,
+) {
+    commands.send(EntityCommand::BeginTransformEdit { entity });
+    commands.send(EntityCommand::SetTransform { entity, transform });
+    commands.send(EntityCommand::EndTransformEdit { entity });
 }
