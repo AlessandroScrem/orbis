@@ -191,7 +191,7 @@ impl App {
             .textures
             .iter()
             .map(|(id, asset)| {
-                let (name, usage) = match &asset.desc {
+                let (name, engine_usage) = match &asset.desc {
                     orbis_engine::assets::texture_asset::TextureDesc::File { path, usage, .. } => (
                         path.file_name().and_then(|name| name.to_str()).unwrap_or("Texture").to_owned(),
                         *usage,
@@ -200,6 +200,17 @@ impl App {
                         format!("Image {}x{}", size.0, size.1),
                         *usage,
                     ),
+                };
+                let usage = match engine_usage {
+                    orbis_engine::assets::texture_asset::TextureUsage::Albedo => crate::editor::TextureUsage::Albedo,
+                    orbis_engine::assets::texture_asset::TextureUsage::Normal => crate::editor::TextureUsage::Normal,
+                    orbis_engine::assets::texture_asset::TextureUsage::MetallicRoughness => crate::editor::TextureUsage::MetallicRoughness,
+                    orbis_engine::assets::texture_asset::TextureUsage::Emissive => crate::editor::TextureUsage::Emissive,
+                    orbis_engine::assets::texture_asset::TextureUsage::Occlusion => crate::editor::TextureUsage::Occlusion,
+                    orbis_engine::assets::texture_asset::TextureUsage::Transmission => crate::editor::TextureUsage::Transmission,
+                    orbis_engine::assets::texture_asset::TextureUsage::Volume => crate::editor::TextureUsage::Volume,
+                    orbis_engine::assets::texture_asset::TextureUsage::HDR16
+                    | orbis_engine::assets::texture_asset::TextureUsage::HDR32 => crate::editor::TextureUsage::Hdr,
                 };
                 TextureData { id, name, usage }
             })
