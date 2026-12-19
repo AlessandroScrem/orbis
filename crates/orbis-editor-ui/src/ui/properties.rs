@@ -1,6 +1,6 @@
 use super::ui_commands::UiCommands;
 use crate::ui::properties_material_abstract;
-use orbis_app::editor::{EntityCommand, EntityId, InspectorData, InspectorSection, LightData};
+use orbis_app::editor::{EntityId, InspectorData};
 
 #[derive(Default)]
 pub struct PropertyUi {
@@ -211,3 +211,13 @@ impl PropertyUi {
 }
 
 
+
+fn reset_transform(
+    commands: &orbis_app::editor::EditorCommandClient,
+    entity: EntityId,
+    transform: orbis_app::editor::TransformData,
+) {
+    commands.send(orbis_app::editor::EntityCommand::BeginTransformEdit { entity });
+    commands.send(orbis_app::editor::EntityCommand::SetTransform { entity, transform });
+    commands.send(orbis_app::editor::EntityCommand::EndTransformEdit { entity });
+}
