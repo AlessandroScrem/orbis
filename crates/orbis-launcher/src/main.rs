@@ -1,5 +1,6 @@
 use orbis_app::{App, EditorConnection};
-use orbis_editor_ui::EditorUiFactory;
+mod editor_ui;
+use editor_ui::EditorUiFactory;
 use orbis_engine::Engine;
 use orbis_ui_imgui::ImguiBackendFactory;
 
