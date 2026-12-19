@@ -2644,9 +2644,7 @@ dependencies = [
 name = "orbis-editor-ui"
 version = "0.1.0"
 dependencies = [
- "imgui",
  "orbis-ui",
- "imgui-winit-support",
  "orbis-app",
  "orbis-engine",
  "orbis-platform",
