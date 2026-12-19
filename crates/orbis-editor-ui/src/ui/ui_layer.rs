@@ -2,7 +2,7 @@ use super::ui_commands::UiCommands;
 use super::{EntityListUi, MenuBarUi, PropertyUi, SettingsUi, ViewportUi};
 use crate::ui::tools;
 use orbis_app::editor::EditorCommandClient;
-use orbis_engine::{UiFrontend, UiTextures};
+use std::collections::HashMap;
 use orbis_platform::{PlatformUi, PlatformUiFactory};
 
 use imgui::Ui;
@@ -11,9 +11,21 @@ use std::sync::Arc;
 use winit::event::Event;
 use winit::window::Window;
 
+pub struct LegacyUiTextures {
+    textures: HashMap<orbis_engine::TextureId, imgui::TextureId>,
+    pub shadow_map: Option<imgui::TextureId>,
+    pub material_preview: Option<imgui::TextureId>,
+}
+
+impl LegacyUiTextures {
+    pub fn asset(&self, id: orbis_engine::TextureId) -> Option<imgui::TextureId> {
+        self.textures.get(&id).copied()
+    }
+}
+
 pub struct UiContext<'a> {
     pub commands: &'a EditorCommandClient,
-    pub textures: &'a UiTextures,
+    pub textures: &'a LegacyUiTextures,
     pub material_preview: &'a mut Option<orbis_engine::MaterialId>,
 }
 
@@ -135,7 +147,7 @@ impl UiLayer {
         }
     }
 
-    fn build(&mut self, textures: &UiTextures) -> UiOutput {
+    fn build(&mut self, textures: &LegacyUiTextures) -> UiOutput {
         self.commands.process();
         self.begin_frame();
         self.stack.update(&self.commands);
@@ -217,22 +229,6 @@ impl PlatformUi for AbstractUiLayer {
             snapshot,
             self.commands.textures(),
         )
-    }
-}
-
-impl UiFrontend for UiLayer {
-    fn update_statistics(
-        &mut self,
-        frame: orbis_engine::engine::statistics::EngineFrameStatistics,
-        resources: orbis_engine::engine::statistics::EngineResourceStatistics,
-    ) {
-        self.commands.update_statistics(frame, resources);
-    }
-    fn build(&mut self, textures: &UiTextures) -> Option<orbis_engine::MaterialId> {
-        UiLayer::build(self, textures).material_preview
-    }
-    fn draw_data(&mut self) -> &imgui::DrawData {
-        UiLayer::get_draw_data(self)
     }
 }
 
