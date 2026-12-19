@@ -1,3 +1,17 @@
+/// Factory for the Dear ImGui WGPU backend.
+pub struct ImguiBackendFactory;
+
+impl orbis_ui_wgpu::UiWgpuBackendFactory for ImguiBackendFactory {
+    fn create(
+        &self,
+        device: &wgpu::Device,
+        queue: &wgpu::Queue,
+        target_format: wgpu::TextureFormat,
+    ) -> Box<dyn orbis_ui_wgpu::UiWgpuBackend> {
+        Box::new(backend::ImguiBackend::new(device, queue, target_format))
+    }
+}
+
 //! Dear ImGui backend for ORBIS UI.
 //!
 //! This crate is the only layer that should depend on Dear ImGui, its Winit
@@ -7,7 +21,7 @@
 mod backend;
 mod ui;
 
-pub use backend::ImguiBackend;
+
 
 
 impl orbis_ui_wgpu::UiWgpuBackend for ImguiBackend {
