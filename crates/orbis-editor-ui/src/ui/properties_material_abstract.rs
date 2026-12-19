@@ -1,6 +1,6 @@
-use orbis_app::editor::{MaterialCommand, MaterialDto, TextureData};
-use orbis_engine::assets::material_desc::{
-    AlphaMode, MaterialDesc, MaterialTextureSlot, Sheen, Transmission, Volume,
+use orbis_app::editor::{
+    AlphaMode, MaterialCommand, MaterialDesc, MaterialDto, MaterialTextureSlot, Sheen,
+    TextureData, Transmission, Volume,
 };
 
 pub(crate) fn draw(
@@ -19,9 +19,9 @@ fn draw_surface(ui: &mut dyn orbis_ui::Ui, material: &mut MaterialDesc) -> bool 
     let mut changed = false;
     ui.text("Surface");
 
-    let mut color: [f32; 4] = material.base_color_factor.into();
+    let mut color = material.base_color_factor;
     if ui.color_edit4("Base Color", &mut color) {
-        material.base_color_factor = color.into();
+        material.base_color_factor = color;
         changed = true;
     }
 
@@ -46,9 +46,9 @@ fn draw_surface(ui: &mut dyn orbis_ui::Ui, material: &mut MaterialDesc) -> bool 
         orbis_ui::DragConfig { speed: 0.01, min: Some(0.0), max: Some(1.0) },
     );
 
-    let mut emissive: [f32; 4] = material.emissive_factor.into();
+    let mut emissive = material.emissive_factor;
     if ui.color_edit4("Emission", &mut emissive) {
-        material.emissive_factor = emissive.into();
+        material.emissive_factor = emissive;
         changed = true;
     }
 
