@@ -43,4 +43,4 @@ pub enum QueryResult {
     SceneSettings(SceneSettingsData),
     Ibls(Vec<IblData>),
     Textures(Vec<TextureData>),
-
+}
