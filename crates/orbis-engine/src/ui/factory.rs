@@ -4,7 +4,7 @@
 /// owns the returned backend but never knows which UI toolkit implements it.
 pub trait UiWgpuBackendFactory {
     fn create(
-        &mut self,
+        &self,
         device: &wgpu::Device,
         queue: &wgpu::Queue,
         target_format: wgpu::TextureFormat,
