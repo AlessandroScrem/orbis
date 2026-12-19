@@ -1,3 +1,3 @@
 mod ui;
 
-pub use ui::{EditorUiComposition, EditorUiFactory};
+pub use ui::{EditorUiComposition, EditorUiSession, EditorUiSnapshot};
