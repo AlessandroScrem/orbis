@@ -13,6 +13,7 @@ mod ui;
 
 pub use assets::{AssetStore, MaterialId, TextureId};
 pub use engine::{Application, EngineRequestSink};
+pub use engine::statistics::EngineUiSnapshot;
 pub use ui::UiFrontend;
 pub use ui::UiTextures;
 pub use ui::UiWgpuBackendFactory;
@@ -122,7 +123,7 @@ impl<A: Application> Engine<A> {
         build: F,
     ) -> Option<String>
     where
-        F: FnMut(&mut dyn Ui),
+        F: FnMut(&mut dyn Ui, &EngineUiSnapshot),
     {
         self.inner.tick_ui(minimized, frame, build)
     }
