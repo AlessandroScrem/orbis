@@ -238,7 +238,10 @@ impl<A: Application> Engine<A> {
         mut build: F,
     ) -> Option<String>
     where
-        F: FnMut(&mut dyn Ui, &super::statistics::EngineUiSnapshot),
+        F: FnMut(
+            &mut dyn Ui,
+            &super::statistics::EngineUiSnapshot,
+        ) -> Option<crate::MaterialId>,
     {
         let Self {
             app,
@@ -260,7 +263,11 @@ impl<A: Application> Engine<A> {
         runtime.sync_gpu_assets(app.asset_store_mut(), runtime_requests);
         let ui_snapshot = runtime.update_ui(app.asset_store());
         app.on_events(requests);
-        runtime.build_ui(frame, &mut |ui| build(ui, &ui_snapshot));
+        let mut material_preview = None;
+        runtime.build_ui(frame, &mut |ui| {
+            material_preview = build(ui, &ui_snapshot);
+        });
+        runtime.set_material_preview(material_preview);
         let render_input = app.render_data();
         runtime.render_ui(render_input, app.asset_store());
         window_title
