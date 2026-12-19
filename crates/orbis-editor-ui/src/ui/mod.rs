@@ -8,5 +8,5 @@ mod settings;
 mod ui_commands;
 mod ui_layer;
 
-pub use composition::EditorUiComposition;
+pub use composition::{EditorUiComposition, EditorUiSnapshot};
 pub use ui_layer::EditorUiFactory;
