@@ -299,7 +299,6 @@ impl<A: Application> ApplicationHandler for PlatformApplication<A> {
         let Some(adapter_string) = self.engine.resume(
             window.clone(),
             (size.width, size.height),
-            window.scale_factor(),
         ) else {
             return;
         };
