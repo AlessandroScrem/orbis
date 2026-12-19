@@ -281,18 +281,15 @@ impl Runtime {
     pub(crate) fn update_ui(
         &mut self,
         asset_store: &AssetStore,
-    ) -> (
-        crate::engine::statistics::EngineFrameStatistics,
-        crate::engine::statistics::EngineResourceStatistics,
-    ) {
-        let (statistics, resources) = self.ui_statistics.update(
+    ) -> crate::engine::statistics::EngineUiSnapshot {
+        let (frame, resources) = self.ui_statistics.update(
             &self.scene_renderer,
             asset_store,
             &self.gpu_cache,
             &self.shadow_manager,
             &self.ibl_manager,
         );
-        (statistics, resources)
+        crate::engine::statistics::EngineUiSnapshot { frame, resources }
     }
 
     pub(crate) fn ui_textures(&self) -> UiTextures {
