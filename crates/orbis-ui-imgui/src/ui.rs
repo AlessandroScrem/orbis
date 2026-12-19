@@ -2,7 +2,7 @@ use std::collections::HashMap;
 
 use orbis_ui::{
     ChildDesc, DragConfig, MenuItemDesc, SliderConfig, TabBarDesc, TreeNodeDesc, Ui,
-    UiColor, UiInput, UiKey, UiModifiers, UiPainter, UiPointerButton, UiRect,
+    UiColor, UiInput, UiKey, UiPainter, UiPointerButton, UiRect,
     UiStyleColor, UiTextureId, WindowDesc,
 };
 
@@ -316,7 +316,11 @@ impl Ui for ImguiUi<'_> {
     }
 
     fn input(&self) -> UiInput {
-        self.input
+        UiInput {
+            pointer_captured: self.ui.io().want_capture_mouse,
+            keyboard_captured: self.ui.io().want_capture_keyboard,
+            ..self.input
+        }
     }
 }
 
