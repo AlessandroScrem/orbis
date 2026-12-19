@@ -4,7 +4,6 @@ use super::main_wnd::ViewportUi;
 use super::properties::PropertyUi;
 use super::settings::SettingsUi;
 use super::ui_commands::UiCommands;
-use super::ui_layer::Layer;
 use orbis_app::editor::EditorCommandClient;
 
 /// Application-owned UI composition expressed only through the toolkit-neutral UI contract.
