@@ -207,7 +207,13 @@ impl UiFrontend for UiLayer {
 }
 
 impl PlatformUi for UiLayer {
-    fn build_abstract(&mut self, ui: &mut dyn orbis_engine::Ui) {
+    fn build_abstract(
+        &mut self,
+        ui: &mut dyn orbis_engine::Ui,
+        snapshot: &orbis_engine::EngineUiSnapshot,
+    ) {
+        self.commands
+            .update_statistics(snapshot.frame.clone(), snapshot.resources.clone());
         self.commands.process();
         self.abstract_composition.update(&self.commands);
         self.abstract_composition
