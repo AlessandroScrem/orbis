@@ -28,7 +28,9 @@ pub trait PlatformUi: orbis_engine::UiFrontend {
         &mut self,
         _ui: &mut dyn orbis_engine::Ui,
         _snapshot: &orbis_engine::EngineUiSnapshot,
-    ) {}
+    ) -> Option<orbis_engine::MaterialId> {
+        None
+    }
 }
 
 /// Creates the application UI after the engine has initialized its ImGui context.
