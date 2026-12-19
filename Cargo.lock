@@ -2702,6 +2702,15 @@ dependencies = [
  "imgui",
  "imgui-wgpu",
  "orbis-ui",
+ "orbis-ui-wgpu",
+ "wgpu",
+]
+
+[[package]]
+name = "orbis-ui-wgpu"
+version = "0.1.0"
+dependencies = [
+ "orbis-ui",
  "wgpu",
 ]
 
