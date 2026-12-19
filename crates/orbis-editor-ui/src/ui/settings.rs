@@ -1,6 +1,5 @@
 use orbis_app::editor::{
-    AssetCommand, CameraCommand, EditorResourceStatsData, EditorSettingsData, EditorStatisticsData,
-    GlobalCommand, IblData,
+    EditorResourceStatsData, EditorSettingsData, EditorStatisticsData, IblData,
 };
 
 #[derive(Default)]
@@ -207,4 +206,21 @@ fn abstract_resource_stat(
     stats: &orbis_app::editor::ResourceStatsData,
 ) {
     ui.text(&format!("{label}: {} ({})", stats.count, format_bytes(stats.estimated_bytes)));
+}
+
+fn format_bytes(bytes: usize) -> String {
+    const KB: f64 = 1024.0;
+    const MB: f64 = KB * 1024.0;
+    const GB: f64 = MB * 1024.0;
+
+    let value = bytes as f64;
+    if value >= GB {
+        format!("{:.2} GiB", value / GB)
+    } else if value >= MB {
+        format!("{:.2} MiB", value / MB)
+    } else if value >= KB {
+        format!("{:.2} KiB", value / KB)
+    } else {
+        format!("{bytes} B")
+    }
 }
