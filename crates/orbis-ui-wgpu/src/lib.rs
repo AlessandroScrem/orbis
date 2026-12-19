@@ -1,0 +1,45 @@
+//! WGPU integration contract for toolkit-independent ORBIS UI backends.
+//!
+//! This crate adds GPU rendering and texture registration to the core
+//! `orbis-ui` backend contract without depending on a specific UI toolkit.
+
+use std::sync::Arc;
+
+use orbis_ui::{UiBackend, UiTextureId};
+
+/// A UI backend that can render into an Engine-owned WGPU command encoder.
+///
+/// The trait is toolkit-agnostic: implementations may use ImGui or another
+/// UI library, while Engine only depends on this WGPU integration contract.
+pub trait UiWgpuBackend: UiBackend {
+    /// Encodes the UI pass into the supplied command encoder and target.
+    fn render(
+        &mut self,
+        encoder: &mut wgpu::CommandEncoder,
+        target: &wgpu::TextureView,
+        device: &wgpu::Device,
+        queue: &wgpu::Queue,
+    ) -> Result<(), String>;
+
+    /// Registers an Engine-owned texture for use by UI draw commands.
+    fn register_texture(
+        &mut self,
+        device: &wgpu::Device,
+        texture: &Arc<wgpu::Texture>,
+        view: &Arc<wgpu::TextureView>,
+        extent: wgpu::Extent3d,
+    ) -> Option<UiTextureId>;
+
+    /// Updates the GPU resource associated with an existing UI texture ID.
+    fn update_texture(
+        &mut self,
+        device: &wgpu::Device,
+        id: UiTextureId,
+        texture: &Arc<wgpu::Texture>,
+        view: &Arc<wgpu::TextureView>,
+        extent: wgpu::Extent3d,
+    ) -> bool;
+
+    /// Releases the backend registration for a UI texture ID.
+    fn unregister_texture(&mut self, id: UiTextureId) -> bool;
+}
