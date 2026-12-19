@@ -8,8 +8,7 @@ use orbis_app::editor::EditorCommandClient;
 
 /// Application-owned UI composition expressed only through the toolkit-neutral UI contract.
 ///
-/// This is the migration boundary for editor panels: new layers are added here
-/// and progressively moved away from the legacy ImGui-specific stack.
+/// Panels are composed here using only the toolkit-neutral UI contract.
 pub struct EditorUiComposition {
     viewport: ViewportUi,
     menu_bar: MenuBarUi,
