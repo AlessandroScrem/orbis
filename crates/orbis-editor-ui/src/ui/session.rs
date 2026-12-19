@@ -1,5 +1,5 @@
 use orbis_app::editor::{
-    EditorConnection, EditorResourceStatsData, EditorStatisticsData, MaterialId, ResourceStatsData,
+    EditorConnection, EditorResourceStatsData, EditorStatisticsData, MaterialId,
 };
 use orbis_ui::Ui;
 
@@ -42,12 +42,4 @@ impl EditorUiSession {
             self.commands.textures(),
         )
     }
-}
-
-/// Converts renderer-independent resource counters into editor-owned data.
-pub fn resource_stats(
-    count: usize,
-    estimated_bytes: usize,
-) -> ResourceStatsData {
-    ResourceStatsData { count, estimated_bytes }
 }
