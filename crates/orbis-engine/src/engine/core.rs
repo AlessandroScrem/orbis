@@ -3,7 +3,8 @@ use crate::engine::Application;
 use crate::engine::{EngineRequest, PlatformEvent, RuntimeRequest};
 use crate::input::InputEvent;
 use crate::prelude::*;
-use crate::ui::UiFrontend;
+use crate::ui::{UiFrontend, UiWgpuBackendFactory};
+use orbis_ui::{UiEvent, UiTextureId};
 use raw_window_handle::{HasDisplayHandle, HasWindowHandle};
 use std::sync::Arc;
 
@@ -83,6 +84,7 @@ pub(crate) struct Engine<A: Application> {
     pub runtime: Option<Runtime>,
     requests: EngineRequestQueue,
     runtime_requests: Vec<RuntimeRequest>,
+    ui_backend_factory: Option<Box<dyn UiWgpuBackendFactory>>,
 }
 
 impl<A: Application> Engine<A> {
@@ -92,7 +94,48 @@ impl<A: Application> Engine<A> {
             runtime: None,
             requests: EngineRequestQueue::new(),
             runtime_requests: Vec::new(),
+            ui_backend_factory: None,
         }
+    }
+
+    pub(crate) fn new_with_ui_backend_factory(
+        app: A,
+        factory: Box<dyn UiWgpuBackendFactory>,
+    ) -> Self {
+        let mut engine = Self::new(app);
+        engine.ui_backend_factory = Some(factory);
+        engine
+    }
+
+    pub(crate) fn handle_ui_event(&mut self, event: UiEvent) {
+        if let Some(runtime) = self.runtime.as_mut() {
+            runtime.handle_ui_event(event);
+        }
+    }
+
+    pub(crate) fn register_ui_texture(
+        &mut self,
+        texture: &std::sync::Arc<wgpu::Texture>,
+        view: &std::sync::Arc<wgpu::TextureView>,
+        extent: wgpu::Extent3d,
+    ) -> Option<UiTextureId> {
+        self.runtime.as_mut()?.register_ui_texture(texture, view, extent)
+    }
+
+    pub(crate) fn update_ui_texture(
+        &mut self,
+        id: UiTextureId,
+        texture: &std::sync::Arc<wgpu::Texture>,
+        view: &std::sync::Arc<wgpu::TextureView>,
+        extent: wgpu::Extent3d,
+    ) -> bool {
+        self.runtime.as_mut().is_some_and(|runtime| {
+            runtime.update_ui_texture(id, texture, view, extent)
+        })
+    }
+
+    pub(crate) fn unregister_ui_texture(&mut self, id: UiTextureId) -> bool {
+        self.runtime.as_mut().is_some_and(|runtime| runtime.unregister_ui_texture(id))
     }
 
     pub(crate) fn resume<W>(
@@ -110,7 +153,12 @@ impl<A: Application> Engine<A> {
 
         debug!("App resumed");
         self.app.init();
-        let (runtime, imgui_context) = Runtime::new(window, window_size, hidpi_factor);
+        let (runtime, imgui_context) = Runtime::new(
+            window,
+            window_size,
+            hidpi_factor,
+            self.ui_backend_factory.as_deref_mut(),
+        );
         let adapter_string = runtime.gpu_context.get_adapter_string();
         self.runtime = Some(runtime);
         Some((imgui_context, adapter_string))
