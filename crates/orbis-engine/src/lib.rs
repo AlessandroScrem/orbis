@@ -16,7 +16,7 @@ pub use engine::{Application, EngineRequestSink};
 pub use ui::UiFrontend;
 pub use ui::UiTextures;
 pub use ui::UiWgpuBackendFactory;
-pub use orbis_ui::{Ui, UiEvent, UiFrameInfo, UiTextureId};
+pub use orbis_ui::{Ui, UiEvent, UiFrameInfo, UiInput, UiTextureId};
 
 pub use bounding_box::BoundingBox;
 
@@ -44,6 +44,11 @@ impl<A: Application> Engine<A> {
         Self {
             inner: engine::core::Engine::new_with_ui_backend_factory(app, factory),
         }
+    }
+
+    /// Returns the input/capture snapshot produced by the configured UI backend.
+    pub fn ui_input(&self) -> Option<UiInput> {
+        self.inner.ui_input()
     }
 
     /// Forwards a toolkit-neutral event to the configured UI backend.
