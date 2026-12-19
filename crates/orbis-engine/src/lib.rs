@@ -93,7 +93,7 @@ impl<A: Application> Engine<A> {
         window: std::sync::Arc<W>,
         window_size: (u32, u32),
         hidpi_factor: f64,
-    ) -> Option<(imgui::Context, String)>
+    ) -> Option<String>
     where
         W: raw_window_handle::HasWindowHandle
             + raw_window_handle::HasDisplayHandle
