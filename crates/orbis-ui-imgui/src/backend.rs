@@ -12,7 +12,7 @@ use wgpu::{Device, Extent3d, Queue, TextureFormat, TextureView};
 /// to the renderer's native texture IDs.
 pub struct ImguiRenderer {
     renderer: Renderer,
-    textures: HashMap<UiTextureId, imgui::TextureId>,
+    pub(super) textures: HashMap<UiTextureId, imgui::TextureId>,
     texture_ids: UiTextureIdAllocator,
 }
 
@@ -318,4 +318,40 @@ fn set_modifiers(io: &mut imgui::Io, modifiers: UiModifiers) {
     io.add_key_event(imgui::Key::ModCtrl, modifiers.control);
     io.add_key_event(imgui::Key::ModAlt, modifiers.alt);
     io.add_key_event(imgui::Key::ModSuper, modifiers.super_key);
+}
+
+
+impl orbis_ui::UiBackend for ImguiBackend {
+    fn handle_event(&mut self, event: UiEvent) {
+        ImguiBackend::handle_event(self, event);
+    }
+
+    fn begin_frame(&mut self, frame: orbis_ui::UiFrameInfo) {
+        ImguiBackend::begin_frame(
+            self,
+            frame.delta_seconds,
+            frame.logical_size,
+            frame.scale_factor,
+        );
+    }
+
+    fn build(&mut self, content: &mut dyn FnMut(&mut dyn orbis_ui::Ui)) {
+        let ImguiBackend { context, renderer, input } = self;
+        let native_ui = context.frame();
+        let input = orbis_ui::UiInput {
+            pointer_captured: context.io().want_capture_mouse,
+            keyboard_captured: context.io().want_capture_keyboard,
+            ..*input
+        };
+        let mut ui = super::ui::ImguiUi::new(native_ui, &renderer.textures, input);
+        content(&mut ui);
+    }
+
+    fn end_frame(&mut self) {
+        // imgui-rs finalizes the frame when the frame borrow created in build() is dropped.
+    }
+
+    fn input(&self) -> UiInput {
+        ImguiBackend::input(self)
+    }
 }
