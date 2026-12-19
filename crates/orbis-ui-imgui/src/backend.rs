@@ -38,8 +38,8 @@ impl ImguiRenderer {
     pub fn register_texture(
         &mut self,
         device: &Device,
-        texture: &wgpu::Texture,
-        view: &TextureView,
+        texture: &Arc<wgpu::Texture>,
+        view: &Arc<TextureView>,
         extent: Extent3d,
     ) -> Option<UiTextureId> {
         let id = self.texture_ids.allocate()?;
@@ -56,8 +56,8 @@ impl ImguiRenderer {
         &mut self,
         device: &Device,
         id: UiTextureId,
-        texture: &wgpu::Texture,
-        view: &TextureView,
+        texture: &Arc<wgpu::Texture>,
+        view: &Arc<TextureView>,
         extent: Extent3d,
     ) -> bool {
         let Some(native_id) = self.textures.get(&id).copied() else {
