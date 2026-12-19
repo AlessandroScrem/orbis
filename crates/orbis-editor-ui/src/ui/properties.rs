@@ -1,5 +1,4 @@
 use super::ui_commands::UiCommands;
-use super::ui_commands::UiCommands;
 use crate::ui::properties_material_abstract;
 use orbis_app::editor::{EntityCommand, EntityId, InspectorData, InspectorSection, LightData};
 
