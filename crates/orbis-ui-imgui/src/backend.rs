@@ -1,5 +1,6 @@
 use std::collections::HashMap;
 use std::sync::Arc;
+use std::time::Duration;
 
 use imgui_wgpu::{RawTextureConfig, Renderer, RendererConfig, Texture};
 use imgui_winit_support::{HiDpiMode, WinitPlatform};
@@ -43,9 +44,9 @@ impl ImguiRenderer {
         extent: Extent3d,
     ) -> Option<UiTextureId> {
         let id = self.texture_ids.allocate()?;
-        let native = Self::create_texture(&mut self.renderer, device, texture, view, extent);
-        self.renderer.textures.insert(native);
-        self.textures.insert(id, native);
+        let texture = Self::create_texture(&mut self.renderer, device, texture, view, extent);
+        let native_id = self.renderer.textures.insert(texture);
+        self.textures.insert(id, native_id);
         Some(id)
     }
 
@@ -184,9 +185,9 @@ impl ImguiBackend {
 
     /// Prepares the next frame using the host's frame timing.
     pub fn begin_frame(&mut self, delta_seconds: f32) -> Result<(), String> {
-        self.context
-            .io_mut()
-            .update_delta_time(delta_seconds.max(1.0 / 1000.0));
+        self.context.io_mut().update_delta_time(Duration::from_secs_f32(
+            delta_seconds.max(1.0 / 1000.0),
+        ));
         self.platform
             .prepare_frame(self.context.io_mut(), self.window.as_ref())
             .map_err(|error| format!("{error:?}"))
