@@ -1,3 +1,4 @@
+use super::entity_list::EntityListUi;
 use super::menu_bar::MenuBarUi;
 use super::ui_commands::UiCommands;
 use super::ui_layer::Layer;
@@ -9,23 +10,27 @@ use orbis_app::editor::EditorCommandClient;
 /// and progressively moved away from the legacy ImGui-specific stack.
 pub struct EditorUiComposition {
     menu_bar: MenuBarUi,
+    entity_list: EntityListUi,
 }
 
 impl EditorUiComposition {
     pub fn new() -> Self {
         Self {
             menu_bar: MenuBarUi::default(),
+            entity_list: EntityListUi::default(),
         }
     }
 
     pub(crate) fn update(&mut self, commands: &UiCommands) {
         self.menu_bar.update(commands);
+        self.entity_list.update(commands);
     }
 
     /// Builds the migrated editor UI using the backend-independent contract.
     pub fn build(&mut self, ui: &mut dyn orbis_ui::Ui, commands: &EditorCommandClient) {
         let mut context = AbstractUiContext { commands };
         self.menu_bar.build_abstract(ui, &mut context);
+        self.entity_list.build_abstract(ui, &mut context);
     }
 }
 
