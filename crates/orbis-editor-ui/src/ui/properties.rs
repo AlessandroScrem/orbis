@@ -9,6 +9,7 @@ pub struct PropertyUi {
     inspector: Option<InspectorData>,
     draft: Option<InspectorData>,
     selection: Vec<EntityId>,
+    material_preview: Option<orbis_engine::MaterialId>,
 }
 
 impl Layer for PropertyUi {
@@ -144,7 +145,21 @@ impl PropertyUi {
 
         let mut window = WindowDesc::new("Properties");
         window.size = Some([620.0, 560.0]);
-        let mut material_preview = None;
+
+        let has_selected_material = self.draft.as_ref().is_some_and(|inspector| {
+            inspector.sections.iter().any(|section| {
+                matches!(
+                    section,
+                    InspectorSection::Materials(materials)
+                        if materials.iter().any(|material| Some(material.id) == self.material_preview)
+                )
+            })
+        });
+        if !has_selected_material {
+            self.material_preview = None;
+        }
+        let mut material_preview = self.material_preview;
+
         ui.window(&window, &mut |ui| {
             let Some(inspector) = self.draft.as_mut() else {
                 ui.text(&format!("{} entities selected", self.selection.len()));
@@ -241,13 +256,27 @@ impl PropertyUi {
                         InspectorSection::Materials(materials) => {
                             if ui.collapsing_header("Materials", true) {
                                 for material in materials {
-                                    let mut selected = false;
+                                    let mut selected = material_preview == Some(material.id);
                                     if ui.selectable(&material.name, &mut selected) {
                                         material_preview = Some(material.id);
                                     }
+
+                                    if ui.collapsing_header(
+                                        &format!("{} Properties", material.name),
+                                        false,
+                                    ) {
+                                        if properties_material_abstract::draw(ui, material) {
+                                            properties_material_abstract::send_update(
+                                                commands,
+                                                material,
+                                            );
+                                        }
+                                    }
                                 }
 
-                                if let Some(texture) = snapshot.material_preview {
+                                if material_preview.is_some()
+                                    && let Some(texture) = snapshot.material_preview
+                                {
                                     ui.separator();
                                     ui.text("Material Preview");
                                     ui.image(texture, [180.0, 180.0]);
@@ -284,6 +313,7 @@ impl PropertyUi {
                 }
             });
         });
+        self.material_preview = material_preview;
         material_preview
     }
 }
