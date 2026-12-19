@@ -293,8 +293,8 @@ impl<A: Application> Engine<A> {
     ) {
         app.on_update(requests);
         runtime.sync_gpu_assets(app.asset_store_mut(), runtime_requests);
-        let (statistics, resources) = runtime.update_ui(app.asset_store());
-        frontend.update_statistics(statistics, resources);
+        let ui_snapshot = runtime.update_ui(app.asset_store());
+        frontend.update_statistics(ui_snapshot.frame, ui_snapshot.resources);
         app.on_events(requests);
         let textures = runtime.ui_textures();
         let material_preview = frontend.build(&textures);
