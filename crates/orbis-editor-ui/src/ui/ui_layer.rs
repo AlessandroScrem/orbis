@@ -217,7 +217,7 @@ impl PlatformUi for UiLayer {
         self.commands.process();
         self.abstract_composition.update(&self.commands);
         self.abstract_composition
-            .build(ui, self.commands.command_client(), snapshot);
+            .build(ui, self.commands.command_client(), snapshot)
     }
 
     fn want_capture_mouse(&self) -> bool {
