@@ -1,3 +1,4 @@
+mod composition;
 mod entity_list;
 mod main_wnd;
 mod menu_bar;
@@ -17,3 +18,5 @@ use settings::SettingsUi;
 
 pub use ui_layer::EditorUiFactory;
 use ui_layer::UiContext;
+
+pub use composition::EditorUiComposition;
