@@ -10,14 +10,14 @@ use wgpu::{Device, Extent3d, Queue, TextureFormat, TextureView};
 
 /// Owns the Dear ImGui renderer and the mapping from ORBIS UI texture IDs
 /// to the renderer's native texture IDs.
-pub struct ImguiRenderer {
+struct ImguiRenderer {
     renderer: Renderer,
     pub(super) textures: HashMap<UiTextureId, imgui::TextureId>,
     texture_ids: UiTextureIdAllocator,
 }
 
 impl ImguiRenderer {
-    pub fn new(
+    fn new(
         context: &mut imgui::Context,
         device: &Device,
         queue: &Queue,
@@ -36,7 +36,7 @@ impl ImguiRenderer {
     }
 
     /// Registers a GPU texture and returns its backend-independent UI ID.
-    pub fn register_texture(
+    fn register_texture(
         &mut self,
         device: &Device,
         texture: &Arc<wgpu::Texture>,
@@ -51,7 +51,7 @@ impl ImguiRenderer {
     }
 
     /// Replaces the GPU resource associated with an existing UI ID.
-    pub fn update_texture(
+    fn update_texture(
         &mut self,
         device: &Device,
         id: UiTextureId,
@@ -69,7 +69,7 @@ impl ImguiRenderer {
     }
 
     /// Removes a registered texture. The ID is never reused.
-    pub fn unregister_texture(&mut self, id: UiTextureId) -> bool {
+    fn unregister_texture(&mut self, id: UiTextureId) -> bool {
         let Some(native_id) = self.textures.remove(&id) else {
             return false;
         };
@@ -161,7 +161,7 @@ impl ImguiBackend {
     }
 
     /// Delivers an event that has already been translated by the platform layer.
-    pub fn handle_event(&mut self, event: UiEvent) {
+    fn handle_event(&mut self, event: UiEvent) {
         let io = self.context.io_mut();
 
         match event {
@@ -208,7 +208,7 @@ impl ImguiBackend {
     }
 
     /// Starts a frame with host-provided timing and logical dimensions.
-    pub fn begin_frame(
+    fn begin_frame(
         &mut self,
         delta_seconds: f32,
         logical_size: [f32; 2],
@@ -223,20 +223,12 @@ impl ImguiBackend {
         self.input.scale_factor = scale_factor;
     }
 
-    /// Builds the UI for the current frame.
-    ///
-    /// The native ImGui UI value remains confined to this backend crate.
-    pub fn build_frame(&mut self, build: impl FnOnce(&imgui::Ui)) {
-        let ui = self.context.frame();
-        build(ui);
-    }
-
     /// Encodes the completed UI frame into the host's command encoder.
     ///
     /// This is deliberately backend-specific: the generic UiBackend contract
     /// does not expose wgpu types, while the Engine can call this method from
     /// its renderer integration.
-    pub fn render(
+    fn render(
         &mut self,
         encoder: &mut wgpu::CommandEncoder,
         target: &TextureView,
@@ -247,15 +239,7 @@ impl ImguiBackend {
             .render(&mut self.context, encoder, target, device, queue)
     }
 
-    pub fn want_capture_mouse(&self) -> bool {
-        self.context.io().want_capture_mouse
-    }
-
-    pub fn want_capture_keyboard(&self) -> bool {
-        self.context.io().want_capture_keyboard
-    }
-
-    pub fn input(&self) -> UiInput {
+    fn input(&self) -> UiInput {
         UiInput {
             pointer_captured: self.context.io().want_capture_mouse,
             keyboard_captured: self.context.io().want_capture_keyboard,
@@ -263,7 +247,7 @@ impl ImguiBackend {
         }
     }
 
-    pub fn register_texture(
+    fn register_texture(
         &mut self,
         device: &Device,
         texture: &Arc<wgpu::Texture>,
@@ -273,7 +257,7 @@ impl ImguiBackend {
         self.renderer.register_texture(device, texture, view, extent)
     }
 
-    pub fn update_texture(
+    fn update_texture(
         &mut self,
         device: &Device,
         id: UiTextureId,
@@ -285,7 +269,7 @@ impl ImguiBackend {
             .update_texture(device, id, texture, view, extent)
     }
 
-    pub fn unregister_texture(&mut self, id: UiTextureId) -> bool {
+    fn unregister_texture(&mut self, id: UiTextureId) -> bool {
         self.renderer.unregister_texture(id)
     }
 }
