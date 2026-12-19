@@ -156,7 +156,7 @@ impl App {
                 self.send_domain_event(Selection(SelectionEvent::Select(entities)));
             }
             SelectionCommand::SelectIbl { id } => {
-                self.send_domain_event(Selection(SelectionEvent::SelectIbl(id)));
+                self.send_domain_event(Selection(SelectionEvent::SelectIbl(orbis_engine::assets::IblId::new(id.raw()))));
             }
         }
     }
