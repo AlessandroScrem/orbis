@@ -8,5 +8,4 @@ orbis-ui = { path = "../orbis-ui" }
 orbis-engine = { path = "../orbis-engine" }
 orbis-app = { path = "../orbis-app" }
 orbis-platform = { path = "../orbis-platform" }
-winit = "0.30.9"
 rfd = "0.15.4"
