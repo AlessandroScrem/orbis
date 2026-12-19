@@ -1,6 +1,6 @@
 use orbis_app::editor::{
     AssetCommand, CameraCommand, EditorResourceStatsData, EditorSettingsData, EditorStatisticsData,
-    GlobalCommand, IblData, SelectionCommand,
+    GlobalCommand, IblData,
 };
 
 #[derive(Default)]
@@ -10,14 +10,12 @@ pub struct SettingsUi {
     resource_stats: Option<EditorResourceStatsData>,
     ibls: Vec<IblData>,
 
-    demo_open: bool,
     adapter_string: String,
 }
 
 impl SettingsUi {
     pub(crate) fn new(adapter_string: String) -> Self {
         Self {
-            demo_open: false,
             adapter_string,
             settings: None,
             statistics: None,
