@@ -317,6 +317,13 @@ fn material_desc_to_engine(desc: AppMaterialDesc) -> orbis_engine::assets::mater
                 transform,
             );
         } else {
+            engine.set_texture_metadata(
+                engine_slot,
+                desc.texture_coord(app_slot),
+                desc.uvtransform(app_slot).map(|value| EngineTextureTransform {
+                    offset: value.offset, rotation: value.rotation, scale: value.scale,
+                }),
+            );
             engine.clear_texture(engine_slot);
         }
         engine.slot_set(engine_slot, desc.slot_get(app_slot));
