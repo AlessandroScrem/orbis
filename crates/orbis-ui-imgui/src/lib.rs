@@ -5,5 +5,6 @@
 //! supplies the command encoder and target for each UI pass.
 
 mod backend;
+mod ui;
 
 pub use backend::{ImguiBackend, ImguiRenderer};
