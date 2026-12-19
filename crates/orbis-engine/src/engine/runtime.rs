@@ -17,7 +17,7 @@ use crate::renderer::ImguiRender;
 use crate::renderer::scene_renderer::SceneRenderContext;
 use crate::renderer::{MaterialPreviewRenderer, RenderFrameInput, SceneRenderer};
 use crate::ui::{UiTextures, UiWgpuBackendFactory};
-use orbis_ui::{Ui, UiEvent, UiFrameInfo, UiTextureId};
+use orbis_ui::{Ui, UiEvent, UiFrameInfo, UiInput, UiTextureId};
 use orbis_ui_wgpu::UiWgpuBackend;
 use raw_window_handle::{HasDisplayHandle, HasWindowHandle};
 use std::sync::Arc;
@@ -133,6 +133,10 @@ impl Runtime {
             backend.begin_frame(frame);
             backend.build(content);
         }
+    }
+
+    pub(crate) fn ui_input(&self) -> Option<UiInput> {
+        self.ui_backend.as_ref().map(|backend| backend.input())
     }
 
     pub(crate) fn handle_ui_event(&mut self, event: UiEvent) {
