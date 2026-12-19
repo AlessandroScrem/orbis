@@ -9,7 +9,7 @@ use crate::ecs::entity_id::EntityRawU64;
 use crate::editor::{
     BoundingBoxData, EditorSettingsData, EntityData, EntityId, HierarchyData, HierarchyNode,
     IblData, InspectorData, InspectorSection, LightData, MaterialDto, MeshData, SceneSettingsData,
-    TransformData,
+    TransformData, TextureData,
 };
 
 impl App {
@@ -184,6 +184,26 @@ impl App {
             visible,
             sections,
         })
+    }
+
+    pub(crate) fn texture_data(&self) -> Vec<TextureData> {
+        self.asset_store
+            .textures
+            .iter()
+            .map(|(id, asset)| {
+                let (name, usage) = match &asset.desc {
+                    orbis_engine::assets::texture_asset::TextureDesc::File { path, usage, .. } => (
+                        path.file_name().and_then(|name| name.to_str()).unwrap_or("Texture").to_owned(),
+                        *usage,
+                    ),
+                    orbis_engine::assets::texture_asset::TextureDesc::Data { size, usage, .. } => (
+                        format!("Image {}x{}", size.0, size.1),
+                        *usage,
+                    ),
+                };
+                TextureData { id, name, usage }
+            })
+            .collect()
     }
 
     pub(crate) fn ibl_data(&self) -> Vec<IblData> {
