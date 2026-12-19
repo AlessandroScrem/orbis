@@ -29,6 +29,7 @@ pub(crate) struct UiCommands {
     scene_settings: SceneSettingsData,
     ibls: Vec<IblData>,
     textures: Vec<TextureData>,
+    textures_loaded: bool,
     pending_queries: HashMap<QueryId, QuerySlot>,
 }
 
@@ -46,6 +47,7 @@ impl UiCommands {
             scene_settings: SceneSettingsData::default(),
             ibls: Vec::new(),
             textures: Vec::new(),
+            textures_loaded: false,
             pending_queries: HashMap::new(),
         }
     }
@@ -159,6 +161,7 @@ impl UiCommands {
         self.scene_settings = SceneSettingsData::default();
         self.ibls.clear();
         self.textures.clear();
+        self.textures_loaded = false;
         self.pending_queries.clear();
 
         self.inspector = None;
@@ -195,6 +198,7 @@ impl UiCommands {
             }
             (QuerySlot::Textures, QueryResult::Textures(data)) => {
                 self.textures = data;
+                self.textures_loaded = true;
             }
             (QuerySlot::Selection, QueryResult::Selection(selection)) => {
                 self.selection = selection;
@@ -290,6 +294,7 @@ impl UiCommands {
         self.ensure_settings();
         self.ensure_scene_settings();
         self.ensure_ibls();
+        self.ensure_textures();
     }
 
     fn ensure_hierarchy(&mut self) {
@@ -307,6 +312,12 @@ impl UiCommands {
     fn ensure_scene_settings(&mut self) {
         if self.scene_settings.recent.is_empty() && !self.has_pending(QuerySlot::SceneSettings) {
             self.request(QuerySlot::SceneSettings, Query::SceneSettings);
+        }
+    }
+
+    fn ensure_textures(&mut self) {
+        if !self.textures_loaded && !self.has_pending(QuerySlot::Textures) {
+            self.request(QuerySlot::Textures, Query::Textures);
         }
     }
 
