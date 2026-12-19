@@ -276,7 +276,7 @@ fn material_desc_to_engine(desc: AppMaterialDesc) -> orbis_engine::assets::mater
     use EngineMaterialTextureSlot as E;
 
     let mut engine = orbis_engine::assets::material_desc::MaterialDesc::default();
-    engine.name = desc.name;
+    engine.name = desc.name.clone();
     engine.alpha_mode = match desc.alpha_mode {
         AppAlphaMode::Opaque => EngineAlphaMode::Opaque,
         AppAlphaMode::Mask { alpha_cutoff } => EngineAlphaMode::Mask { alpha_cutoff },
