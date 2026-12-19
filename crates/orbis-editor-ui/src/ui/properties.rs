@@ -1,6 +1,6 @@
 use super::ui_commands::UiCommands;
 use crate::ui::properties_material_abstract;
-use orbis_app::editor::{EntityId, InspectorData};
+use orbis_app::editor::{EntityId, InspectorData, MaterialId};
 
 #[derive(Default)]
 pub struct PropertyUi {
@@ -8,7 +8,7 @@ pub struct PropertyUi {
     draft: Option<InspectorData>,
     inspector_revision: u64,
     selection: Vec<EntityId>,
-    material_preview: Option<orbis_engine::MaterialId>,
+    material_preview: Option<MaterialId>,
 }
 
 impl PropertyUi {
