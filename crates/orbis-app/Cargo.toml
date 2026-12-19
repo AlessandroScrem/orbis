@@ -3,13 +3,6 @@ name = "orbis-app"
 version = "0.1.0"
 edition = "2024"
 
-[dev-dependencies]
-criterion = "0.7.0"
-
-[[bench]]
-name = "entity_hash_bench"
-path = "benches/entity_hash.rs"
-harness = false
 
 [dependencies]
 orbis-engine = { path = "../orbis-engine" }
