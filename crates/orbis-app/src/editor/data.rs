@@ -153,6 +153,7 @@ pub enum EditorEvent {
         entity: EntityId,
         light: LightData,
     },
+    InspectorChanged,
     SelectionChanged {
         entities: Vec<EntityId>,
     },
