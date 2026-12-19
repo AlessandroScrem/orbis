@@ -351,9 +351,6 @@ impl orbis_ui::UiBackend for ImguiBackend {
         content(&mut ui);
     }
 
-    fn end_frame(&mut self) {
-        // imgui-rs finalizes the frame when the frame borrow created in build() is dropped.
-    }
 
     fn input(&self) -> UiInput {
         ImguiBackend::input(self)
