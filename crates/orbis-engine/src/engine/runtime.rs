@@ -46,6 +46,7 @@ pub(crate) struct Runtime {
     ui_backend: Option<Box<dyn UiWgpuBackend>>,
     ui_asset_textures: HashMap<TextureId, RegisteredUiTexture>,
     ui_shadow_map: Option<UiTextureId>,
+    ui_material_preview: Option<RegisteredUiTexture>,
     pub hdr_vec: Vec<(TextureId, IblId)>,
     active_ibl_id: Option<IblId>,
     pub(crate) wait_for_exit: bool,
@@ -117,6 +118,7 @@ impl Runtime {
             ui_backend,
             ui_asset_textures: HashMap::new(),
             ui_shadow_map: None,
+            ui_material_preview: None,
             gpu_context,
             gpu_surface,
             gpu_cache,
@@ -310,6 +312,7 @@ impl Runtime {
                 .map(|(id, registered)| (*id, registered.id))
                 .collect(),
             shadow_map: self.ui_shadow_map,
+            material_preview: self.ui_material_preview.as_ref().map(|texture| texture.id),
         }
     }
 
@@ -317,6 +320,7 @@ impl Runtime {
         let Some(backend) = self.ui_backend.as_mut() else {
             self.ui_asset_textures.clear();
             self.ui_shadow_map = None;
+            self.ui_material_preview = None;
             return;
         };
 
@@ -376,6 +380,51 @@ impl Runtime {
                 &texture.view,
                 texture.extent,
             );
+        }
+
+        if let Some((texture, view, extent)) = self.material_preview_renderer.ui_texture() {
+            let existing_id = self.ui_material_preview.as_ref().map(|registered| registered.id);
+            let unchanged = self.ui_material_preview.as_ref().is_some_and(|registered| {
+                Arc::ptr_eq(&registered.texture, &texture)
+                    && Arc::ptr_eq(&registered.view, &view)
+            });
+
+            if !unchanged {
+                if let Some(id) = existing_id {
+                    if backend.update_texture(
+                        &self.gpu_context.device,
+                        id,
+                        &texture,
+                        &view,
+                        extent,
+                    ) {
+                        if let Some(registered) = self.ui_material_preview.as_mut() {
+                            registered.texture = texture.clone();
+                            registered.view = view.clone();
+                        }
+                    } else {
+                        backend.unregister_texture(id);
+                        self.ui_material_preview = None;
+                    }
+                }
+
+                if self.ui_material_preview.is_none()
+                    && let Some(id) = backend.register_texture(
+                        &self.gpu_context.device,
+                        &texture,
+                        &view,
+                        extent,
+                    )
+                {
+                    self.ui_material_preview = Some(RegisteredUiTexture {
+                        id,
+                        texture,
+                        view,
+                    });
+                }
+            }
+        } else if let Some(registered) = self.ui_material_preview.take() {
+            backend.unregister_texture(registered.id);
         }
     }
 
