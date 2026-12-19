@@ -8,12 +8,6 @@ pub(crate) fn draw(ui: &mut dyn orbis_ui::Ui, material: &mut MaterialDto) -> boo
     changed |= draw_textures(ui, &mut material.desc);
     changed |= draw_advanced(ui, &mut material.desc);
 
-    if changed {
-        // The editor service applies the descriptor to the CPU AssetStore;
-        // the Engine mirrors the resulting asset event into GPU resources.
-        // The caller sends the command after this function returns.
-    }
-
     changed
 }
 
