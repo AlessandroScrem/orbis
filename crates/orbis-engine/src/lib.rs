@@ -16,7 +16,7 @@ pub use engine::{Application, EngineRequestSink};
 pub use ui::UiFrontend;
 pub use ui::UiTextures;
 pub use ui::UiWgpuBackendFactory;
-pub use orbis_ui::{UiEvent, UiTextureId};
+pub use orbis_ui::{Ui, UiEvent, UiFrameInfo, UiTextureId};
 
 pub use bounding_box::BoundingBox;
 
@@ -99,6 +99,22 @@ impl<A: Application> Engine<A> {
 
     pub fn handle_input_event(&mut self, event: input::InputEvent, capture_mouse: bool) {
         self.inner.handle_input_event(event, capture_mouse);
+    }
+
+    /// Runs a frame using the injected toolkit-independent UI backend.
+    ///
+    /// The caller supplies the UI composition; the Engine owns backend
+    /// lifecycle and records the UI pass into the same WGPU frame.
+    pub fn tick_ui<F>(
+        &mut self,
+        minimized: bool,
+        frame: UiFrameInfo,
+        build: F,
+    ) -> Option<String>
+    where
+        F: FnMut(&mut dyn Ui),
+    {
+        self.inner.tick_ui(minimized, frame, build)
     }
 
     pub fn tick<F: UiFrontend + ?Sized>(
