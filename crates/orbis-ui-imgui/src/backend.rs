@@ -137,14 +137,14 @@ impl ImguiRenderer {
 
 /// Dear ImGui backend. It receives toolkit-independent events and frame
 /// dimensions from the host; it has no dependency on a windowing library.
-pub struct ImguiBackend {
+pub(super) struct ImguiBackend {
     context: imgui::Context,
     renderer: ImguiRenderer,
     input: UiInput,
 }
 
 impl ImguiBackend {
-    pub fn new(
+    pub(super) fn new(
         device: &Device,
         queue: &Queue,
         texture_format: TextureFormat,
