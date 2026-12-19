@@ -361,6 +361,7 @@ impl SettingsUi {
         &mut self,
         ui: &mut dyn orbis_ui::Ui,
         commands: &orbis_app::editor::EditorCommandClient,
+        snapshot: &orbis_engine::EngineUiSnapshot,
     ) {
         use orbis_app::editor::{AssetCommand, CameraCommand, GlobalCommand};
         use orbis_ui::{DragConfig, SliderConfig, WindowDesc};
@@ -453,7 +454,19 @@ impl SettingsUi {
                     ui.text("No IBL loaded");
                 } else {
                     for ibl in &self.ibls {
-                        ui.text(&format!("IBL {:?}", ibl.id));
+                        if let Some(texture) = snapshot.textures.get(&ibl.texture) {
+                            if ui.image_button(
+                                &format!("##ibl_{:?}", ibl.id),
+                                *texture,
+                                [60.0, 60.0],
+                            ) {
+                                commands.send(orbis_app::editor::SelectionCommand::SelectIbl {
+                                    id: ibl.id,
+                                });
+                            }
+                        } else {
+                            ui.text(&format!("IBL {:?}", ibl.id));
+                        }
                     }
                 }
                 if ui.button("Add IBL")
@@ -463,6 +476,12 @@ impl SettingsUi {
                 {
                     commands.send(AssetCommand::AddIbl(path));
                 }
+            }
+
+            if let Some(shadow_map) = snapshot.shadow_map {
+                ui.separator();
+                ui.text("Shadow Map");
+                ui.image(shadow_map, [120.0, 120.0]);
             }
 
             if ui.collapsing_header("Camera", true) {
