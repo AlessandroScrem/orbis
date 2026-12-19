@@ -274,3 +274,211 @@ fn right_icons<F: FnOnce(&Ui)>(ui: &Ui, f: F) {
     ui.same_line_with_pos(ui.window_content_region_max()[0] - total);
     f(ui);
 }
+
+
+impl EntityListUi {
+    pub(crate) fn build_abstract(
+        &mut self,
+        ui: &mut dyn orbis_ui::Ui,
+        ctx: &mut super::composition::AbstractUiContext<'_>,
+    ) {
+        use orbis_ui::{UiKey, UiPointerButton, UiStyleColor, UiColor, WindowDesc};
+
+        let mut window = WindowDesc::new("Entities");
+        window.size = Some([340.0, 420.0]);
+        ui.window(&window, &mut |ui| {
+            if ui.small_button("Load glTF") {
+                if let Some(path) = crate::ui::menu_bar::file_open(
+                    crate::ui::menu_bar::FileFilter::Gltf,
+                ) {
+                    ctx.commands.send(EditorCommand::Asset(AssetCommand::LoadGltf(path)));
+                }
+            }
+            ui.same_line();
+            if ui.small_button("Add light") {
+                ctx.commands.send(EditorCommand::Entity(EntityCommand::AddLight));
+            }
+            ui.same_line();
+            if ui.small_button("Clear selection") {
+                ctx.commands.send(EditorCommand::Selection(SelectionCommand::Select {
+                    entities: Vec::new(),
+                }));
+            }
+            ui.separator();
+
+            let Some(hierarchy) = self.hierarchy.as_ref() else {
+                ui.text("Loading hierarchy...");
+                return;
+            };
+
+            let mut selection: HashSet<EntityId> = self.selection.iter().copied().collect();
+            let old_selection = selection.clone();
+            let mut action = None;
+
+            ui.text("Meshes");
+            ui.separator();
+            for node in hierarchy.nodes.iter().filter(|node| node.parent.is_none() && !node.is_light) {
+                draw_node_abstract(ui, node, hierarchy, &mut selection, &mut action, ctx);
+            }
+
+            ui.separator();
+            ui.text("Lights");
+            ui.separator();
+            for node in hierarchy.nodes.iter().filter(|node| node.is_light) {
+                draw_light_abstract(ui, node, &mut selection, &mut action, ctx);
+            }
+
+            if selection != old_selection {
+                ctx.commands.send(EditorCommand::Selection(SelectionCommand::Select {
+                    entities: selection.iter().copied().collect(),
+                }));
+            }
+            if let Some(command) = action {
+                ctx.commands.send(command);
+            }
+
+            if ui.is_window_hovered()
+                && !ui.is_any_item_hovered()
+                && ui.is_mouse_clicked(UiPointerButton::Primary)
+            {
+                ctx.commands.send(EditorCommand::Selection(SelectionCommand::Select {
+                    entities: Vec::new(),
+                }));
+            }
+
+            let _ = UiKey::Escape;
+            let _ = UiStyleColor::Text;
+            let _ = UiColor([1.0, 1.0, 1.0, 1.0]);
+        });
+    }
+}
+
+fn draw_node_abstract(
+    ui: &mut dyn orbis_ui::Ui,
+    node: &HierarchyNode,
+    hierarchy: &HierarchyData,
+    selection: &mut HashSet<EntityId>,
+    action: &mut Option<EditorCommand>,
+    ctx: &mut super::composition::AbstractUiContext<'_>,
+) {
+    use orbis_ui::{TreeNodeDesc, UiPointerButton};
+
+    let selected = selection.contains(&node.entity);
+    let children: Vec<&HierarchyNode> = hierarchy.nodes.iter()
+        .filter(|child| child.parent == Some(node.entity) && !child.is_light)
+        .collect();
+
+    let label = if node.visible { node.name.clone() } else { format!("{} (hidden)", node.name) };
+    let mut desc = TreeNodeDesc::new(node.entity.to_string(), label);
+    desc.selected = selected;
+    desc.leaf = children.is_empty();
+    ui.tree_node(&desc, &mut |ui| {
+        for child in &children {
+            draw_node_abstract(ui, child, hierarchy, selection, action, ctx);
+        }
+    });
+
+    let mut clicked = selected;
+    if ui.selectable(&format!("Select##{}", node.entity), &mut clicked) {
+        if ui.is_key_down(orbis_ui::UiKey::Character('c')) {
+            selection.remove(&node.entity);
+        } else if selected {
+            selection.remove(&node.entity);
+        } else {
+            selection.clear();
+            selection.insert(node.entity);
+        }
+    }
+    if ui.is_item_clicked(UiPointerButton::Secondary) {
+        ui.open_popup(&format!("entity_context_{}", node.entity));
+    }
+    ui.context_menu(&format!("entity_context_{}", node.entity), &mut |ui| {
+        if ui.menu_item(&orbis_ui::MenuItemDesc::new("Remove")) {
+            *action = Some(EditorCommand::Entity(EntityCommand::Remove {
+                entities: vec![node.entity],
+            }));
+        }
+        if ui.menu_item(&orbis_ui::MenuItemDesc::new("Add Parent")) {
+            *action = Some(EditorCommand::Entity(EntityCommand::AddParent { entity: node.entity }));
+        }
+    });
+
+    if node.parent.is_none() {
+        abstract_row_actions(ui, node, action);
+    }
+    let _ = ctx;
+}
+
+fn draw_light_abstract(
+    ui: &mut dyn orbis_ui::Ui,
+    node: &HierarchyNode,
+    selection: &mut HashSet<EntityId>,
+    action: &mut Option<EditorCommand>,
+    _ctx: &mut super::composition::AbstractUiContext<'_>,
+) {
+    use orbis_ui::{TreeNodeDesc, UiPointerButton};
+
+    let selected = selection.contains(&node.entity);
+    let mut desc = TreeNodeDesc::new(node.entity.to_string(), format!("{} {}", ICON_LIGHTBULB, node.name));
+    desc.selected = selected;
+    desc.leaf = true;
+    ui.tree_node(&desc, &mut |_| {});
+
+    let mut clicked = selected;
+    if ui.selectable(&format!("Select##{}", node.entity), &mut clicked) {
+        if selected {
+            selection.remove(&node.entity);
+        } else {
+            selection.clear();
+            selection.insert(node.entity);
+        }
+    }
+    if ui.is_item_clicked(UiPointerButton::Secondary) {
+        ui.open_popup(&format!("entity_context_{}", node.entity));
+    }
+    ui.context_menu(&format!("entity_context_{}", node.entity), &mut |ui| {
+        if ui.menu_item(&orbis_ui::MenuItemDesc::new("Remove")) {
+            *action = Some(EditorCommand::Entity(EntityCommand::Remove {
+                entities: vec![node.entity],
+            }));
+        }
+    });
+    abstract_row_actions(ui, node, action);
+}
+
+fn abstract_row_actions(
+    ui: &mut dyn orbis_ui::Ui,
+    node: &HierarchyNode,
+    action: &mut Option<EditorCommand>,
+) {
+    use orbis_ui::MenuItemDesc;
+
+    ui.horizontal(&mut |ui| {
+        if ui.small_button(if node.visible { "Hide" } else { "Show" }) {
+            *action = Some(EditorCommand::Entity(EntityCommand::SetEnabled {
+                entity: node.entity,
+                enabled: !node.visible,
+            }));
+        }
+        if ui.small_button(if node.is_light { "Add light" } else { "Load glTF" }) {
+            if node.is_light {
+                *action = Some(EditorCommand::Entity(EntityCommand::AddLight));
+            } else if let Some(path) = crate::ui::menu_bar::file_open(
+                crate::ui::menu_bar::FileFilter::Gltf,
+            ) {
+                *action = Some(EditorCommand::Asset(AssetCommand::LoadGltf(path)));
+            }
+        }
+        if ui.small_button("Delete") {
+            *action = Some(EditorCommand::Entity(EntityCommand::Remove {
+                entities: vec![node.entity],
+            }));
+        }
+        if ui.small_button("Properties") {
+            *action = Some(EditorCommand::Selection(SelectionCommand::Select {
+                entities: vec![node.entity],
+            }));
+        }
+        let _ = MenuItemDesc::new("unused");
+    });
+}
