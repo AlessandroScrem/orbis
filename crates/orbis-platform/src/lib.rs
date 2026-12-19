@@ -304,10 +304,7 @@ impl<A: Application> ApplicationHandler for PlatformApplication<A> {
         );
         self.window = Some(window.clone());
         self.engine.handle_ui_event(UiEvent::Resized {
-            size: [
-                size.width as f32 / window.scale_factor() as f32,
-                size.height as f32 / window.scale_factor() as f32,
-            ],
+            size: [size.width, size.height],
             scale_factor: window.scale_factor(),
         });
         window.request_redraw();
