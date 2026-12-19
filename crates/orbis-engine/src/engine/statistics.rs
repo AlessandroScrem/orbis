@@ -27,9 +27,18 @@ pub struct EngineResourceStatistics {
     pub gpu_ibl: ResourceUsage,
 }
 
+use std::collections::HashMap;
+
+use crate::assets::TextureId;
+use orbis_ui::UiTextureId;
+
 /// Toolkit-independent snapshot of the Engine data exposed to application UI.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct EngineUiSnapshot {
     pub frame: EngineFrameStatistics,
     pub resources: EngineResourceStatistics,
+    /// GPU asset textures available to UI image widgets.
+    pub textures: HashMap<TextureId, UiTextureId>,
+    /// Debug shadow-map texture, when registered with the UI backend.
+    pub shadow_map: Option<UiTextureId>,
 }
