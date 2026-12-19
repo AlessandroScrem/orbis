@@ -24,7 +24,11 @@ pub trait PlatformUi: orbis_engine::UiFrontend {
     fn want_capture_mouse(&self) -> bool;
 
     /// Builds the toolkit-independent UI when an abstract backend is configured.
-    fn build_abstract(&mut self, _ui: &mut dyn orbis_engine::Ui) {}
+    fn build_abstract(
+        &mut self,
+        _ui: &mut dyn orbis_engine::Ui,
+        _snapshot: &orbis_engine::EngineUiSnapshot,
+    ) {}
 }
 
 /// Creates the application UI after the engine has initialized its ImGui context.
@@ -428,7 +432,9 @@ impl<A: Application> ApplicationHandler for PlatformApplication<A> {
                 let title = if self.engine.has_ui_backend() {
                     self.ui_frontend.as_mut().and_then(|ui| {
                         self.engine
-                            .tick_ui(false, frame, |abstract_ui| ui.build_abstract(abstract_ui))
+                            .tick_ui(false, frame, |abstract_ui, snapshot| {
+                                ui.build_abstract(abstract_ui, snapshot)
+                            })
                     })
                 } else {
                     self.ui_frontend
