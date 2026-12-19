@@ -377,6 +377,29 @@ mod tests {
     }
 
     #[test]
+    fn inspector_changed_event_requests_fresh_inspector_data() {
+        let (connection, service) = EditorConnection::new();
+        let mut commands = UiCommands::new(connection);
+
+        commands.apply_event(EditorEvent::SelectionChanged { entities: vec![7] });
+        let initial = service.query_rx.recv().expect("initial inspector query");
+        service
+            .response_tx
+            .send(QueryResponse {
+                id: initial.id,
+                result: QueryResult::Inspector(Some(inspector(7, "before"))),
+            })
+            .unwrap();
+        commands.process_responses();
+        assert_eq!(commands.inspector_revision(), 1);
+
+        commands.apply_event(EditorEvent::InspectorChanged);
+
+        let refresh = service.query_rx.recv().expect("refreshed inspector query");
+        assert!(matches!(refresh.query, Query::Inspector { entity: 7 }));
+    }
+
+    #[test]
     fn selection_with_multiple_entities_clears_inspector_request() {
         let (connection, service) = EditorConnection::new();
         let mut commands = UiCommands::new(connection);
