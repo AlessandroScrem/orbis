@@ -69,7 +69,9 @@ impl Application for App {
         let hdr_id = self.asset_store.create_texture(hdr_texture_asset);
         let ibl_id = self.asset_store.create_ibl(IblAsset::new(hdr_id, hdr_path));
         self.asset_store.release(hdr_id.into());
-        self.send_domain_event(DomainEvent::Selection(SelectIbl(ibl_id)));
+        self.send_domain_event(DomainEvent::Selection(SelectIbl(
+            crate::editor::IblId::from_raw(ibl_id.raw()),
+        )));
         debug!("App initialized in {} ms", timer.elapsed().as_millis());
     }
 
