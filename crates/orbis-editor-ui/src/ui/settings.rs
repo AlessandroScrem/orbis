@@ -38,7 +38,7 @@ impl SettingsUi {
         &mut self,
         ui: &mut dyn orbis_ui::Ui,
         commands: &orbis_app::editor::EditorCommandClient,
-        snapshot: &orbis_engine::EngineUiSnapshot,
+        snapshot: &super::composition::EditorUiSnapshot,
     ) {
         use orbis_app::editor::{AssetCommand, CameraCommand, GlobalCommand};
         use orbis_ui::{DragConfig, SliderConfig, WindowDesc};
@@ -131,7 +131,7 @@ impl SettingsUi {
                     ui.text("No IBL loaded");
                 } else {
                     for ibl in &self.ibls {
-                        if let Some(texture) = snapshot.textures.get(&ibl.texture) {
+                        if let Some(texture) = snapshot.textures.get(&ibl.texture.raw()) {
                             if ui.image_button(
                                 &format!("##ibl_{:?}", ibl.id),
                                 *texture,
