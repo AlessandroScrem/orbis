@@ -523,15 +523,15 @@ mod tests {
         let mut commands = UiCommands::new(connection);
 
         commands.update_statistics(
-            orbis_engine::engine::statistics::EngineFrameStatistics {
+            orbis_app::editor::EditorStatisticsData {
                 fps: 120.0,
-                frame_time: 1.0 / 120.0,
+                frametime: 1.0 / 120.0,
                 opaque_draw_calls: 3,
                 opaque_instances: 12,
                 transmission_draw_calls: 2,
                 transmission_instances: 4,
             },
-            orbis_engine::engine::statistics::EngineResourceStatistics::default(),
+            orbis_app::editor::EditorResourceStatsData::default(),
         );
 
         let statistics = commands.statistics().expect("statistics updated");
