@@ -35,7 +35,7 @@ impl App {
             }
             EditorCommand::Material(command) => {
                 self.material_command(command);
-                None
+                Some(EditorEvent::InspectorChanged)
             }
             EditorCommand::Camera(command) => {
                 self.camera_command(command);
