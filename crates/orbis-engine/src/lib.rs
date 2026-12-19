@@ -123,7 +123,7 @@ impl<A: Application> Engine<A> {
         build: F,
     ) -> Option<String>
     where
-        F: FnMut(&mut dyn Ui, &EngineUiSnapshot),
+        F: FnMut(&mut dyn Ui, &EngineUiSnapshot) -> Option<MaterialId>,
     {
         self.inner.tick_ui(minimized, frame, build)
     }
