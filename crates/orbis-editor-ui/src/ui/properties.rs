@@ -8,6 +8,7 @@ use orbis_app::editor::{EntityCommand, EntityId, InspectorData, InspectorSection
 pub struct PropertyUi {
     inspector: Option<InspectorData>,
     draft: Option<InspectorData>,
+    inspector_revision: u64,
     selection: Vec<EntityId>,
     material_preview: Option<orbis_engine::MaterialId>,
 }
@@ -20,8 +21,10 @@ impl Layer for PropertyUi {
             inspector
                 .as_ref()
                 .is_none_or(|data| data.entity != draft.entity)
-        }) {
+        }) || self.inspector_revision != commands.inspector_revision()
+        {
             self.draft = inspector.clone();
+            self.inspector_revision = commands.inspector_revision();
         }
 
         self.inspector = inspector;
