@@ -20,7 +20,14 @@ use crate::ui::{UiTextures, UiWgpuBackendFactory};
 use orbis_ui::{Ui, UiEvent, UiFrameInfo, UiInput, UiTextureId};
 use orbis_ui_wgpu::UiWgpuBackend;
 use raw_window_handle::{HasDisplayHandle, HasWindowHandle};
+use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
+
+struct RegisteredUiTexture {
+    id: UiTextureId,
+    texture: Arc<wgpu::Texture>,
+    view: Arc<wgpu::TextureView>,
+}
 
 pub(crate) struct Runtime {
     pub gpu_context: GpuContext,
@@ -37,6 +44,8 @@ pub(crate) struct Runtime {
     pub material_preview_renderer: MaterialPreviewRenderer,
     pub imgui_render: ImguiRender,
     ui_backend: Option<Box<dyn UiWgpuBackend>>,
+    ui_asset_textures: HashMap<TextureId, RegisteredUiTexture>,
+    ui_shadow_map: Option<UiTextureId>,
     pub hdr_vec: Vec<(TextureId, IblId)>,
     active_ibl_id: Option<IblId>,
     pub(crate) wait_for_exit: bool,
@@ -106,6 +115,8 @@ impl Runtime {
             material_preview_renderer: MaterialPreviewRenderer::new(&gpu_context.device),
             imgui_render,
             ui_backend,
+            ui_asset_textures: HashMap::new(),
+            ui_shadow_map: None,
             gpu_context,
             gpu_surface,
             gpu_cache,
@@ -282,6 +293,7 @@ impl Runtime {
         &mut self,
         asset_store: &AssetStore,
     ) -> crate::engine::statistics::EngineUiSnapshot {
+        self.sync_ui_textures();
         let (frame, resources) = self.ui_statistics.update(
             &self.scene_renderer,
             asset_store,
@@ -289,7 +301,82 @@ impl Runtime {
             &self.shadow_manager,
             &self.ibl_manager,
         );
-        crate::engine::statistics::EngineUiSnapshot { frame, resources }
+        crate::engine::statistics::EngineUiSnapshot {
+            frame,
+            resources,
+            textures: self
+                .ui_asset_textures
+                .iter()
+                .map(|(id, registered)| (*id, registered.id))
+                .collect(),
+            shadow_map: self.ui_shadow_map,
+        }
+    }
+
+    fn sync_ui_textures(&mut self) {
+        let Some(backend) = self.ui_backend.as_mut() else {
+            self.ui_asset_textures.clear();
+            self.ui_shadow_map = None;
+            return;
+        };
+
+        let available: Vec<_> = self
+            .gpu_cache
+            .textures
+            .iter()
+            .map(|(id, texture)| {
+                (id, texture.inner.clone(), texture.view.clone(), texture.extent)
+            })
+            .collect();
+        let desired: HashSet<_> = available.iter().map(|(id, ..)| *id).collect();
+
+        let removed: Vec<_> = self
+            .ui_asset_textures
+            .keys()
+            .filter(|id| !desired.contains(id))
+            .copied()
+            .collect();
+        for id in removed {
+            if let Some(registered) = self.ui_asset_textures.remove(&id) {
+                backend.unregister_texture(registered.id);
+            }
+        }
+
+        for (asset_id, texture, view, extent) in available {
+            if let Some(registered) = self.ui_asset_textures.get_mut(&asset_id) {
+                if Arc::ptr_eq(&registered.texture, &texture)
+                    && Arc::ptr_eq(&registered.view, &view)
+                {
+                    continue;
+                }
+
+                if backend.update_texture(registered.id, &texture, &view, extent) {
+                    registered.texture = texture;
+                    registered.view = view;
+                    continue;
+                }
+
+                backend.unregister_texture(registered.id);
+                self.ui_asset_textures.remove(&asset_id);
+            }
+
+            if let Some(id) = backend.register_texture(&self.gpu_context.device, &texture, &view, extent) {
+                self.ui_asset_textures.insert(
+                    asset_id,
+                    RegisteredUiTexture { id, texture, view },
+                );
+            }
+        }
+
+        if self.ui_shadow_map.is_none() {
+            let texture = self.shadow_manager.get_rgba();
+            self.ui_shadow_map = backend.register_texture(
+                &self.gpu_context.device,
+                &texture.inner,
+                &texture.view,
+                texture.extent,
+            );
+        }
     }
 
     pub(crate) fn ui_textures(&self) -> UiTextures {
