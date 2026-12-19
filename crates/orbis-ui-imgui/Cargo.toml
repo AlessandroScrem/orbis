@@ -1,0 +1,12 @@
+[package]
+name = "orbis-ui-imgui"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+orbis-ui = { path = "../orbis-ui" }
+imgui = { version = "0.12.0", features = ["docking", "tables-api"] }
+imgui-wgpu = "0.28.0"
+imgui-winit-support = "0.13.0"
+wgpu = "29.0"
+winit = "0.30.9"
