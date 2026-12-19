@@ -17,7 +17,7 @@ use crate::renderer::ImguiRender;
 use crate::renderer::scene_renderer::SceneRenderContext;
 use crate::renderer::{MaterialPreviewRenderer, RenderFrameInput, SceneRenderer};
 use crate::ui::{UiTextures, UiWgpuBackendFactory};
-use orbis_ui::{UiEvent, UiTextureId};
+use orbis_ui::{Ui, UiEvent, UiFrameInfo, UiTextureId};
 use orbis_ui_wgpu::UiWgpuBackend;
 use raw_window_handle::{HasDisplayHandle, HasWindowHandle};
 use std::sync::Arc;
@@ -122,6 +122,17 @@ impl Runtime {
             ui_statistics: UiStatistics::default(),
         };
         (runtime, imgui_context)
+    }
+
+    pub(crate) fn build_ui(
+        &mut self,
+        frame: UiFrameInfo,
+        content: &mut dyn FnMut(&mut dyn Ui),
+    ) {
+        if let Some(backend) = self.ui_backend.as_mut() {
+            backend.begin_frame(frame);
+            backend.build(content);
+        }
     }
 
     pub(crate) fn handle_ui_event(&mut self, event: UiEvent) {
@@ -297,6 +308,23 @@ impl Runtime {
         asset_store: &AssetStore,
         draw_data: &imgui::DrawData,
     ) {
+        self.render_frame(render_input, asset_store, Some(draw_data));
+    }
+
+    pub(crate) fn render_ui(
+        &mut self,
+        render_input: RenderFrameInput<'_>,
+        asset_store: &AssetStore,
+    ) {
+        self.render_frame(render_input, asset_store, None);
+    }
+
+    fn render_frame(
+        &mut self,
+        render_input: RenderFrameInput<'_>,
+        asset_store: &AssetStore,
+        draw_data: Option<&imgui::DrawData>,
+    ) {
         let mut encoder = self.gpu_context.create_encoder();
         if let Some(frame) = self.gpu_surface.get_frame() {
             let target = frame.texture.create_view(&Default::default());
@@ -333,13 +361,24 @@ impl Runtime {
                 );
             }
 
-            self.imgui_render.render(
-                draw_data,
-                &mut encoder,
-                &target,
-                &self.gpu_context.device,
-                &self.gpu_context.queue,
-            );
+            if let Some(draw_data) = draw_data {
+                self.imgui_render.render(
+                    draw_data,
+                    &mut encoder,
+                    &target,
+                    &self.gpu_context.device,
+                    &self.gpu_context.queue,
+                );
+            } else if let Some(backend) = self.ui_backend.as_mut() {
+                if let Err(error) = backend.render(
+                    &mut encoder,
+                    &target,
+                    &self.gpu_context.device,
+                    &self.gpu_context.queue,
+                ) {
+                    log::error!("UI backend rendering failed: {error}");
+                }
+            }
             self.gpu_context.queue.submit([encoder.finish()]);
             frame.present();
         }
