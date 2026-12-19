@@ -282,7 +282,7 @@ impl EntityListUi {
         ui: &mut dyn orbis_ui::Ui,
         ctx: &mut super::composition::AbstractUiContext<'_>,
     ) {
-        use orbis_ui::{UiKey, UiPointerButton, UiStyleColor, UiColor, WindowDesc};
+        use orbis_ui::{UiPointerButton, WindowDesc};
 
         let mut window = WindowDesc::new("Entities");
         window.size = Some([340.0, 420.0]);
@@ -346,9 +346,6 @@ impl EntityListUi {
                 }));
             }
 
-            let _ = UiKey::Escape;
-            let _ = UiStyleColor::Text;
-            let _ = UiColor([1.0, 1.0, 1.0, 1.0]);
         });
     }
 }
@@ -361,7 +358,7 @@ fn draw_node_abstract(
     action: &mut Option<EditorCommand>,
     ctx: &mut super::composition::AbstractUiContext<'_>,
 ) {
-    use orbis_ui::{TreeNodeDesc, UiPointerButton};
+    use orbis_ui::TreeNodeDesc;
 
     let selected = selection.contains(&node.entity);
     let children: Vec<&HierarchyNode> = hierarchy.nodes.iter()
@@ -380,17 +377,12 @@ fn draw_node_abstract(
 
     let mut clicked = selected;
     if ui.selectable(&format!("Select##{}", node.entity), &mut clicked) {
-        if ui.is_key_down(orbis_ui::UiKey::Character('c')) {
-            selection.remove(&node.entity);
-        } else if selected {
+        if selected {
             selection.remove(&node.entity);
         } else {
             selection.clear();
             selection.insert(node.entity);
         }
-    }
-    if ui.is_item_clicked(UiPointerButton::Secondary) {
-        ui.open_popup(&format!("entity_context_{}", node.entity));
     }
     ui.context_menu(&format!("entity_context_{}", node.entity), &mut |ui| {
         if ui.menu_item(&orbis_ui::MenuItemDesc::new("Remove")) {
@@ -451,8 +443,6 @@ fn abstract_row_actions(
     node: &HierarchyNode,
     action: &mut Option<EditorCommand>,
 ) {
-    use orbis_ui::MenuItemDesc;
-
     ui.horizontal(&mut |ui| {
         if ui.small_button(if node.visible { "Hide" } else { "Show" }) {
             *action = Some(EditorCommand::Entity(EntityCommand::SetEnabled {
@@ -479,6 +469,5 @@ fn abstract_row_actions(
                 entities: vec![node.entity],
             }));
         }
-        let _ = MenuItemDesc::new("unused");
     });
 }
