@@ -202,6 +202,7 @@ impl ImguiBackend {
                 io.display_size = [size[0] as f32, size[1] as f32];
                 let scale = scale_factor as f32;
                 io.display_framebuffer_scale = [scale, scale];
+                self.input.scale_factor = scale;
             }
         }
     }
@@ -219,6 +220,7 @@ impl ImguiBackend {
         ));
         io.display_size = logical_size;
         io.display_framebuffer_scale = [scale_factor, scale_factor];
+        self.input.scale_factor = scale_factor;
     }
 
     /// Builds the UI for the current frame.
