@@ -9,12 +9,10 @@ pub mod renderer;
 mod test_utils;
 mod timer;
 mod timestep;
-mod ui;
 
 pub use assets::{AssetStore, MaterialId, TextureId};
 pub use engine::{Application, EngineRequestSink};
 pub use engine::statistics::EngineUiSnapshot;
-pub use ui::UiWgpuBackendFactory;
 pub use orbis_ui::{Ui, UiEvent, UiFrameInfo, UiInput, UiKey, UiModifiers, UiPointerButton, UiTextureId};
 
 pub use bounding_box::BoundingBox;
