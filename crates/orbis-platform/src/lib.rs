@@ -29,11 +29,7 @@ pub trait PlatformUi {
 
 /// Creates the application UI without exposing a toolkit context to Platform.
 pub trait PlatformUiFactory {
-    fn create(
-        &mut self,
-        window: Arc<Window>,
-        adapter_string: String,
-    ) -> Box<dyn PlatformUi>;
+    fn create(&mut self, adapter_string: String) -> Box<dyn PlatformUi>;
 }
 
 struct PlatformApplication<A: Application> {
@@ -304,7 +300,7 @@ impl<A: Application> ApplicationHandler for PlatformApplication<A> {
         };
         self.ui_frontend = Some(
             self.ui_factory
-                .create(window.clone(), adapter_string),
+                .create(adapter_string),
         );
         self.window = Some(window.clone());
         self.last_frame = Instant::now();
