@@ -51,6 +51,11 @@ impl<A: Application> Engine<A> {
         self.inner.ui_input()
     }
 
+    /// Returns whether a toolkit-independent UI backend was injected.
+    pub fn has_ui_backend(&self) -> bool {
+        self.inner.has_ui_backend()
+    }
+
     /// Forwards a toolkit-neutral event to the configured UI backend.
     pub fn handle_ui_event(&mut self, event: UiEvent) {
         self.inner.handle_ui_event(event);
