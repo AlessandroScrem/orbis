@@ -241,7 +241,8 @@ impl PropertyUi {
                         InspectorSection::Materials(materials) => {
                             if ui.collapsing_header("Materials", true) {
                                 for material in materials {
-                                    if ui.selectable(&material.name, &mut false) {
+                                    let mut selected = false;
+                                    if ui.selectable(&material.name, &mut selected) {
                                         material_preview = Some(material.id);
                                     }
                                 }
