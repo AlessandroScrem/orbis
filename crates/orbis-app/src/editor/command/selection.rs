@@ -1,7 +1,7 @@
-use crate::editor::EntityId;
+use crate::editor::IblId;
 
 #[derive(Clone, Debug)]
 pub enum SelectionCommand {
-    Select { entities: Vec<EntityId> },
-    SelectIbl { id: orbis_engine::assets::IblId },
+    Select { entities: Vec<crate::editor::EntityId> },
+    SelectIbl { id: IblId },
 }
