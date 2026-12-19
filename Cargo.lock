@@ -2658,8 +2658,6 @@ dependencies = [
 name = "orbis-engine"
 version = "0.1.0"
 dependencies = [
- "orbis-ui",
- "orbis-ui-wgpu",
  "anyhow",
  "bytemuck",
  "cgmath",
@@ -2671,6 +2669,8 @@ dependencies = [
  "imgui-wgpu",
  "log",
  "mikktspace",
+ "orbis-ui",
+ "orbis-ui-wgpu",
  "pollster",
  "raw-window-handle",
  "rayon",
