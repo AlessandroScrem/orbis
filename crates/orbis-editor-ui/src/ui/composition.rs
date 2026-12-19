@@ -29,7 +29,6 @@ impl EditorUiComposition {
     }
 
     pub(crate) fn update(&mut self, commands: &UiCommands) {
-        self.viewport.update(commands);
         self.menu_bar.update(commands);
         self.entity_list.update(commands);
         self.properties.update(commands);
