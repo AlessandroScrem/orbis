@@ -6,7 +6,7 @@ mod properties;
 mod properties_material_abstract;
 mod settings;
 mod ui_commands;
-mod ui_layer;
+mod session;
 
 pub use composition::{EditorUiComposition, EditorUiSnapshot};
-pub use ui_layer::EditorUiFactory;
+pub use session::EditorUiSession;
