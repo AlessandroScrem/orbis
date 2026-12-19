@@ -81,8 +81,8 @@ impl ImguiRenderer {
     fn create_texture(
         renderer: &mut Renderer,
         device: &Device,
-        texture: &wgpu::Texture,
-        view: &TextureView,
+        texture: &Arc<wgpu::Texture>,
+        view: &Arc<TextureView>,
         extent: Extent3d,
     ) -> Texture {
         let config = RawTextureConfig {
@@ -223,8 +223,8 @@ impl ImguiBackend {
     pub fn register_texture(
         &mut self,
         device: &Device,
-        texture: &wgpu::Texture,
-        view: &TextureView,
+        texture: &Arc<wgpu::Texture>,
+        view: &Arc<TextureView>,
         extent: Extent3d,
     ) -> Option<UiTextureId> {
         self.renderer.register_texture(device, texture, view, extent)
@@ -234,8 +234,8 @@ impl ImguiBackend {
         &mut self,
         device: &Device,
         id: UiTextureId,
-        texture: &wgpu::Texture,
-        view: &TextureView,
+        texture: &Arc<wgpu::Texture>,
+        view: &Arc<TextureView>,
         extent: Extent3d,
     ) -> bool {
         self.renderer
