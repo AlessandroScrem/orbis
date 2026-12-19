@@ -196,7 +196,6 @@ impl ImguiBackend {
                 self.input.modifiers = modifiers;
             }
             UiEvent::Focused(focused) => {
-                io.add_focus_event(focused);
                 self.input.focused = focused;
             }
             UiEvent::Resized { size, scale_factor } => {
