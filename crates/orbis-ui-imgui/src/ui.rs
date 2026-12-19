@@ -10,6 +10,8 @@ pub(super) struct ImguiUi<'ui> {
     ui: &'ui imgui::Ui,
     textures: &'ui HashMap<UiTextureId, imgui::TextureId>,
     input: UiInput,
+    horizontal: bool,
+    has_item: bool,
 }
 
 impl<'ui> ImguiUi<'ui> {
@@ -18,7 +20,7 @@ impl<'ui> ImguiUi<'ui> {
         textures: &'ui HashMap<UiTextureId, imgui::TextureId>,
         input: UiInput,
     ) -> Self {
-        Self { ui, textures, input }
+        Self { ui, textures, input, horizontal: false, has_item: false }
     }
 
     fn nested(&self, content: &mut dyn FnMut(&mut dyn Ui)) {
@@ -28,6 +30,13 @@ impl<'ui> ImguiUi<'ui> {
 
     fn texture(&self, id: UiTextureId) -> Option<imgui::TextureId> {
         self.textures.get(&id).copied()
+    }
+
+    fn before_widget(&mut self) {
+        if self.horizontal && self.has_item {
+            self.ui.same_line();
+        }
+        self.has_item = true;
     }
 }
 
@@ -55,7 +64,11 @@ impl Ui for ImguiUi<'_> {
     }
 
     fn horizontal(&mut self, content: &mut dyn FnMut(&mut dyn Ui)) {
-        self.ui.group(|| self.nested(content));
+        self.ui.group(|| {
+            let mut nested = Self::new(self.ui, self.textures, self.input);
+            nested.horizontal = true;
+            content(&mut nested);
+        });
     }
 
     fn group(&mut self, content: &mut dyn FnMut(&mut dyn Ui)) {
@@ -137,10 +150,12 @@ impl Ui for ImguiUi<'_> {
     }
 
     fn text(&mut self, text: &str) {
+        self.before_widget();
         self.ui.text(text);
     }
 
     fn text_disabled(&mut self, text: &str) {
+        self.before_widget();
         self.ui.text_disabled(text);
     }
 
@@ -149,6 +164,7 @@ impl Ui for ImguiUi<'_> {
     }
 
     fn separator(&mut self) {
+        self.before_widget();
         self.ui.separator();
     }
 
@@ -161,22 +177,27 @@ impl Ui for ImguiUi<'_> {
     }
 
     fn button(&mut self, label: &str) -> bool {
+        self.before_widget();
         self.ui.button(label)
     }
 
     fn small_button(&mut self, label: &str) -> bool {
+        self.before_widget();
         self.ui.small_button(label)
     }
 
     fn checkbox(&mut self, label: &str, value: &mut bool) -> bool {
+        self.before_widget();
         self.ui.checkbox(label, value)
     }
 
     fn input_text(&mut self, label: &str, value: &mut String) -> bool {
+        self.before_widget();
         self.ui.input_text(label, value).build()
     }
 
     fn drag_f32(&mut self, label: &str, value: &mut f32, config: DragConfig) -> bool {
+        self.before_widget();
         let mut drag = imgui::Drag::<f32, _>::new(label).speed(config.speed);
         if let (Some(min), Some(max)) = (config.min, config.max) {
             drag = drag.range(min, max);
@@ -185,6 +206,7 @@ impl Ui for ImguiUi<'_> {
     }
 
     fn drag_vec2(&mut self, label: &str, value: &mut [f32; 2], config: DragConfig) -> bool {
+        self.before_widget();
         let mut drag = imgui::Drag::<f32, _>::new(label).speed(config.speed);
         if let (Some(min), Some(max)) = (config.min, config.max) {
             drag = drag.range(min, max);
@@ -193,6 +215,7 @@ impl Ui for ImguiUi<'_> {
     }
 
     fn drag_vec3(&mut self, label: &str, value: &mut [f32; 3], config: DragConfig) -> bool {
+        self.before_widget();
         let mut drag = imgui::Drag::<f32, _>::new(label).speed(config.speed);
         if let (Some(min), Some(max)) = (config.min, config.max) {
             drag = drag.range(min, max);
@@ -201,6 +224,7 @@ impl Ui for ImguiUi<'_> {
     }
 
     fn slider_f32(&mut self, label: &str, value: &mut f32, config: SliderConfig) -> bool {
+        self.before_widget();
         let mut slider = self.ui.slider_config(label, config.min, config.max);
         if config.logarithmic {
             slider = slider.flags(imgui::SliderFlags::LOGARITHMIC);
@@ -209,18 +233,22 @@ impl Ui for ImguiUi<'_> {
     }
 
     fn color_edit3(&mut self, label: &str, value: &mut [f32; 3]) -> bool {
+        self.before_widget();
         self.ui.color_edit3(label, value)
     }
 
     fn color_edit4(&mut self, label: &str, value: &mut [f32; 4]) -> bool {
+        self.before_widget();
         self.ui.color_edit4(label, value)
     }
 
     fn combo(&mut self, label: &str, options: &[&str], selected: &mut usize) -> bool {
+        self.before_widget();
         self.ui.combo_simple_string(label, selected, options)
     }
 
     fn selectable(&mut self, label: &str, selected: &mut bool) -> bool {
+        self.before_widget();
         let clicked = self.ui.selectable_config(label).selected(*selected).build();
         if clicked {
             *selected = !*selected;
@@ -229,6 +257,7 @@ impl Ui for ImguiUi<'_> {
     }
 
     fn menu_item(&mut self, desc: &MenuItemDesc) -> bool {
+        self.before_widget();
         self.ui.menu_item_config(&desc.label)
             .enabled(desc.enabled)
             .selected(desc.selected)
@@ -236,6 +265,7 @@ impl Ui for ImguiUi<'_> {
     }
 
     fn collapsing_header(&mut self, label: &str, default_open: bool) -> bool {
+        self.before_widget();
         let flags = if default_open {
             imgui::TreeNodeFlags::DEFAULT_OPEN
         } else {
@@ -245,12 +275,14 @@ impl Ui for ImguiUi<'_> {
     }
 
     fn image(&mut self, texture: UiTextureId, size: [f32; 2]) {
+        self.before_widget();
         if let Some(texture) = self.texture(texture) {
             imgui::Image::new(texture, size).build(self.ui);
         }
     }
 
     fn image_button(&mut self, id: &str, texture: UiTextureId, size: [f32; 2]) -> bool {
+        self.before_widget();
         let Some(texture) = self.texture(texture) else {
             return false;
         };
