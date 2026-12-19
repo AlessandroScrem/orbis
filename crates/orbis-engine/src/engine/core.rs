@@ -161,7 +161,7 @@ impl<A: Application> Engine<A> {
             window,
             window_size,
             hidpi_factor,
-            self.ui_backend_factory.as_deref_mut(),
+            self.ui_backend_factory.as_deref(),
         );
         let adapter_string = runtime.gpu_context.get_adapter_string();
         self.runtime = Some(runtime);
