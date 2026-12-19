@@ -4,7 +4,7 @@ use super::main_wnd::ViewportUi;
 use super::properties::PropertyUi;
 use super::settings::SettingsUi;
 use super::ui_commands::UiCommands;
-use orbis_app::editor::EditorCommandClient;
+use orbis_app::editor::{EditorCommandClient, MaterialId};
 use std::collections::HashMap;
 use orbis_ui::UiTextureId;
 
