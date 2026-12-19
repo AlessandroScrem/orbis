@@ -3,7 +3,7 @@ use crate::engine::Application;
 use crate::engine::{EngineRequest, PlatformEvent, RuntimeRequest};
 use crate::input::InputEvent;
 use crate::prelude::*;
-use crate::ui::UiWgpuBackendFactory;
+use orbis_ui_wgpu::UiWgpuBackendFactory;
 use orbis_ui::{Ui, UiEvent, UiFrameInfo, UiInput, UiTextureId};
 use raw_window_handle::{HasDisplayHandle, HasWindowHandle};
 use std::sync::Arc;
