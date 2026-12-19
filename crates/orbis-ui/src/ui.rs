@@ -19,6 +19,7 @@ pub trait Ui {
     fn tab(&mut self, label: &str, content: &mut dyn FnMut(&mut dyn Ui));
     fn tree_node(&mut self, desc: &TreeNodeDesc, content: &mut dyn FnMut(&mut dyn Ui));
 
+    fn open_popup(&mut self, id: &str);
     fn popup(&mut self, id: &str, content: &mut dyn FnMut(&mut dyn Ui));
     fn context_menu(&mut self, id: &str, content: &mut dyn FnMut(&mut dyn Ui));
     fn tooltip(&mut self, content: &mut dyn FnMut(&mut dyn Ui));
@@ -28,6 +29,7 @@ pub trait Ui {
 
     fn text(&mut self, text: &str);
     fn text_disabled(&mut self, text: &str);
+    fn tooltip_text(&mut self, text: &str);
     fn separator(&mut self);
     fn same_line(&mut self);
     fn same_line_at(&mut self, x: f32);
