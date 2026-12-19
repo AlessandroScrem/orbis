@@ -4,6 +4,7 @@ version = "0.1.0"
 edition = "2024"
 
 [dependencies]
+orbis-ui = { path = "../orbis-ui" }
 orbis-engine = { path = "../orbis-engine" }
 orbis-app = { path = "../orbis-app" }
 orbis-platform = { path = "../orbis-platform" }
