@@ -15,6 +15,8 @@ pub use assets::{AssetStore, MaterialId, TextureId};
 pub use engine::{Application, EngineRequestSink};
 pub use ui::UiFrontend;
 pub use ui::UiTextures;
+pub use ui::UiWgpuBackendFactory;
+pub use orbis_ui::{UiEvent, UiTextureId};
 
 pub use bounding_box::BoundingBox;
 
@@ -31,6 +33,48 @@ impl<A: Application> Engine<A> {
         Self {
             inner: engine::core::Engine::new(app),
         }
+    }
+
+    /// Creates an Engine that owns a toolkit-specific UI backend supplied by
+    /// the platform/application integration layer.
+    pub fn new_with_ui_backend_factory(
+        app: A,
+        factory: Box<dyn UiWgpuBackendFactory>,
+    ) -> Self {
+        Self {
+            inner: engine::core::Engine::new_with_ui_backend_factory(app, factory),
+        }
+    }
+
+    /// Forwards a toolkit-neutral event to the configured UI backend.
+    pub fn handle_ui_event(&mut self, event: UiEvent) {
+        self.inner.handle_ui_event(event);
+    }
+
+    /// Registers an Engine-owned WGPU texture with the UI backend.
+    pub fn register_ui_texture(
+        &mut self,
+        texture: &std::sync::Arc<wgpu::Texture>,
+        view: &std::sync::Arc<wgpu::TextureView>,
+        extent: wgpu::Extent3d,
+    ) -> Option<UiTextureId> {
+        self.inner.register_ui_texture(texture, view, extent)
+    }
+
+    /// Updates a previously registered Engine-owned WGPU texture.
+    pub fn update_ui_texture(
+        &mut self,
+        id: UiTextureId,
+        texture: &std::sync::Arc<wgpu::Texture>,
+        view: &std::sync::Arc<wgpu::TextureView>,
+        extent: wgpu::Extent3d,
+    ) -> bool {
+        self.inner.update_ui_texture(id, texture, view, extent)
+    }
+
+    /// Removes a UI texture registration.
+    pub fn unregister_ui_texture(&mut self, id: UiTextureId) -> bool {
+        self.inner.unregister_ui_texture(id)
     }
 
     pub fn resume<W>(
