@@ -5,6 +5,15 @@ use super::properties::PropertyUi;
 use super::settings::SettingsUi;
 use super::ui_commands::UiCommands;
 use orbis_app::editor::EditorCommandClient;
+use std::collections::HashMap;
+use orbis_ui::UiTextureId;
+
+#[derive(Clone, Debug, Default)]
+pub struct EditorUiSnapshot {
+    pub textures: HashMap<u32, UiTextureId>,
+    pub shadow_map: Option<UiTextureId>,
+    pub material_preview: Option<UiTextureId>,
+}
 
 /// Application-owned UI composition expressed only through the toolkit-neutral UI contract.
 ///
@@ -40,7 +49,7 @@ impl EditorUiComposition {
         &mut self,
         ui: &mut dyn orbis_ui::Ui,
         commands: &EditorCommandClient,
-        snapshot: &orbis_engine::EngineUiSnapshot,
+        snapshot: &EditorUiSnapshot,
         textures: &[orbis_app::editor::TextureData],
     ) -> Option<MaterialId> {
         let mut context = AbstractUiContext { commands };
