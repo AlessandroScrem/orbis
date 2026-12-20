@@ -142,6 +142,7 @@ pub(super) struct ImguiBackend {
     renderer: ImguiRenderer,
     input: UiInput,
     codicon_font: imgui::FontId,
+    region_selection_start: Option<[f32; 2]>,
 }
 
 impl ImguiBackend {
@@ -162,6 +163,7 @@ impl ImguiBackend {
             renderer,
             input: UiInput::default(),
             codicon_font,
+            region_selection_start: None,
         }
     }
 
@@ -388,7 +390,7 @@ impl orbis_ui::UiBackend for ImguiBackend {
     }
 
     fn build(&mut self, content: &mut dyn FnMut(&mut dyn orbis_ui::Ui)) {
-        let ImguiBackend { context, renderer, input, codicon_font } = self;
+        let ImguiBackend { context, renderer, input, codicon_font, region_selection_start } = self;
         let input = orbis_ui::UiInput {
             pointer_captured: context.io().want_capture_mouse,
             keyboard_captured: context.io().want_capture_keyboard,
@@ -415,7 +417,7 @@ impl orbis_ui::UiBackend for ImguiBackend {
         native_ui.dockspace_over_main_viewport();
         let mut ui = super::ui::ImguiUi::new(native_ui, &renderer.textures, input, *codicon_font);
         let tree = content(&mut ui);
-        super::ui::render_ir(&mut ui, &tree)
+        super::ui::render_ir(&mut ui, &tree, region_selection_start)
     }
 
     fn input(&self) -> UiInput {
@@ -434,7 +436,7 @@ impl orbis_ui::UiIrBackend for ImguiBackend {
         let native_ui = context.frame();
         native_ui.dockspace_over_main_viewport();
         let mut ui = super::ui::ImguiUi::new(native_ui, &renderer.textures, input, *codicon_font);
-        super::ui::render_ir(&mut ui, tree)
+        super::ui::render_ir(&mut ui, tree, region_selection_start)
     }
 }
 
