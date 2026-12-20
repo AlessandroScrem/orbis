@@ -48,6 +48,24 @@ semantic nodes; application code does not receive an immediate-mode UI object.
 - The menu bar is represented by semantic menu-bar/menu/menu-item nodes, including nested Recent Files. Undo, Redo, and Show Stats remain visible but disabled because the application command model does not yet provide those actions.
 - Viewport Ctrl-drag picking is represented by a `RegionSelection` node and emits a `RegionSelected` interaction.
 
+## Second backend feasibility
+
+A visual backend based on egui is compatible with the current renderer stack:
+`egui-wgpu 0.34.2` targets `wgpu 29.0.1`. Its native WGPU texture
+registration API, however, requires `Rgba8Unorm` textures. ORBIS currently
+renders the material preview into `Rgba16Float`, and sampled assets may also
+use sRGB or floating-point formats.
+
+The backend must not silently reinterpret those textures or make the editor
+depend on egui. Before enabling a second backend for the full editor, provide
+an explicit display-texture path that converts engine-owned preview resources
+to a backend-compatible presentation format, or define a backend-neutral
+texture capability/conversion contract. Keep the existing opaque
+`UiTextureId` boundary.
+
+This is a concrete compatibility requirement, not a reason to weaken the IR or
+change the material preview's HDR render target.
+
 ## Next migration steps
 
 1. Implement a second toolkit backend to validate that application composition
