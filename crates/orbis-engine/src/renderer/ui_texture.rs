@@ -164,6 +164,52 @@ fn is_presentable(format: ColorSpace) -> bool {
 mod tests {
     use super::is_presentable;
     use crate::assets::texture_asset::ColorSpace;
+    use std::sync::Arc;
+
+    #[test]
+    fn converts_srgb_and_hdr_textures_to_rgba8_display_targets() {
+        let gpu = crate::test_utils::get_gpu_context_test();
+        let presenter = super::UiTexturePresenter::new(gpu.device);
+        let formats = [
+            (ColorSpace::Srgba8, wgpu::TextureFormat::Rgba8UnormSrgb),
+            (ColorSpace::Rgbaf16, wgpu::TextureFormat::Rgba16Float),
+            (ColorSpace::Rgbaf32, wgpu::TextureFormat::Rgba32Float),
+        ];
+
+        for (color_space, format) in formats {
+            let texture = Arc::new(gpu.device.create_texture(&wgpu::TextureDescriptor {
+                label: Some("UI Texture Presentation Test Source"),
+                size: wgpu::Extent3d {
+                    width: 4,
+                    height: 4,
+                    depth_or_array_layers: 1,
+                },
+                mip_level_count: 1,
+                sample_count: 1,
+                dimension: wgpu::TextureDimension::D2,
+                format,
+                usage: wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::COPY_DST,
+                view_formats: &[],
+            }));
+            let view = Arc::new(texture.create_view(&Default::default()));
+            let (display, _) = presenter
+                .present(
+                    gpu.device,
+                    gpu.queue,
+                    &texture,
+                    &view,
+                    wgpu::Extent3d {
+                        width: 4,
+                        height: 4,
+                        depth_or_array_layers: 1,
+                    },
+                    color_space,
+                )
+                .expect("supported color texture should be presented");
+
+            assert_eq!(display.format(), wgpu::TextureFormat::Rgba8Unorm);
+        }
+    }
 
     #[test]
     fn only_color_texture_formats_are_exposed_as_ui_images() {
