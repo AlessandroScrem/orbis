@@ -62,7 +62,7 @@ mod tests {
     use super::{UiWgpuBackend, UiWgpuBackendFactory};
     use orbis_ui::{
         ChildDesc, DragConfig, MenuItemDesc, SliderConfig, TabBarDesc, TreeNodeDesc,
-        Ui, UiBackend, UiColor, UiEvent, UiFrameInfo, UiInput, UiKey, UiPainter,
+        Ui, UiBackend, UiColor, UiEvent, UiFrameInfo, UiIcon, UiInput, UiKey, UiPainter,
         UiPointerButton, UiRect, UiStyleColor, UiTextureId, WindowDesc,
     };
 
@@ -199,6 +199,8 @@ mod tests {
         fn color_edit4(&mut self, _: &str, _: &mut [f32; 4]) -> bool { unreachable!() }
         fn combo(&mut self, _: &str, _: &[&str], _: &mut usize) -> bool { unreachable!() }
         fn selectable(&mut self, _: &str, _: &mut bool) -> bool { unreachable!() }
+        fn selectable_icon(&mut self, _: UiIcon, _: &str, _: &mut bool) -> bool { unreachable!() }
+        fn icon_button(&mut self, _: UiIcon, _: &str) -> bool { unreachable!() }
         fn menu_item(&mut self, _: &MenuItemDesc) -> bool { unreachable!() }
         fn collapsing_header(&mut self, _: &str, _: bool) -> bool { unreachable!() }
         fn image(&mut self, _: UiTextureId, _: [f32; 2]) { unreachable!() }
