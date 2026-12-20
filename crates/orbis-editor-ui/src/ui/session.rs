@@ -26,10 +26,7 @@ impl EditorUiSession {
         self.commands.update_statistics(frame, resources);
     }
 
-    pub fn build(
-        &mut self,
-        snapshot: &EditorUiSnapshot,
-    ) -> (Option<u32>, UiTree) {
+    pub fn build(&mut self, snapshot: &EditorUiSnapshot) -> (Option<u32>, UiTree) {
         self.commands.process();
         self.composition.update(&self.commands);
         let (material_preview, tree) = self.composition.build(
