@@ -83,7 +83,7 @@ impl EguiBackend {
     }
 
     fn run_tree(&mut self, tree: &UiTree) -> Vec<UiInteraction> {
-        let raw_input = RawInput {
+        let mut raw_input = RawInput {
             screen_rect: Some(Rect::from_min_size(
                 Pos2::ZERO,
                 Vec2::new(self.logical_size[0], self.logical_size[1]),
@@ -95,6 +95,14 @@ impl EguiBackend {
             focused: self.input.focused,
             ..Default::default()
         };
+        // Pointer events and screen_rect use logical points. Tell egui how many
+        // physical pixels each point occupies so tessellation and egui-wgpu's
+        // ScreenDescriptor use the same DPI scale as winit.
+        raw_input
+            .viewports
+            .entry(egui::ViewportId::ROOT)
+            .or_default()
+            .native_pixels_per_point = Some(self.scale_factor);
         let mut interactions = Vec::new();
         let region_start = &mut self.region_start;
         let textures = &self.textures;
