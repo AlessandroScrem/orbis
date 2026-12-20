@@ -677,19 +677,6 @@ mod tests {
                     pressed: true,
                     modifiers: Modifiers::default(),
                 },
-            ],
-            ..Default::default()
-        }, |ctx| {
-            egui::CentralPanel::default().show(ctx, |ui| {
-                render_node_in_ui(ui, &node, &textures, &mut interactions, &mut region_start, 1.0);
-            });
-        });
-
-        let _ = context.run(RawInput {
-            screen_rect: Some(screen_rect),
-            focused: true,
-            events: vec![
-                Event::PointerMoved(position),
                 Event::PointerButton {
                     pos: position,
                     button: PointerButton::Primary,
