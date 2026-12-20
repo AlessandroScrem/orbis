@@ -147,7 +147,7 @@ pub trait UiIrBackend {
     fn render(&mut self, tree: &UiTree) -> Vec<UiInteraction>;
 }
 
-use crate::{UiIcon, UiTextureId};
+pub use crate::{UiIcon, UiTextureId};
 
 /// Builds nodes without exposing toolkit-specific layout operations.
 pub mod prelude {
