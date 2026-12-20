@@ -609,3 +609,90 @@ fn egui_key(key: UiKey) -> Option<Key> {
         UiKey::Other(_) => None,
     }
 }
+
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use orbis_ui::{UiAlignment, UiIcon};
+
+    #[test]
+    fn egui_interprets_the_shared_ir_without_an_engine_or_gpu_context() {
+        let mut texture_ids = UiTextureIdAllocator::default();
+        let texture = texture_ids.allocate().expect("first texture id");
+        let tree = UiTree::new(vec![
+            UiNode::new("editor-panel", UiNodeKind::Panel {
+                title: "Editor".into(),
+                size: Some([320.0, 240.0]),
+            }).with_children(vec![
+                UiNode::new("toolbar", UiNodeKind::Toolbar { alignment: UiAlignment::End })
+                    .with_children(vec![
+                        UiNode::new("add", UiNodeKind::IconButton {
+                            icon: UiIcon::Add,
+                            action: UiActionId::new("add"),
+                            tooltip: Some("Add".into()),
+                            enabled: true,
+                        }),
+                    ]),
+                UiNode::new("tree", UiNodeKind::TreeNode {
+                    label: "Mesh".into(),
+                    icon: Some(UiIcon::Mesh),
+                    selected: true,
+                    expanded: true,
+                    action: Some(UiActionId::new("select")),
+                    row_actions: Vec::new(),
+                    context_menu: Vec::new(),
+                }),
+                UiNode::new("name", UiNodeKind::InputText {
+                    label: "Name".into(),
+                    value: "Mesh".into(),
+                }),
+                UiNode::new("position", UiNodeKind::DragVec3 {
+                    label: "Position".into(),
+                    value: [1.0, 2.0, 3.0],
+                    speed: 0.1,
+                    min: None,
+                    max: None,
+                }),
+                UiNode::new("color", UiNodeKind::ColorEdit4 {
+                    label: "Color".into(),
+                    value: [1.0, 0.5, 0.25, 1.0],
+                }),
+                UiNode::new("texture", UiNodeKind::Image {
+                    texture,
+                    size: [128.0, 128.0],
+                }),
+                UiNode::new("context", UiNodeKind::ContextMenu),
+            ]),
+            UiNode::new("menu-bar", UiNodeKind::MenuBar).with_children(vec![
+                UiNode::new("file", UiNodeKind::Menu { label: "File".into() })
+                    .with_children(vec![
+                        UiNode::new("exit", UiNodeKind::MenuItem {
+                            label: "Exit".into(),
+                            action: UiActionId::new("exit"),
+                            enabled: true,
+                        }),
+                    ]),
+            ]),
+        ]);
+
+        let context = Context::default();
+        let textures = HashMap::new();
+        let mut interactions = Vec::new();
+        let mut region_start = None;
+        let _ = context.run(RawInput::default(), |ctx| {
+            egui::CentralPanel::default().show(ctx, |ui| {
+                for node in &tree.roots {
+                    render_node_in_ui(
+                        ui,
+                        node,
+                        &textures,
+                        &mut interactions,
+                        &mut region_start,
+                        1.0,
+                    );
+                }
+            });
+        });
+    }
+}
