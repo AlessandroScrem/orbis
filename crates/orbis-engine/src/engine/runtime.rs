@@ -141,6 +141,17 @@ impl Runtime {
         })
     }
 
+    pub(crate) fn build_ui_mixed(
+        &mut self,
+        frame: UiFrameInfo,
+        content: &mut dyn FnMut(&mut dyn Ui) -> orbis_ui::UiTree,
+    ) -> Vec<orbis_ui::UiInteraction> {
+        self.ui_backend.as_mut().map_or_else(Vec::new, |backend| {
+            backend.begin_frame(frame);
+            backend.build_with_ir(content)
+        })
+    }
+
     pub(crate) fn ui_input(&self) -> Option<UiInput> {
         self.ui_backend.as_ref().map(|backend| backend.input())
     }
