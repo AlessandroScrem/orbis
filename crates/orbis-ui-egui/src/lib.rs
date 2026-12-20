@@ -168,6 +168,7 @@ impl UiBackend for EguiBackend {
                 self.events.push(Event::MouseWheel {
                     unit: egui::MouseWheelUnit::Point,
                     delta: Vec2::new(delta[0], delta[1]),
+                    phase: egui::TouchPhase::Move,
                     modifiers: egui_modifiers(self.input.modifiers),
                 });
             }
@@ -456,17 +457,33 @@ fn render_node_in_ui(
         }
         UiNodeKind::DragVec2 { label, value, speed, min, max } => {
             let mut v = *value;
-            let response = ui.horizontal(|ui| { ui.label(label); ui.add(egui::DragValue::new(&mut v[0]).speed(*speed)); ui.add(egui::DragValue::new(&mut v[1]).speed(*speed)) }).inner;
-            if response.changed() { interactions.push(UiInteraction::ValueChanged { widget: node.id.clone(), value: UiValue::Vec2(v) }); }
-            emit_edit_state(&response, node, interactions);
-            let _ = (min, max);
+            let response = ui.horizontal(|ui| {
+                ui.label(label);
+                let mut changed = false;
+                for component in &mut v {
+                    let mut drag = egui::DragValue::new(component).speed(*speed);
+                    if let (Some(min), Some(max)) = (min, max) { drag = drag.range(*min..=*max); }
+                    changed |= ui.add(drag).changed();
+                }
+                changed
+            });
+            if response.inner { interactions.push(UiInteraction::ValueChanged { widget: node.id.clone(), value: UiValue::Vec2(v) }); }
+            emit_edit_state(&response.response, node, interactions);
         }
         UiNodeKind::DragVec3 { label, value, speed, min, max } => {
             let mut v = *value;
-            let response = ui.horizontal(|ui| { ui.label(label); for component in &mut v { ui.add(egui::DragValue::new(component).speed(*speed)); } }).response;
-            if response.changed() { interactions.push(UiInteraction::ValueChanged { widget: node.id.clone(), value: UiValue::Vec3(v) }); }
-            emit_edit_state(&response, node, interactions);
-            let _ = (min, max);
+            let response = ui.horizontal(|ui| {
+                ui.label(label);
+                let mut changed = false;
+                for component in &mut v {
+                    let mut drag = egui::DragValue::new(component).speed(*speed);
+                    if let (Some(min), Some(max)) = (min, max) { drag = drag.range(*min..=*max); }
+                    changed |= ui.add(drag).changed();
+                }
+                changed
+            });
+            if response.inner { interactions.push(UiInteraction::ValueChanged { widget: node.id.clone(), value: UiValue::Vec3(v) }); }
+            emit_edit_state(&response.response, node, interactions);
         }
         UiNodeKind::SliderF32 { label, value, min, max, logarithmic } => {
             let mut v = *value;
