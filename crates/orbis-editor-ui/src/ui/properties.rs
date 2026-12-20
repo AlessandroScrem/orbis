@@ -80,7 +80,7 @@ impl PropertyUi {
                 }
                 InspectorSection::Materials(materials) => {
                     let mut nodes = Vec::new();
-                    for material in &mut *materials {
+                    for material in materials {
                         nodes.push(UiNode::new(
                             format!("properties.material.{}", material.id.raw()),
                             UiNodeKind::Selectable {
@@ -152,7 +152,7 @@ impl PropertyUi {
         let mut window = WindowDesc::new("Material Properties");
         window.size = Some([620.0, 560.0]);
         ui.window(&window, &mut |ui| {
-            for material in materials {
+            for material in &mut *materials {
                 let mut selected = selected_preview == Some(material.id);
                 if ui.selectable(&material.name, &mut selected) {
                     selected_preview = Some(material.id);
