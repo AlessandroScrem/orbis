@@ -701,10 +701,6 @@ fn render_ir_nodes(
                             action: action.clone(),
                             additive: ui.input().modifiers.control,
                         });
-                        interactions.push(orbis_ui::UiInteraction::ValueChanged {
-                            widget: node.id.clone(),
-                            value: orbis_ui::UiValue::Bool(value),
-                        });
                     }
                     emit_ir_hover(ui, node, tooltip.as_deref(), interactions);
                 }
@@ -913,10 +909,6 @@ fn render_ir_nodes(
                                     additive: ui.input().modifiers.control,
                                 });
                             }
-                            interactions.push(orbis_ui::UiInteraction::ValueChanged {
-                                widget: node.id.clone(),
-                                value: orbis_ui::UiValue::Bool(selected_value),
-                            });
                         }
                         emit_ir_hover(ui, node, None, interactions);
                         for menu in context_menu {
