@@ -3,6 +3,7 @@ mod editor_ui;
 use editor_ui::EditorUiFactory;
 use orbis_engine::Engine;
 use orbis_ui_imgui::ImguiBackendFactory;
+use orbis_ui_egui::EguiBackendFactory;
 
 use clap::crate_version;
 use clap::{AppSettings, Arg};
@@ -90,6 +91,12 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             .default_value("2400")
             .help("Width in pixels")
             .validator(|value| value.parse::<u32>().map(|_| ()).map_err(|err| err.to_string())))
+        .arg(Arg::with_name("UI_BACKEND")
+            .long("ui-backend")
+            .takes_value(true)
+            .possible_values(&["imgui", "egui"])
+            .default_value("imgui")
+            .help("UI rendering backend"))
         .arg(Arg::with_name("HEIGHT")
             .long("height")
             .short("h")
