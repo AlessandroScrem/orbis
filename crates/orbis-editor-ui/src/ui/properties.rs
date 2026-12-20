@@ -9,6 +9,7 @@ pub struct PropertyUi {
     inspector_revision: u64,
     selection: Vec<EntityId>,
     material_preview: Option<MaterialId>,
+    textures: Vec<orbis_app::editor::TextureData>,
 }
 
 impl PropertyUi {
@@ -21,6 +22,7 @@ impl PropertyUi {
             self.inspector_revision = commands.inspector_revision();
         }
         self.selection = commands.selection().to_vec();
+        self.textures = commands.textures().to_vec();
     }
 
     pub(crate) fn build_ir(
@@ -364,6 +366,14 @@ impl PropertyUi {
         let Some(inspector) = self.draft.as_mut() else { return };
         let entity = inspector.entity;
         for interaction in interactions {
+            if let UiInteraction::ValueChanged { widget, value } = interaction
+                && let Some((id, desc)) = apply_material_value(
+                    &mut inspector.sections, &self.textures, widget.as_str(), value,
+                )
+            {
+                commands.send(orbis_app::editor::MaterialCommand::Update { id, desc });
+                continue;
+            }
             match interaction {
                 UiInteraction::ValueChanged { widget, value } => match widget.as_str() {
                     "properties.name" => if let UiValue::Text(name) = value {
@@ -447,6 +457,126 @@ impl PropertyUi {
     }
 }
 
+
+
+fn apply_material_value(
+    sections: &mut [InspectorSection],
+    textures: &[orbis_app::editor::TextureData],
+    widget: &str,
+    value: &UiValue,
+) -> Option<(MaterialId, orbis_app::editor::MaterialDesc)> {
+    use orbis_app::editor::{
+        AlphaMode, MaterialTextureSlot, Sheen, Transmission, Volume,
+    };
+
+    let rest = widget.strip_prefix("properties.material.")?;
+    let (id, field) = rest.split_once('.')?;
+    if field == "section" || field == "select" || field == "preview" {
+        return None;
+    }
+    let id = id.parse::<u32>().ok()?;
+    let material = sections.iter_mut().find_map(|section| match section {
+        InspectorSection::Materials(materials) => materials.iter_mut()
+            .find(|material| material.id.raw() == id),
+        _ => None,
+    })?;
+    let desc = &mut material.desc;
+
+    match field {
+        "base_color" => if let UiValue::Vec4(v) = value {
+            desc.base_color_factor.x = v[0];
+            desc.base_color_factor.y = v[1];
+            desc.base_color_factor.z = v[2];
+            desc.base_color_factor.w = v[3];
+        } else { return None; },
+        "emission" => if let UiValue::Vec4(v) = value {
+            desc.emissive_factor.x = v[0];
+            desc.emissive_factor.y = v[1];
+            desc.emissive_factor.z = v[2];
+            desc.emissive_factor.w = v[3];
+        } else { return None; },
+        "metallic" => if let UiValue::F32(v) = value { desc.metallic_factor = *v; } else { return None; },
+        "roughness" => if let UiValue::F32(v) = value { desc.roughness_factor = *v; } else { return None; },
+        "normal_scale" => if let UiValue::F32(v) = value { desc.normal_scale = *v; } else { return None; },
+        "occlusion" => if let UiValue::F32(v) = value { desc.occlusion_strength = *v; } else { return None; },
+        "alpha_mode" => if let UiValue::Index(v) = value {
+            desc.alpha_mode = match v {
+                1 => match desc.alpha_mode {
+                    AlphaMode::Mask { alpha_cutoff } => AlphaMode::Mask { alpha_cutoff },
+                    _ => AlphaMode::Mask { alpha_cutoff: 0.5 },
+                },
+                2 => AlphaMode::Blend,
+                _ => AlphaMode::Opaque,
+            };
+        } else { return None; },
+        "alpha_cutoff" => if let (UiValue::F32(v), AlphaMode::Mask { alpha_cutoff }) = (value, &mut desc.alpha_mode) {
+            *alpha_cutoff = *v;
+        } else { return None; },
+        "ior" => if let UiValue::F32(v) = value { desc.ior = *v; } else { return None; },
+        "transmission.enabled" => if let UiValue::Bool(v) = value {
+            desc.transmission = v.then(Transmission::default);
+        } else { return None; },
+        "transmission.factor" => if let (UiValue::F32(v), Some(transmission)) = (value, desc.transmission.as_mut()) {
+            transmission.factor = *v;
+        } else { return None; },
+        "volume.enabled" => if let UiValue::Bool(v) = value {
+            desc.volume = v.then(Volume::default);
+        } else { return None; },
+        "volume.thickness" => if let (UiValue::F32(v), Some(volume)) = (value, desc.volume.as_mut()) {
+            volume.thickness_factor = *v;
+        } else { return None; },
+        "volume.distance" => if let (UiValue::F32(v), Some(volume)) = (value, desc.volume.as_mut()) {
+            volume.attenuation_distance = *v;
+        } else { return None; },
+        "volume.color" => if let (UiValue::Vec3(v), Some(volume)) = (value, desc.volume.as_mut()) {
+            volume.attenuation_color = *v;
+        } else { return None; },
+        "sheen.enabled" => if let UiValue::Bool(v) = value {
+            desc.sheen = v.then(Sheen::default);
+        } else { return None; },
+        "sheen.color" => if let (UiValue::Vec3(v), Some(sheen)) = (value, desc.sheen.as_mut()) {
+            sheen.color_factor = *v;
+        } else { return None; },
+        "sheen.roughness" => if let (UiValue::F32(v), Some(sheen)) = (value, desc.sheen.as_mut()) {
+            sheen.roughness_factor = *v;
+        } else { return None; },
+        _ if field.starts_with("texture.") => {
+            let mut parts = field.split('.');
+            let _ = parts.next();
+            let slot_index = parts.next()?.parse::<usize>().ok()?;
+            let property = parts.next()?;
+            let slot = *MaterialTextureSlot::ALL.get(slot_index)?;
+            match property {
+                "texture" => if let UiValue::Index(selected) = value {
+                    let available: Vec<_> = textures.iter()
+                        .filter(|texture| texture.usage == editor_texture_usage(slot)).collect();
+                    if *selected == 0 {
+                        desc.clear_texture(slot);
+                    } else if let Some(texture) = available.get(selected - 1) {
+                        let coord = desc.texture_coord(slot);
+                        let transform = desc.uvtransform(slot);
+                        desc.set_texture(Some(texture.id), slot, coord, transform);
+                    } else { return None; }
+                } else { return None; },
+                "enabled" => if let UiValue::Bool(v) = value {
+                    desc.slot_set(slot, *v);
+                } else { return None; },
+                "offset" => if let (UiValue::Vec2(v), Some(transform)) = (value, desc.uvtransform_mut(slot)) {
+                    transform.offset = *v;
+                } else { return None; },
+                "rotation" => if let (UiValue::F32(v), Some(transform)) = (value, desc.uvtransform_mut(slot)) {
+                    transform.rotation = *v;
+                } else { return None; },
+                "scale" => if let (UiValue::Vec2(v), Some(transform)) = (value, desc.uvtransform_mut(slot)) {
+                    transform.scale = *v;
+                } else { return None; },
+                _ => return None,
+            }
+        }
+        _ => return None,
+    }
+    Some((material.id, desc.clone()))
+}
 
 fn editor_texture_usage(slot: orbis_app::editor::MaterialTextureSlot) -> orbis_app::editor::TextureUsage {
     use orbis_app::editor::TextureUsage;
