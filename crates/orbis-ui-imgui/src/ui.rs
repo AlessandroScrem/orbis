@@ -508,9 +508,10 @@ fn key_code(key: UiKey) -> Option<imgui::Key> {
 pub(super) fn render_ir(
     ui: &mut dyn Ui,
     tree: &orbis_ui::UiTree,
+    region_selection_start: &mut Option<[f32; 2]>,
 ) -> Vec<orbis_ui::UiInteraction> {
     let mut interactions = Vec::new();
-    render_ir_nodes(ui, &tree.roots, &mut interactions);
+    render_ir_nodes(ui, &tree.roots, &mut interactions, region_selection_start);
     interactions
 }
 
@@ -518,6 +519,7 @@ fn render_ir_nodes(
     ui: &mut dyn Ui,
     nodes: &[orbis_ui::UiNode],
     interactions: &mut Vec<orbis_ui::UiInteraction>,
+    region_selection_start: &mut Option<[f32; 2]>,
 ) {
     for node in nodes {
         ui.with_id(node.id.as_str(), &mut |ui| {
@@ -526,7 +528,7 @@ fn render_ir_nodes(
                     let mut desc = WindowDesc::new(title.clone());
                     desc.size = *size;
                     ui.window(&desc, &mut |ui| {
-                        render_ir_nodes(ui, &node.children, interactions);
+                        render_ir_nodes(ui, &node.children, interactions, region_selection_start);
                     });
                 }
                 orbis_ui::UiNodeKind::Row => {
@@ -635,6 +637,42 @@ fn render_ir_nodes(
                     ui.context_menu(node.id.as_str(), &mut |ui| {
                         render_ir_nodes(ui, &node.children, interactions);
                     });
+                }
+                orbis_ui::UiNodeKind::RegionSelection { action } => {
+                    let input = ui.input();
+                    if !input.pointer_captured {
+                        if region_selection_start.is_none()
+                            && input.modifiers.control
+                            && ui.is_mouse_clicked(orbis_ui::UiPointerButton::Primary)
+                        {
+                            *region_selection_start = input.pointer_position;
+                        }
+                        if let (Some(start), Some(current)) = (*region_selection_start, input.pointer_position) {
+                            if ui.is_mouse_dragging(orbis_ui::UiPointerButton::Primary)
+                                && input.modifiers.control
+                            {
+                                ui.paint(&mut |painter| {
+                                    painter.rect(
+                                        UiRect { min: start, max: current },
+                                        UiColor([1.0, 0.0, 0.0, 1.0]),
+                                        1.0,
+                                    );
+                                });
+                            }
+                            if ui.is_mouse_released(orbis_ui::UiPointerButton::Primary) {
+                                let scale = input.scale_factor;
+                                let start = [start[0] * scale, start[1] * scale];
+                                let current = [current[0] * scale, current[1] * scale];
+                                interactions.push(orbis_ui::UiInteraction::RegionSelected {
+                                    widget: node.id.clone(),
+                                    action: action.clone(),
+                                    origin: [start[0].min(current[0]) as u32, start[1].min(current[1]) as u32],
+                                    size: [(start[0] - current[0]).abs() as u32, (start[1] - current[1]).abs() as u32],
+                                });
+                                *region_selection_start = None;
+                            }
+                        }
+                    }
                 }
                 orbis_ui::UiNodeKind::BackgroundAction { action } => {
                     if ui.is_window_hovered()
@@ -797,13 +835,13 @@ fn render_ir_nodes(
                         }
                         emit_ir_hover(ui, node, None, interactions);
                         for menu in context_menu {
-                            render_ir_nodes(ui, std::slice::from_ref(menu), interactions);
+                            render_ir_nodes(ui, std::slice::from_ref(menu), interactions, region_selection_start);
                         }
                         if !row_actions.is_empty() {
                             let width = row_actions.iter().map(estimated_ir_width).sum::<f32>()
                                 + row_actions.len().saturating_sub(1) as f32 * 4.0;
                             ui.same_line_at((ui.window_content_region_max()[0] - width).max(0.0));
-                            render_ir_nodes(ui, row_actions, interactions);
+                            render_ir_nodes(ui, row_actions, interactions, region_selection_start);
                         }
                         was_open = opened;
                         if opened {
