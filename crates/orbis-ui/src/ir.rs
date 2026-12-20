@@ -1,0 +1,201 @@
+//! Declarative, toolkit-independent UI intermediate representation.
+//!
+//! The IR describes semantic widgets and their relationships. It deliberately
+//! contains no immediate-mode operations such as `same_line` or
+//! `is_item_hovered`; layout and transient interaction details are owned by
+//! the concrete backend.
+
+/// Stable identity of a widget within a UI tree.
+#[derive(Clone, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
+pub struct WidgetId(String);
+
+impl WidgetId {
+    pub fn new(value: impl Into<String>) -> Self {
+        Self(value.into())
+    }
+
+    pub fn as_str(&self) -> &str {
+        &self.0
+    }
+}
+
+/// Identity of an application action emitted by an interactive widget.
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
+pub struct UiActionId(String);
+
+impl UiActionId {
+    pub fn new(value: impl Into<String>) -> Self {
+        Self(value.into())
+    }
+
+    pub fn as_str(&self) -> &str {
+        &self.0
+    }
+}
+
+/// A complete declarative UI description for one frame.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct UiTree {
+    pub roots: Vec<UiNode>,
+}
+
+impl UiTree {
+    pub fn new(roots: Vec<UiNode>) -> Self {
+        Self { roots }
+    }
+
+    pub fn push(&mut self, node: UiNode) {
+        self.roots.push(node);
+    }
+}
+
+/// A semantic UI element and its children.
+#[derive(Clone, Debug, PartialEq)]
+pub struct UiNode {
+    pub id: WidgetId,
+    pub kind: UiNodeKind,
+    pub children: Vec<UiNode>,
+}
+
+impl UiNode {
+    pub fn new(id: impl Into<String>, kind: UiNodeKind) -> Self {
+        Self {
+            id: WidgetId::new(id),
+            kind,
+            children: Vec::new(),
+        }
+    }
+
+    pub fn with_children(mut self, children: Vec<Self>) -> Self {
+        self.children = children;
+        self
+    }
+}
+
+/// Semantic widget and layout kinds supported by the first IR iteration.
+#[derive(Clone, Debug, PartialEq)]
+pub enum UiNodeKind {
+    Panel { title: String },
+    Row,
+    Column,
+    Toolbar,
+    Separator,
+    Label { text: String },
+    Button {
+        label: String,
+        action: UiActionId,
+        tooltip: Option<String>,
+        enabled: bool,
+    },
+    IconButton {
+        icon: UiIcon,
+        action: UiActionId,
+        tooltip: Option<String>,
+        enabled: bool,
+    },
+    Checkbox {
+        label: String,
+        checked: bool,
+        action: UiActionId,
+        enabled: bool,
+    },
+    TreeNode {
+        label: String,
+        selected: bool,
+        expanded: bool,
+    },
+    Image {
+        texture: UiTextureId,
+        size: [f32; 2],
+    },
+}
+
+/// Semantic icon roles; a backend maps each role to its own icon resource.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum UiIcon {
+    Add,
+    Remove,
+    Delete,
+    Visibility,
+    Properties,
+    Folder,
+    Light,
+    Mesh,
+    MeshRoot,
+    SelectedMesh,
+    Clear,
+}
+
+/// Values returned by editable widgets.
+#[derive(Clone, Debug, PartialEq)]
+pub enum UiValue {
+    Bool(bool),
+    Text(String),
+    F32(f32),
+}
+
+/// Interaction reported by a backend after rendering a UI tree.
+#[derive(Clone, Debug, PartialEq)]
+pub enum UiInteraction {
+    Action {
+        widget: WidgetId,
+        action: UiActionId,
+    },
+    ValueChanged {
+        widget: WidgetId,
+        value: UiValue,
+    },
+    Hovered {
+        widget: WidgetId,
+    },
+    TreeExpanded {
+        widget: WidgetId,
+        expanded: bool,
+    },
+}
+
+/// Renders a declarative tree and returns semantic interactions from that frame.
+///
+/// Backends are responsible for layout, hit testing, hover state, tooltips,
+/// focus, and translating native toolkit responses into these interactions.
+pub trait UiIrBackend {
+    fn render(&mut self, tree: &UiTree) -> Vec<UiInteraction>;
+}
+
+use crate::UiTextureId;
+
+/// Builds nodes without exposing toolkit-specific layout operations.
+pub mod prelude {
+    pub use super::{
+        UiActionId, UiIcon, UiInteraction, UiIrBackend, UiNode, UiNodeKind, UiTree, UiValue,
+        WidgetId,
+    };
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn tree_keeps_semantic_hierarchy_and_action_identity() {
+        let button = UiNode::new(
+            "add-light",
+            UiNodeKind::IconButton {
+                icon: UiIcon::Light,
+                action: UiActionId::new("entity.add_light"),
+                tooltip: Some("Add light".into()),
+                enabled: true,
+            },
+        );
+        let tree = UiTree::new(vec![
+            UiNode::new("entity-toolbar", UiNodeKind::Toolbar).with_children(vec![button]),
+        ]);
+
+        assert_eq!(tree.roots[0].kind, UiNodeKind::Toolbar);
+        assert_eq!(tree.roots[0].children[0].id.as_str(), "add-light");
+        assert!(matches!(
+            &tree.roots[0].children[0].kind,
+            UiNodeKind::IconButton { action, .. } if action.as_str() == "entity.add_light"
+        ));
+    }
+}
