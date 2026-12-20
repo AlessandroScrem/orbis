@@ -110,38 +110,42 @@ fn draw_node_abstract(
 ) {
     use orbis_ui::TreeNodeDesc;
 
-    let mut selected = selection.contains(&node.entity);
+    let children: Vec<&HierarchyNode> = hierarchy.nodes.iter()
+        .filter(|child| child.parent == Some(node.entity) && !child.is_light)
+        .collect();
     let icon = if node.parent.is_none() {
         UiIcon::MeshRoot
-    } else if selected {
+    } else if selection.contains(&node.entity) {
         UiIcon::SelectedMesh
     } else {
         UiIcon::Mesh
     };
-    if ui.selectable_icon(icon, &node.name, &mut selected) {
-        update_abstract_selection(ui, node.entity, selection);
-    }
-
-    ui.same_line();
-    abstract_row_actions(ui, node, action);
-    ui.same_line();
-
-    let children: Vec<&HierarchyNode> = hierarchy.nodes.iter()
-        .filter(|child| child.parent == Some(node.entity) && !child.is_light)
-        .collect();
     let mut desc = TreeNodeDesc::new(
         node.entity.to_string(),
-        format!("##children_{}", node.entity),
+        format!("##tree_{}", node.entity),
     );
+    desc.selected = selection.contains(&node.entity);
     desc.leaf = children.is_empty();
     desc.default_open = true;
     desc.open_on_arrow = true;
     desc.open_on_double_click = true;
-    ui.tree_node(&desc, &mut |ui| {
-        for child in &children {
-            draw_node_abstract(ui, child, hierarchy, selection, action);
-        }
-    });
+
+    ui.tree_node_row(
+        &desc,
+        &mut |ui| {
+            let mut selected = selection.contains(&node.entity);
+            if ui.selectable_icon(icon, &node.name, &mut selected) {
+                update_abstract_selection(ui, node.entity, selection);
+            }
+            ui.same_line();
+            abstract_row_actions(ui, node, action);
+        },
+        &mut |ui| {
+            for child in &children {
+                draw_node_abstract(ui, child, hierarchy, selection, action);
+            }
+        },
+    );
 
     ui.context_menu(&format!("entity_context_{}", node.entity), &mut |ui| {
         if ui.menu_item(&orbis_ui::MenuItemDesc::new("Remove")) {
