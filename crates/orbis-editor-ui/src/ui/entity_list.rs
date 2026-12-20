@@ -57,8 +57,14 @@ impl EntityListUi {
             children.push(light_row(node, &selected));
         }
 
+        children.push(UiNode::new(
+            "entity-list.background",
+            UiNodeKind::BackgroundAction {
+                action: UiActionId::new("entity_list.clear_selection"),
+            },
+        ));
         UiTree::new(vec![
-            UiNode::new("entity-list.panel", UiNodeKind::Panel { title: "Entities".into() })
+            UiNode::new("entity-list.panel", UiNodeKind::Panel { title: "Entities".into(), size: Some([340.0, 420.0]) })
                 .with_children(children),
         ])
     }
