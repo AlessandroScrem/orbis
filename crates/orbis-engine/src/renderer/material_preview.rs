@@ -266,7 +266,7 @@ impl MaterialPreviewRenderer {
         });
         let display_pipeline_layout = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
             label: Some("Material Preview UI Display Pipeline Layout"),
-            bind_group_layouts: &[&display_layout],
+            bind_group_layouts: &[Some(&display_layout)],
             immediate_size: 0,
         });
         let display_shader = device.create_shader_module(wgpu::include_wgsl!("../gpu/shaders/ui_preview.wgsl"));
