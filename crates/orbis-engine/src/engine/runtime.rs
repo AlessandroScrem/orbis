@@ -342,6 +342,13 @@ impl Runtime {
         }
 
         for (asset_id, source_texture, source_view, extent, format) in available {
+            if self.ui_asset_textures.get(&asset_id).is_some_and(|registered| {
+                Arc::ptr_eq(&registered.source_texture, &source_texture)
+                    && Arc::ptr_eq(&registered.source_view, &source_view)
+            }) {
+                continue;
+            }
+
             let Some((texture, view)) = presenter.present(
                 &self.gpu_context.device,
                 &self.gpu_context.queue,
@@ -357,12 +364,6 @@ impl Runtime {
             };
 
             if let Some(registered) = self.ui_asset_textures.get_mut(&asset_id) {
-                if Arc::ptr_eq(&registered.source_texture, &source_texture)
-                    && Arc::ptr_eq(&registered.source_view, &source_view)
-                {
-                    continue;
-                }
-
                 if backend.update_texture(
                     &self.gpu_context.device,
                     registered.id,
