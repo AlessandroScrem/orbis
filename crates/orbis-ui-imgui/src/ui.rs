@@ -3,7 +3,7 @@ use std::collections::HashMap;
 use orbis_ui::{
     ChildDesc, DragConfig, MenuItemDesc, SliderConfig, TabBarDesc, TreeNodeDesc, Ui,
     UiColor, UiInput, UiKey, UiPainter, UiPointerButton, UiRect,
-    UiStyleColor, UiTextureId, WindowDesc,
+    UiStyleColor, UiIcon, UiTextureId, WindowDesc,
 };
 
 pub(super) struct ImguiUi<'ui> {
@@ -254,6 +254,21 @@ impl Ui for ImguiUi<'_> {
             *selected = !*selected;
         }
         clicked
+    }
+
+    fn selectable_icon(&mut self, icon: UiIcon, label: &str, selected: &mut bool) -> bool {
+        self.before_widget();
+        let label = format!("{} {}", icon_glyph(icon), label);
+        let clicked = self.ui.selectable_config(label).selected(*selected).build();
+        if clicked {
+            *selected = !*selected;
+        }
+        clicked
+    }
+
+    fn icon_button(&mut self, icon: UiIcon, id: &str) -> bool {
+        self.before_widget();
+        self.ui.small_button(format!("{}##{id}", icon_glyph(icon)))
     }
 
     fn menu_item(&mut self, desc: &MenuItemDesc) -> bool {
