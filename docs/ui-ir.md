@@ -57,14 +57,10 @@ renders the material preview into `Rgba16Float`, and sampled assets may also
 use sRGB or floating-point formats.
 
 The backend must not silently reinterpret those textures or make the editor
-depend on egui. Before enabling a second backend for the full editor, provide
-an explicit display-texture path that converts engine-owned preview resources
-to a backend-compatible presentation format, or define a backend-neutral
-texture capability/conversion contract. Keep the existing opaque
-`UiTextureId` boundary.
-
-This is a concrete compatibility requirement, not a reason to weaken the IR or
-change the material preview's HDR render target.
+depend on egui. This is handled by the Engine-owned presentation layer below:
+the renderer's source textures remain unchanged, while display resources are
+converted before they reach any backend. The opaque `UiTextureId` boundary is
+preserved.
 
 ### UI texture presentation contract
 
@@ -124,11 +120,11 @@ recreate ImGui docking: docking is a toolkit-specific feature, not part of the
 shared IR contract.
 
 egui-wgpu 0.34.2 is pinned because it uses wgpu 29.0.1, matching ORBIS. Its
-native texture registration accepts only `Rgba8Unorm`; the backend therefore
-rejects other formats rather than sampling them with an invalid interpretation.
-Material-preview presentation and the shadow-map visualization use
-`Rgba8Unorm` and are supported. General conversion of arbitrary asset formats
-remains an Engine presentation-layer task.
+native texture registration accepts only `Rgba8Unorm`. The Engine presenter
+therefore supplies `Rgba8Unorm` display resources for supported source formats;
+the egui backend rejects unsupported formats rather than sampling them with an
+invalid interpretation. Both the public Engine texture registration methods
+and the automatic asset/preview synchronization path use this presenter.
 
 ## Remaining validation
 
