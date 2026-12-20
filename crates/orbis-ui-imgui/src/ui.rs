@@ -499,3 +499,167 @@ fn key_code(key: UiKey) -> Option<imgui::Key> {
         UiKey::Character(_) | UiKey::Other(_) => None,
     }
 }
+
+
+/// Interprets semantic IR nodes using the existing toolkit adapter.
+///
+/// All immediate-mode details stay inside this backend. The editor only sees
+/// semantic actions and value changes returned by the IR contract.
+pub(super) fn render_ir(
+    ui: &mut dyn Ui,
+    tree: &orbis_ui::UiTree,
+) -> Vec<orbis_ui::UiInteraction> {
+    let mut interactions = Vec::new();
+    render_ir_nodes(ui, &tree.roots, &mut interactions);
+    interactions
+}
+
+fn render_ir_nodes(
+    ui: &mut dyn Ui,
+    nodes: &[orbis_ui::UiNode],
+    interactions: &mut Vec<orbis_ui::UiInteraction>,
+) {
+    for node in nodes {
+        ui.with_id(node.id.as_str(), &mut |ui| {
+            match &node.kind {
+                orbis_ui::UiNodeKind::Panel { title } => {
+                    let desc = WindowDesc::new(title.clone());
+                    ui.window(&desc, &mut |ui| {
+                        render_ir_nodes(ui, &node.children, interactions);
+                    });
+                }
+                orbis_ui::UiNodeKind::Row | orbis_ui::UiNodeKind::Toolbar => {
+                    ui.horizontal(&mut |ui| {
+                        render_ir_nodes(ui, &node.children, interactions);
+                    });
+                }
+                orbis_ui::UiNodeKind::Column => {
+                    ui.group(&mut |ui| {
+                        render_ir_nodes(ui, &node.children, interactions);
+                    });
+                }
+                orbis_ui::UiNodeKind::Separator => ui.separator(),
+                orbis_ui::UiNodeKind::Label { text } => ui.text(text),
+                orbis_ui::UiNodeKind::Button {
+                    label,
+                    action,
+                    tooltip,
+                    enabled,
+                } => {
+                    let mut clicked = false;
+                    if *enabled {
+                        clicked = ui.button(label);
+                    } else {
+                        ui.disabled(&mut |ui| {
+                            let _ = ui.button(label);
+                        });
+                    }
+                    if clicked {
+                        interactions.push(orbis_ui::UiInteraction::Action {
+                            widget: node.id.clone(),
+                            action: action.clone(),
+                        });
+                    }
+                    emit_ir_hover(ui, node, tooltip.as_deref(), interactions);
+                }
+                orbis_ui::UiNodeKind::IconButton {
+                    icon,
+                    action,
+                    tooltip,
+                    enabled,
+                } => {
+                    let mut clicked = false;
+                    if *enabled {
+                        clicked = ui.icon_button(*icon, node.id.as_str());
+                    } else {
+                        ui.disabled(&mut |ui| {
+                            let _ = ui.icon_button(*icon, node.id.as_str());
+                        });
+                    }
+                    if clicked {
+                        interactions.push(orbis_ui::UiInteraction::Action {
+                            widget: node.id.clone(),
+                            action: action.clone(),
+                        });
+                    }
+                    emit_ir_hover(ui, node, tooltip.as_deref(), interactions);
+                }
+                orbis_ui::UiNodeKind::Checkbox {
+                    label,
+                    checked,
+                    action,
+                    enabled,
+                } => {
+                    let mut value = *checked;
+                    let changed = if *enabled {
+                        ui.checkbox(label, &mut value)
+                    } else {
+                        ui.disabled(&mut |ui| {
+                            let _ = ui.checkbox(label, &mut value);
+                        });
+                        false
+                    };
+                    if changed {
+                        interactions.push(orbis_ui::UiInteraction::ValueChanged {
+                            widget: node.id.clone(),
+                            value: orbis_ui::UiValue::Bool(value),
+                        });
+                        interactions.push(orbis_ui::UiInteraction::Action {
+                            widget: node.id.clone(),
+                            action: action.clone(),
+                        });
+                    }
+                    emit_ir_hover(ui, node, None, interactions);
+                }
+                orbis_ui::UiNodeKind::TreeNode {
+                    label,
+                    selected,
+                    expanded,
+                } => {
+                    let desc = TreeNodeDesc {
+                        id: node.id.as_str().to_owned(),
+                        label: label.clone(),
+                        selected: *selected,
+                        default_open: *expanded,
+                        leaf: node.children.is_empty(),
+                        open_on_arrow: true,
+                        open_on_double_click: true,
+                    };
+                    let mut was_open = *expanded;
+                    ui.tree_node_row(&desc, &mut |ui, opened| {
+                        was_open = opened;
+                        if opened {
+                            render_ir_nodes(ui, &node.children, interactions);
+                        }
+                    });
+                    if was_open != *expanded {
+                        interactions.push(orbis_ui::UiInteraction::TreeExpanded {
+                            widget: node.id.clone(),
+                            expanded: was_open,
+                        });
+                    }
+                }
+                orbis_ui::UiNodeKind::Image { texture, size } => {
+                    ui.image(*texture, *size);
+                    emit_ir_hover(ui, node, None, interactions);
+                }
+            }
+        });
+    }
+}
+
+fn emit_ir_hover(
+    ui: &mut dyn Ui,
+    node: &orbis_ui::UiNode,
+    tooltip: Option<&str>,
+    interactions: &mut Vec<orbis_ui::UiInteraction>,
+) {
+    if ui.is_item_hovered() {
+        interactions.push(orbis_ui::UiInteraction::Hovered {
+            widget: node.id.clone(),
+        });
+        if let Some(tooltip) = tooltip {
+            ui.tooltip_text(tooltip);
+        }
+    }
+}
