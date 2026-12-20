@@ -18,6 +18,13 @@ pub trait Ui {
     fn tab_bar(&mut self, desc: &TabBarDesc, content: &mut dyn FnMut(&mut dyn Ui));
     fn tab(&mut self, label: &str, content: &mut dyn FnMut(&mut dyn Ui));
     fn tree_node(&mut self, desc: &TreeNodeDesc, content: &mut dyn FnMut(&mut dyn Ui));
+    /// Draws a tree row beside its disclosure control, then draws children only when open.
+    fn tree_node_row(
+        &mut self,
+        desc: &TreeNodeDesc,
+        row: &mut dyn FnMut(&mut dyn Ui),
+        children: &mut dyn FnMut(&mut dyn Ui),
+    ) -> bool;
 
     fn open_popup(&mut self, id: &str);
     fn popup(&mut self, id: &str, content: &mut dyn FnMut(&mut dyn Ui));
