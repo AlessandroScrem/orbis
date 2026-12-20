@@ -153,7 +153,7 @@ impl SettingsUi {
     }
 
     pub(crate) fn handle_interactions(
-        &self,
+        &mut self,
         interactions: &[UiInteraction],
         commands: &orbis_app::editor::EditorCommandClient,
     ) {
