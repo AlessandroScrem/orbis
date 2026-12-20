@@ -22,7 +22,6 @@ use std::time::Instant;
 pub trait PlatformUi {
     fn build(
         &mut self,
-        ui: &mut dyn orbis_engine::Ui,
         snapshot: &orbis_engine::EngineUiSnapshot,
     ) -> (Option<u32>, UiTree);
 
@@ -414,7 +413,7 @@ impl<A: Application> ApplicationHandler for PlatformApplication<A> {
                     let (title, received) = self.engine.tick_ui_mixed(
                         false,
                         frame,
-                        |abstract_ui, snapshot| ui.build(abstract_ui, snapshot),
+                        |_abstract_ui, snapshot| ui.build(snapshot),
                     );
                     interactions = received;
                     title
