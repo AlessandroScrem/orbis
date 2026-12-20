@@ -168,6 +168,71 @@ mod tests {
     use super::*;
 
     #[test]
+    fn clear_action_routes_to_scene_clear_command() {
+        let (connection, channels) = orbis_app::editor::EditorConnection::new();
+        let menu = MenuBarUi::default();
+        menu.handle_interactions(
+            &[UiInteraction::Action {
+                widget: orbis_ui::WidgetId::new("file.clear"),
+                action: UiActionId::new("file.clear"),
+            }],
+            &connection.commands,
+        );
+
+        assert!(matches!(
+            channels.command_rx.try_recv(),
+            Ok(orbis_app::editor::EditorCommand::Scene(
+                orbis_app::editor::SceneCommand::Clear
+            ))
+        ));
+    }
+
+    #[test]
+    fn recent_file_action_routes_the_selected_path() {
+        let (connection, channels) = orbis_app::editor::EditorConnection::new();
+        let mut menu = MenuBarUi::default();
+        menu.scene_settings.recent = vec![
+            ("scene.json".into(), "/tmp/scene.json".into()),
+            ("other.json".into(), "/tmp/other.json".into()),
+        ];
+        menu.handle_interactions(
+            &[UiInteraction::Action {
+                widget: orbis_ui::WidgetId::new("file.recent.1"),
+                action: UiActionId::new("file.recent.1"),
+            }],
+            &connection.commands,
+        );
+
+        assert!(matches!(
+            channels.command_rx.try_recv(),
+            Ok(orbis_app::editor::EditorCommand::Scene(
+                orbis_app::editor::SceneCommand::Open(path)
+            )) if path == std::path::PathBuf::from("/tmp/other.json")
+        ));
+    }
+
+    #[test]
+    fn unavailable_or_unknown_menu_actions_do_not_emit_commands() {
+        let (connection, channels) = orbis_app::editor::EditorConnection::new();
+        let menu = MenuBarUi::default();
+        menu.handle_interactions(
+            &[
+                UiInteraction::Action {
+                    widget: orbis_ui::WidgetId::new("edit.undo"),
+                    action: UiActionId::new("edit.undo"),
+                },
+                UiInteraction::Action {
+                    widget: orbis_ui::WidgetId::new("unknown"),
+                    action: UiActionId::new("unknown"),
+                },
+            ],
+            &connection.commands,
+        );
+
+        assert!(channels.command_rx.try_recv().is_err());
+    }
+
+    #[test]
     fn menu_bar_is_described_as_nested_semantic_menus() {
         let mut menu = MenuBarUi::default();
         menu.scene_settings.recent = vec![
