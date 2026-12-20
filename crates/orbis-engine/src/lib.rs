@@ -124,8 +124,10 @@ impl<A: Application> Engine<A> {
         self.inner.tick_ui(minimized, frame, build)
     }
 
-    /// Runs legacy panels and a declarative UI tree in one backend frame.
-    pub fn tick_ui_mixed<F>(
+    /// Runs a frame from an application-built UI tree.
+    ///
+    /// The Engine owns backend lifecycle and records the UI pass into the same WGPU frame.
+    pub fn tick_ui_tree<F>(
         &mut self,
         minimized: bool,
         frame: UiFrameInfo,
@@ -134,7 +136,7 @@ impl<A: Application> Engine<A> {
     where
         F: FnMut(&EngineUiSnapshot) -> (Option<u32>, UiTree),
     {
-        self.inner.tick_ui_mixed(minimized, frame, build)
+        self.inner.tick_ui_tree(minimized, frame, build)
     }
 
     /// Runs a frame from a declarative UI tree and returns semantic interactions.
