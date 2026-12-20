@@ -50,11 +50,10 @@ semantic nodes; application code does not receive an immediate-mode UI object.
 
 ## Next migration steps
 
-1. Add deterministic headless interaction tests for the migrated panels,
-   including material edits and texture-slot selection.
-2. Add deterministic headless interaction tests for menu actions and viewport
-   region selection.
-3. Implement a second toolkit backend to validate the abstraction.
+1. Implement a second toolkit backend to validate that application composition
+   is independent from ImGui.
+2. Perform a visual/runtime regression pass for docking, panel persistence,
+   viewport compositing, texture previews, and editable controls.
 
 The editor composition, editor session, and `PlatformUi` contract exchange
 only `UiTree` and `UiInteraction`. The Engine builds the tree through the
