@@ -13,7 +13,7 @@ impl MenuBarUi {
     }
 
     pub(crate) fn build_ir(&self) -> UiTree {
-        let mut file = vec![
+        let file = vec![
             menu_item("file.new", "New", "file.new"),
             menu_item("file.open", "Open Scene", "file.open"),
             menu_item("file.save_as", "Save As..", "file.save_as"),
@@ -61,7 +61,7 @@ impl MenuBarUi {
         UiTree::new(vec![
             UiNode::new("editor.menu_bar", UiNodeKind::MenuBar).with_children(vec![
                 UiNode::new("menu.file", UiNodeKind::Menu { label: "File".into() })
-                    .with_children(std::mem::take(&mut file)),
+                    .with_children(file),
                 UiNode::new("menu.edit", UiNodeKind::Menu { label: "Edit".into() })
                     .with_children(edit),
                 UiNode::new("menu.view", UiNodeKind::Menu { label: "View".into() })
@@ -168,10 +168,10 @@ mod tests {
 
         let tree = menu.build_ir();
         let file = &tree.roots[0].children[0];
-        assert!(matches!(file.kind, UiNodeKind::Menu { ref label } if label == "File"));
+        assert!(matches!(&file.kind, UiNodeKind::Menu { label } if label == "File"));
         let recent = file.children.iter().find(|node| node.id.as_str() == "file.recent").unwrap();
         assert_eq!(recent.children[0].id.as_str(), "file.recent.0");
-        assert!(matches!(recent.children[0].kind, UiNodeKind::MenuItem { ref label, .. } if label == "scene.json"));
+        assert!(matches!(&recent.children[0].kind, UiNodeKind::MenuItem { label, .. } if label == "scene.json"));
     }
 
     #[test]
@@ -179,6 +179,6 @@ mod tests {
         let tree = MenuBarUi::default().build_ir();
         let file = &tree.roots[0].children[0];
         let recent = file.children.iter().find(|node| node.id.as_str() == "file.recent").unwrap();
-        assert!(matches!(recent.children[0].kind, UiNodeKind::MenuItem { enabled: false, .. }));
+        assert!(matches!(&recent.children[0].kind, UiNodeKind::MenuItem { enabled: false, .. }));
     }
 }
