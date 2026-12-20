@@ -45,3 +45,13 @@ contract are reviewed and extended.
 The IR is not intended to model every native toolkit feature. Backend-specific
 custom drawing remains an explicit escape hatch rather than becoming part of
 the common widget vocabulary.
+
+
+## Editable controls
+
+The IR can describe editable text, scalar and vector drags, sliders, color
+editors, and indexed option lists. Backends translate edits into
+`UiInteraction::ValueChanged` values (`Text`, `F32`, `Vec2`, `Vec3`,
+`Vec4`, or `Index`). Application UI code remains responsible for validating
+and applying those values through application commands; the backend does not
+own editor state.
