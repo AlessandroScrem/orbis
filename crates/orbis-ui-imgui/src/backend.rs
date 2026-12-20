@@ -335,13 +335,7 @@ impl orbis_ui::UiBackend for ImguiBackend {
             ..*input
         };
         let native_ui = context.frame();
-        unsafe {
-            imgui::sys::igDockSpaceOverViewport(
-                std::ptr::null(),
-                imgui::sys::ImGuiDockNodeFlags_PassthruCentralNode as i32,
-                std::ptr::null(),
-            );
-        }
+        native_ui.dockspace_over_main_viewport();
         let mut ui = super::ui::ImguiUi::new(native_ui, &renderer.textures, input);
         content(&mut ui);
     }
