@@ -528,7 +528,17 @@ fn render_ir_nodes(
                         render_ir_nodes(ui, &node.children, interactions);
                     });
                 }
-                orbis_ui::UiNodeKind::Row | orbis_ui::UiNodeKind::Toolbar => {
+                orbis_ui::UiNodeKind::Row => {
+                    ui.horizontal(&mut |ui| {
+                        render_ir_nodes(ui, &node.children, interactions);
+                    });
+                }
+                orbis_ui::UiNodeKind::Toolbar { alignment } => {
+                    if *alignment == orbis_ui::UiAlignment::End {
+                        let width = node.children.iter().map(estimated_ir_width).sum::<f32>();
+                        let spacing = node.children.len().saturating_sub(1) as f32 * 4.0;
+                        ui.same_line_at((ui.window_content_region_max()[0] - width - spacing).max(0.0));
+                    }
                     ui.horizontal(&mut |ui| {
                         render_ir_nodes(ui, &node.children, interactions);
                     });
@@ -546,14 +556,12 @@ fn render_ir_nodes(
                     tooltip,
                     enabled,
                 } => {
-                    let mut clicked = false;
-                    if *enabled {
-                        clicked = ui.button(label);
+                    let clicked = if *enabled {
+                        ui.button(label)
                     } else {
-                        ui.disabled(&mut |ui| {
-                            let _ = ui.button(label);
-                        });
-                    }
+                        ui.disabled(&mut |ui| { let _ = ui.button(label); });
+                        false
+                    };
                     if clicked {
                         interactions.push(orbis_ui::UiInteraction::Action {
                             widget: node.id.clone(),
@@ -568,14 +576,12 @@ fn render_ir_nodes(
                     tooltip,
                     enabled,
                 } => {
-                    let mut clicked = false;
-                    if *enabled {
-                        clicked = ui.icon_button(*icon, node.id.as_str());
+                    let clicked = if *enabled {
+                        ui.icon_button(*icon, node.id.as_str())
                     } else {
-                        ui.disabled(&mut |ui| {
-                            let _ = ui.icon_button(*icon, node.id.as_str());
-                        });
-                    }
+                        ui.disabled(&mut |ui| { let _ = ui.icon_button(*icon, node.id.as_str()); });
+                        false
+                    };
                     if clicked {
                         interactions.push(orbis_ui::UiInteraction::Action {
                             widget: node.id.clone(),
@@ -583,6 +589,40 @@ fn render_ir_nodes(
                         });
                     }
                     emit_ir_hover(ui, node, tooltip.as_deref(), interactions);
+                }
+                orbis_ui::UiNodeKind::Selectable { label, icon, selected, action, tooltip } => {
+                    let mut value = *selected;
+                    let clicked = if let Some(icon) = icon {
+                        ui.selectable_icon(*icon, label, &mut value)
+                    } else {
+                        ui.selectable(label, &mut value)
+                    };
+                    if clicked {
+                        interactions.push(orbis_ui::UiInteraction::Action {
+                            widget: node.id.clone(),
+                            action: action.clone(),
+                        });
+                        interactions.push(orbis_ui::UiInteraction::ValueChanged {
+                            widget: node.id.clone(),
+                            value: orbis_ui::UiValue::Bool(value),
+                        });
+                    }
+                    emit_ir_hover(ui, node, tooltip.as_deref(), interactions);
+                }
+                orbis_ui::UiNodeKind::MenuItem { label, action, enabled } => {
+                    let mut desc = MenuItemDesc::new(label.clone());
+                    desc.enabled = *enabled;
+                    if ui.menu_item(&desc) {
+                        interactions.push(orbis_ui::UiInteraction::Action {
+                            widget: node.id.clone(),
+                            action: action.clone(),
+                        });
+                    }
+                }
+                orbis_ui::UiNodeKind::ContextMenu => {
+                    ui.context_menu(node.id.as_str(), &mut |ui| {
+                        render_ir_nodes(ui, &node.children, interactions);
+                    });
                 }
                 orbis_ui::UiNodeKind::Checkbox {
                     label,
@@ -594,9 +634,7 @@ fn render_ir_nodes(
                     let changed = if *enabled {
                         ui.checkbox(label, &mut value)
                     } else {
-                        ui.disabled(&mut |ui| {
-                            let _ = ui.checkbox(label, &mut value);
-                        });
+                        ui.disabled(&mut |ui| { let _ = ui.checkbox(label, &mut value); });
                         false
                     };
                     if changed {
@@ -613,13 +651,16 @@ fn render_ir_nodes(
                 }
                 orbis_ui::UiNodeKind::TreeNode {
                     label,
+                    icon,
                     selected,
                     expanded,
                     action,
+                    row_actions,
+                    context_menu,
                 } => {
                     let desc = TreeNodeDesc {
                         id: node.id.as_str().to_owned(),
-                        label: label.clone(),
+                        label: String::new(),
                         selected: *selected,
                         default_open: *expanded,
                         leaf: node.children.is_empty(),
@@ -627,20 +668,41 @@ fn render_ir_nodes(
                         open_on_double_click: true,
                     };
                     let mut was_open = *expanded;
-                    let clicked = ui.tree_node_row(&desc, &mut |ui, opened| {
+                    ui.tree_node_row(&desc, &mut |ui, opened| {
+                        ui.same_line();
+                        let mut selected_value = *selected;
+                        let clicked = if let Some(icon) = icon {
+                            ui.selectable_icon(*icon, label, &mut selected_value)
+                        } else {
+                            ui.selectable(label, &mut selected_value)
+                        };
+                        if clicked {
+                            if let Some(action) = action {
+                                interactions.push(orbis_ui::UiInteraction::Action {
+                                    widget: node.id.clone(),
+                                    action: action.clone(),
+                                });
+                            }
+                            interactions.push(orbis_ui::UiInteraction::ValueChanged {
+                                widget: node.id.clone(),
+                                value: orbis_ui::UiValue::Bool(selected_value),
+                            });
+                        }
+                        emit_ir_hover(ui, node, None, interactions);
+                        for menu in context_menu {
+                            render_ir_nodes(ui, std::slice::from_ref(menu), interactions);
+                        }
+                        if !row_actions.is_empty() {
+                            let width = row_actions.iter().map(estimated_ir_width).sum::<f32>()
+                                + row_actions.len().saturating_sub(1) as f32 * 4.0;
+                            ui.same_line_at((ui.window_content_region_max()[0] - width).max(0.0));
+                            render_ir_nodes(ui, row_actions, interactions);
+                        }
                         was_open = opened;
                         if opened {
                             render_ir_nodes(ui, &node.children, interactions);
                         }
                     });
-                    if clicked {
-                        if let Some(action) = action {
-                            interactions.push(orbis_ui::UiInteraction::Action {
-                                widget: node.id.clone(),
-                                action: action.clone(),
-                            });
-                        }
-                    }
                     if was_open != *expanded {
                         interactions.push(orbis_ui::UiInteraction::TreeExpanded {
                             widget: node.id.clone(),
@@ -654,6 +716,14 @@ fn render_ir_nodes(
                 }
             }
         });
+    }
+}
+
+fn estimated_ir_width(node: &orbis_ui::UiNode) -> f32 {
+    match &node.kind {
+        orbis_ui::UiNodeKind::IconButton { .. } => 22.0,
+        orbis_ui::UiNodeKind::Button { label, .. } => label.len() as f32 * 7.0 + 16.0,
+        _ => 24.0,
     }
 }
 
