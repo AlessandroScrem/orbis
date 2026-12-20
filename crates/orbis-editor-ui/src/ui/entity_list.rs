@@ -190,7 +190,9 @@ fn abstract_row_actions(
                 enabled: !node.visible,
             }));
         }
-        ui.tooltip_text(if node.visible { "Hide entity" } else { "Show entity" });
+        if ui.is_item_hovered() {
+            ui.tooltip_text(if node.visible { "Hide entity" } else { "Show entity" });
+        }
 
         if ui.small_button("＋") {
             if node.is_light {
@@ -201,20 +203,26 @@ fn abstract_row_actions(
                 *action = Some(EditorCommand::Asset(AssetCommand::LoadGltf(path)));
             }
         }
-        ui.tooltip_text(if node.is_light { "Add light" } else { "Load glTF" });
+        if ui.is_item_hovered() {
+            ui.tooltip_text(if node.is_light { "Add light" } else { "Load glTF" });
+        }
 
         if ui.small_button("×") {
             *action = Some(EditorCommand::Entity(EntityCommand::Remove {
                 entities: vec![node.entity],
             }));
         }
-        ui.tooltip_text("Delete entity");
+        if ui.is_item_hovered() {
+            ui.tooltip_text("Delete entity");
+        }
 
         if ui.small_button("P") {
             *action = Some(EditorCommand::Selection(SelectionCommand::Select {
                 entities: vec![node.entity],
             }));
         }
-        ui.tooltip_text("Show properties");
+        if ui.is_item_hovered() {
+            ui.tooltip_text("Show properties");
+        }
     });
 }
