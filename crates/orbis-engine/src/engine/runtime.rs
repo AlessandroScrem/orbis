@@ -47,6 +47,7 @@ pub(crate) struct Runtime {
     ui_backend: Option<Box<dyn UiWgpuBackend>>,
     ui_texture_presenter: Option<UiTexturePresenter>,
     ui_asset_textures: HashMap<TextureId, RegisteredUiTexture>,
+    ui_manual_textures: HashMap<UiTextureId, RegisteredUiTexture>,
     ui_shadow_map: Option<UiTextureId>,
     ui_material_preview: Option<RegisteredUiTexture>,
     pub hdr_vec: Vec<(TextureId, IblId)>,
@@ -104,6 +105,7 @@ impl Runtime {
             ui_texture_presenter: ui_backend.as_ref().map(|_| UiTexturePresenter::new(&gpu_context.device)),
             ui_backend,
             ui_asset_textures: HashMap::new(),
+            ui_manual_textures: HashMap::new(),
             ui_shadow_map: None,
             ui_material_preview: None,
             gpu_context,
@@ -151,12 +153,31 @@ impl Runtime {
         view: &Arc<wgpu::TextureView>,
         extent: wgpu::Extent3d,
     ) -> Option<UiTextureId> {
-        self.ui_backend.as_mut()?.register_texture(
+        let (display_texture, display_view) = self.ui_texture_presenter.as_ref()?.present(
             &self.gpu_context.device,
+            &self.gpu_context.queue,
             texture,
             view,
             extent,
-        )
+            texture.format(),
+        )?;
+        let id = self.ui_backend.as_mut()?.register_texture(
+            &self.gpu_context.device,
+            &display_texture,
+            &display_view,
+            extent,
+        )?;
+        self.ui_manual_textures.insert(
+            id,
+            RegisteredUiTexture {
+                id,
+                source_texture: texture.clone(),
+                source_view: view.clone(),
+                texture: display_texture,
+                view: display_view,
+            },
+        );
+        Some(id)
     }
 
     pub(crate) fn update_ui_texture(
@@ -166,12 +187,51 @@ impl Runtime {
         view: &Arc<wgpu::TextureView>,
         extent: wgpu::Extent3d,
     ) -> bool {
-        self.ui_backend.as_mut().is_some_and(|backend| {
-            backend.update_texture(&self.gpu_context.device, id, texture, view, extent)
-        })
+        if self.ui_manual_textures.get(&id).is_some_and(|registered| {
+            Arc::ptr_eq(&registered.source_texture, texture)
+                && Arc::ptr_eq(&registered.source_view, view)
+        }) {
+            return true;
+        }
+
+        let Some((display_texture, display_view)) = self.ui_texture_presenter.as_ref().and_then(
+            |presenter| {
+                presenter.present(
+                    &self.gpu_context.device,
+                    &self.gpu_context.queue,
+                    texture,
+                    view,
+                    extent,
+                    texture.format(),
+                )
+            },
+        ) else {
+            return false;
+        };
+        let Some(backend) = self.ui_backend.as_mut() else {
+            return false;
+        };
+        if !backend.update_texture(
+            &self.gpu_context.device,
+            id,
+            &display_texture,
+            &display_view,
+            extent,
+        ) {
+            return false;
+        }
+        let Some(registered) = self.ui_manual_textures.get_mut(&id) else {
+            return false;
+        };
+        registered.source_texture = texture.clone();
+        registered.source_view = view.clone();
+        registered.texture = display_texture;
+        registered.view = display_view;
+        true
     }
 
     pub(crate) fn unregister_ui_texture(&mut self, id: UiTextureId) -> bool {
+        self.ui_manual_textures.remove(&id);
         self.ui_backend
             .as_mut()
             .is_some_and(|backend| backend.unregister_texture(id))
@@ -323,7 +383,6 @@ impl Runtime {
                     texture.inner.clone(),
                     texture.view.clone(),
                     texture.extent,
-                    texture.format,
                 )
             })
             .collect();
@@ -341,7 +400,7 @@ impl Runtime {
             }
         }
 
-        for (asset_id, source_texture, source_view, extent, format) in available {
+        for (asset_id, source_texture, source_view, extent) in available {
             if self.ui_asset_textures.get(&asset_id).is_some_and(|registered| {
                 Arc::ptr_eq(&registered.source_texture, &source_texture)
                     && Arc::ptr_eq(&registered.source_view, &source_view)
@@ -355,7 +414,7 @@ impl Runtime {
                 &source_texture,
                 &source_view,
                 extent,
-                format,
+                source_texture.format(),
             ) else {
                 if let Some(registered) = self.ui_asset_textures.remove(&asset_id) {
                     backend.unregister_texture(registered.id);
