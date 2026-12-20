@@ -38,7 +38,7 @@ impl EntityListUi {
         let Some(hierarchy) = self.hierarchy.as_ref() else {
             children.push(label("entity-list.loading", "Loading hierarchy..."));
             return UiTree::new(vec![
-                UiNode::new("entity-list.panel", UiNodeKind::Panel { title: "Entities".into() })
+                UiNode::new("entity-list.panel", UiNodeKind::Panel { title: "Entities".into(), size: Some([340.0, 420.0]) })
                     .with_children(children),
             ]);
         };
