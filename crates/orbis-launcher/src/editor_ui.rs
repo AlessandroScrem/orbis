@@ -38,7 +38,6 @@ impl PlatformUiFactory for EditorUiFactory {
 impl PlatformUi for EditorUiFrontend {
     fn build(
         &mut self,
-        ui: &mut dyn orbis_engine::Ui,
         snapshot: &orbis_engine::EngineUiSnapshot,
     ) -> (Option<u32>, orbis_engine::UiTree) {
         let frame = &snapshot.frame;
@@ -75,7 +74,7 @@ impl PlatformUi for EditorUiFrontend {
             shadow_map: snapshot.shadow_map,
             material_preview: snapshot.material_preview,
         };
-        self.session.build(ui, &editor_snapshot)
+        self.session.build(&editor_snapshot)
     }
 
     fn handle_interactions(&mut self, interactions: &[orbis_engine::UiInteraction]) {
