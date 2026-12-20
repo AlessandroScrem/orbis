@@ -12,6 +12,7 @@ pub(super) struct ImguiUi<'ui> {
     input: UiInput,
     horizontal: bool,
     has_item: bool,
+    codicon_font: imgui::FontId,
 }
 
 impl<'ui> ImguiUi<'ui> {
@@ -19,12 +20,13 @@ impl<'ui> ImguiUi<'ui> {
         ui: &'ui imgui::Ui,
         textures: &'ui HashMap<UiTextureId, imgui::TextureId>,
         input: UiInput,
+        codicon_font: imgui::FontId,
     ) -> Self {
-        Self { ui, textures, input, horizontal: false, has_item: false }
+        Self { ui, textures, input, horizontal: false, has_item: false, codicon_font }
     }
 
     fn nested(&self, content: &mut dyn FnMut(&mut dyn Ui)) {
-        let mut nested = Self::new(self.ui, self.textures, self.input);
+        let mut nested = Self::new(self.ui, self.textures, self.input, self.codicon_font);
         content(&mut nested);
     }
 
@@ -65,7 +67,7 @@ impl Ui for ImguiUi<'_> {
 
     fn horizontal(&mut self, content: &mut dyn FnMut(&mut dyn Ui)) {
         self.ui.group(|| {
-            let mut nested = Self::new(self.ui, self.textures, self.input);
+            let mut nested = Self::new(self.ui, self.textures, self.input, self.codicon_font);
             nested.horizontal = true;
             content(&mut nested);
         });
@@ -258,7 +260,11 @@ impl Ui for ImguiUi<'_> {
 
     fn selectable_icon(&mut self, icon: UiIcon, label: &str, selected: &mut bool) -> bool {
         self.before_widget();
-        let label = format!("{} {}", icon_glyph(icon), label);
+        {
+            let _font = self.ui.push_font(self.codicon_font);
+            self.ui.text(icon_glyph(icon));
+        }
+        self.ui.same_line();
         let clicked = self.ui.selectable_config(label).selected(*selected).build();
         if clicked {
             *selected = !*selected;
@@ -268,6 +274,7 @@ impl Ui for ImguiUi<'_> {
 
     fn icon_button(&mut self, icon: UiIcon, id: &str) -> bool {
         self.before_widget();
+        let _font = self.ui.push_font(self.codicon_font);
         self.ui.small_button(format!("{}##{id}", icon_glyph(icon)))
     }
 
