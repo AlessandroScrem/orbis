@@ -15,6 +15,7 @@ use crate::gpu::{
 use crate::input::{Input, InputEvent, InputFrame};
 use crate::renderer::scene_renderer::SceneRenderContext;
 use crate::renderer::{MaterialPreviewRenderer, RenderFrameInput, SceneRenderer};
+use crate::renderer::ui_texture::UiTexturePresenter;
 use orbis_ui_wgpu::UiWgpuBackendFactory;
 use orbis_ui::{UiEvent, UiFrameInfo, UiInput, UiTextureId};
 use orbis_ui_wgpu::UiWgpuBackend;
@@ -24,6 +25,8 @@ use std::sync::Arc;
 
 struct RegisteredUiTexture {
     id: UiTextureId,
+    source_texture: Arc<wgpu::Texture>,
+    source_view: Arc<wgpu::TextureView>,
     texture: Arc<wgpu::Texture>,
     view: Arc<wgpu::TextureView>,
 }
@@ -42,6 +45,7 @@ pub(crate) struct Runtime {
     pub scene_renderer: SceneRenderer,
     pub material_preview_renderer: MaterialPreviewRenderer,
     ui_backend: Option<Box<dyn UiWgpuBackend>>,
+    ui_texture_presenter: Option<UiTexturePresenter>,
     ui_asset_textures: HashMap<TextureId, RegisteredUiTexture>,
     ui_shadow_map: Option<UiTextureId>,
     ui_material_preview: Option<RegisteredUiTexture>,
@@ -97,6 +101,7 @@ impl Runtime {
             input: Input::new(),
             scene_renderer,
             material_preview_renderer: MaterialPreviewRenderer::new(&gpu_context.device),
+            ui_texture_presenter: ui_backend.as_ref().map(|_| UiTexturePresenter::new(&gpu_context.device)),
             ui_backend,
             ui_asset_textures: HashMap::new(),
             ui_shadow_map: None,
@@ -304,13 +309,22 @@ impl Runtime {
             self.ui_material_preview = None;
             return;
         };
+        let Some(presenter) = self.ui_texture_presenter.as_ref() else {
+            return;
+        };
 
         let available: Vec<_> = self
             .gpu_cache
             .textures
             .iter()
             .map(|(id, texture)| {
-                (id, texture.inner.clone(), texture.view.clone(), texture.extent)
+                (
+                    id,
+                    texture.inner.clone(),
+                    texture.view.clone(),
+                    texture.extent,
+                    texture.format,
+                )
             })
             .collect();
         let desired: HashSet<_> = available.iter().map(|(id, ..)| *id).collect();
@@ -327,28 +341,59 @@ impl Runtime {
             }
         }
 
-        for (asset_id, texture, view, extent) in available {
+        for (asset_id, source_texture, source_view, extent, format) in available {
+            let Some((texture, view)) = presenter.present(
+                &self.gpu_context.device,
+                &self.gpu_context.queue,
+                &source_texture,
+                &source_view,
+                extent,
+                format,
+            ) else {
+                if let Some(registered) = self.ui_asset_textures.remove(&asset_id) {
+                    backend.unregister_texture(registered.id);
+                }
+                continue;
+            };
+
             if let Some(registered) = self.ui_asset_textures.get_mut(&asset_id) {
-                if Arc::ptr_eq(&registered.texture, &texture)
-                    && Arc::ptr_eq(&registered.view, &view)
+                if Arc::ptr_eq(&registered.source_texture, &source_texture)
+                    && Arc::ptr_eq(&registered.source_view, &source_view)
                 {
                     continue;
                 }
 
-                if backend.update_texture(&self.gpu_context.device, registered.id, &texture, &view, extent) {
+                if backend.update_texture(
+                    &self.gpu_context.device,
+                    registered.id,
+                    &texture,
+                    &view,
+                    extent,
+                ) {
+                    registered.source_texture = source_texture;
+                    registered.source_view = source_view;
                     registered.texture = texture;
                     registered.view = view;
                     continue;
                 }
-
-                backend.unregister_texture(registered.id);
-                self.ui_asset_textures.remove(&asset_id);
             }
 
-            if let Some(id) = backend.register_texture(&self.gpu_context.device, &texture, &view, extent) {
+            if let Some(registered) = self.ui_asset_textures.remove(&asset_id) {
+                backend.unregister_texture(registered.id);
+            }
+
+            if let Some(id) =
+                backend.register_texture(&self.gpu_context.device, &texture, &view, extent)
+            {
                 self.ui_asset_textures.insert(
                     asset_id,
-                    RegisteredUiTexture { id, texture, view },
+                    RegisteredUiTexture {
+                        id,
+                        source_texture,
+                        source_view,
+                        texture,
+                        view,
+                    },
                 );
             }
         }
@@ -380,6 +425,8 @@ impl Runtime {
                         extent,
                     ) {
                         if let Some(registered) = self.ui_material_preview.as_mut() {
+                            registered.source_texture = texture.clone();
+                            registered.source_view = view.clone();
                             registered.texture = texture.clone();
                             registered.view = view.clone();
                         }
@@ -399,6 +446,8 @@ impl Runtime {
                 {
                     self.ui_material_preview = Some(RegisteredUiTexture {
                         id,
+                        source_texture: texture.clone(),
+                        source_view: view.clone(),
                         texture,
                         view,
                     });
