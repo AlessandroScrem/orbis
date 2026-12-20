@@ -62,7 +62,6 @@ pub enum UiIcon {
 /// Description of a tree node.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct TreeNodeDesc {
-    pub icon: Option<UiIcon>,
     pub id: String,
     pub label: String,
     pub selected: bool,
@@ -77,7 +76,6 @@ impl TreeNodeDesc {
         Self {
             id: id.into(),
             label: label.into(),
-            icon: None,
             selected: false,
             default_open: false,
             leaf: false,
