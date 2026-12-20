@@ -413,7 +413,7 @@ impl<A: Application> ApplicationHandler for PlatformApplication<A> {
                     let (title, received) = self.engine.tick_ui_mixed(
                         false,
                         frame,
-                        |_abstract_ui, snapshot| ui.build(snapshot),
+                        |snapshot| ui.build(snapshot),
                     );
                     interactions = received;
                     title
