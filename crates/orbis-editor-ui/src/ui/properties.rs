@@ -1,6 +1,6 @@
 use super::ui_commands::UiCommands;
 use crate::ui::properties_material_abstract;
-use orbis_app::editor::{EntityId, InspectorData, InspectorSection, LightData, MaterialId};
+use orbis_app::editor::{EntityId, InspectorData, InspectorSection, MaterialId};
 use orbis_ui::{UiActionId, UiInteraction, UiNode, UiNodeKind, UiTree, UiValue};
 
 #[derive(Default)]
@@ -157,8 +157,7 @@ impl PropertyUi {
                 if ui.selectable(&material.name, &mut selected) {
                     selected_preview = Some(material.id);
                 }
-                if selected_preview == Some(material.id)
-                    && ui.collapsing_header(&format!("{} Properties", material.name), true)
+                if ui.collapsing_header(&format!("{} Properties", material.name), false)
                     && properties_material_abstract::draw(ui, material, textures)
                 {
                     properties_material_abstract::send_update(commands, material);
