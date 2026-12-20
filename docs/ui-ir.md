@@ -100,12 +100,37 @@ Arbitrary asset textures are not converted yet. Their formats and color-space
 semantics still need to be handled by the general Engine presentation registry
 before a second backend can safely display every editor texture.
 
-## Next migration steps
+## Second backend implementation
 
-1. Implement a second toolkit backend to validate that application composition
-   is independent from ImGui.
-2. Perform a visual/runtime regression pass for docking, panel persistence,
-   viewport compositing, texture previews, and editable controls.
+The workspace now contains `orbis-ui-egui`, an independent egui + egui-wgpu
+implementation of `UiBackend`, `UiIrBackend`, and `UiWgpuBackend`. The
+launcher can select it with `--ui-backend egui`; ImGui remains the default
+(`--ui-backend imgui`). Both backends consume the same `UiTree` and return
+the same `UiInteraction` vocabulary. The egui crate does not depend on
+`orbis-editor-ui`, `orbis-engine`, or ImGui.
+
+The first egui implementation covers the current IR node set, including
+panels, menu bars, nested menus, toolbars, tree nodes, context menus, editing
+controls, region selection, and images. It intentionally does not try to
+recreate ImGui docking: docking is a toolkit-specific feature, not part of the
+shared IR contract.
+
+egui-wgpu 0.34.2 is pinned because it uses wgpu 29.0.1, matching ORBIS. Its
+native texture registration accepts only `Rgba8Unorm`; the backend therefore
+rejects other formats rather than sampling them with an invalid interpretation.
+Material-preview presentation and the shadow-map visualization use
+`Rgba8Unorm` and are supported. General conversion of arbitrary asset formats
+remains an Engine presentation-layer task.
+
+## Remaining validation
+
+1. Complete Engine-owned, format-aware presentation for arbitrary displayable
+   asset textures; preserve sRGB/HDR meaning and reject non-image resources.
+2. Run the application with both `--ui-backend imgui` and
+   `--ui-backend egui`, checking interaction parity, viewport compositing,
+   texture previews, resizing, and focus/input behavior.
+3. Run a visual regression pass for panel persistence and editable controls.
+   ImGui docking remains available only when using the ImGui backend.
 
 The editor composition, editor session, and `PlatformUi` contract exchange
 only `UiTree` and `UiInteraction`. The Engine builds the tree through the
