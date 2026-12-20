@@ -99,8 +99,34 @@ impl EguiBackend {
         let region_start = &mut self.region_start;
         let textures = &self.textures;
         let output = self.context.run(raw_input, |ctx| {
+            let mut central_nodes = Vec::new();
             for node in &tree.roots {
-                render_node(ctx, node, textures, &mut interactions, region_start, self.scale_factor);
+                match &node.kind {
+                    UiNodeKind::Panel { title, size } => {
+                        let mut window = egui::Window::new(title).id(Id::new(node.id.as_str()));
+                        if let Some(size) = size {
+                            window = window.default_size(Vec2::new(size[0], size[1]));
+                        }
+                        window.show(ctx, |ui| {
+                            render_children(ui, node, textures, &mut interactions, region_start, self.scale_factor);
+                        });
+                    }
+                    UiNodeKind::MenuBar => {
+                        egui::TopBottomPanel::top(format!("{}-menu", node.id.as_str())).show(ctx, |ui| {
+                            egui::MenuBar::new().ui(ui, |ui| {
+                                render_children(ui, node, textures, &mut interactions, region_start, self.scale_factor);
+                            });
+                        });
+                    }
+                    _ => central_nodes.push(node),
+                }
+            }
+            if !central_nodes.is_empty() {
+                egui::CentralPanel::default().show(ctx, |ui| {
+                    for node in central_nodes {
+                        render_node_in_ui(ui, node, textures, &mut interactions, region_start, self.scale_factor);
+                    }
+                });
             }
         });
         self.pixels_per_point = output.pixels_per_point;
@@ -216,12 +242,12 @@ impl UiWgpuBackend for EguiBackend {
             depth_stencil_attachment: None,
             ..Default::default()
         });
-        self.renderer.render(pass.forget_lifetime(), &self.paint_jobs, &screen);
-        drop(pass);
+        let mut pass = pass.forget_lifetime();
+        self.renderer.render(&mut pass, &self.paint_jobs, &screen);
         for id in &self.texture_delta.free {
             self.renderer.free_texture(id);
         }
-        self.texture_delta.clear();
+        self.texture_delta = egui::TexturesDelta::default();
         Ok(())
     }
 
@@ -269,47 +295,6 @@ impl UiWgpuBackendFactory for EguiBackendFactory {
     }
 }
 
-fn render_node(
-    ctx: &Context,
-    node: &UiNode,
-    textures: &HashMap<UiTextureId, RegisteredTexture>,
-    interactions: &mut Vec<UiInteraction>,
-    region_start: &mut Option<Pos2>,
-    scale_factor: f32,
-) {
-    match &node.kind {
-        UiNodeKind::Panel { title, size } => {
-            let mut window = egui::Window::new(title).id(Id::new(node.id.as_str()));
-            if let Some(size) = size { window = window.default_size(Vec2::new(size[0], size[1])); }
-            window.show(ctx, |ui| render_children(ui, node, textures, interactions, region_start, scale_factor));
-        }
-        UiNodeKind::Row | UiNodeKind::Toolbar { alignment: orbis_ui::UiAlignment::Start } => {
-            egui::CentralPanel::default().show(ctx, |ui| {
-                ui.horizontal(|ui| render_children(ui, node, textures, interactions, region_start, scale_factor));
-            });
-        }
-        UiNodeKind::Column => {
-            egui::CentralPanel::default().show(ctx, |ui| {
-                ui.vertical(|ui| render_children(ui, node, textures, interactions, region_start, scale_factor));
-            });
-        }
-        UiNodeKind::Toolbar { alignment: orbis_ui::UiAlignment::End } => {
-            egui::CentralPanel::default().show(ctx, |ui| {
-                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                    for child in node.children.iter().rev() {
-                        render_node_in_ui(ui, child, textures, interactions, region_start, scale_factor);
-                    }
-                });
-            });
-        }
-        UiNodeKind::MenuBar => {
-            egui::TopBottomPanel::top(format!("{}-menu", node.id.as_str())).show(ctx, |ui| {
-                egui::MenuBar::new().ui(ui, |ui| render_children(ui, node, textures, interactions, region_start, scale_factor));
-            });
-        }
-        _ => egui::CentralPanel::default().show(ctx, |ui| render_node_in_ui(ui, node, textures, interactions, region_start, scale_factor)),
-    }
-}
 
 fn render_children(
     ui: &mut egui::Ui,
