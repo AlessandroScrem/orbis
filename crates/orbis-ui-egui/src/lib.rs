@@ -372,6 +372,9 @@ fn render_node_in_ui(
                 });
             }
         }
+        UiNodeKind::MenuBar => {
+            egui::MenuBar::new().ui(ui, |ui| render_children(ui, node, textures, interactions, region_start, scale_factor));
+        }
         UiNodeKind::Menu { label } => {
             ui.menu_button(label, |ui| render_children(ui, node, textures, interactions, region_start, scale_factor));
         }
@@ -393,7 +396,7 @@ fn render_node_in_ui(
             if input.4 && input.1 {
                 if let (Some(start), Some(current)) = (*region_start, input.3) {
                     let rect = Rect::from_two_pos(start, current);
-                    ui.painter().rect_stroke(rect, 0.0, egui::Stroke::new(1.0, Color32::RED), egui::StrokeKind::Inside);
+                    ui.painter().rect_stroke(rect, 0.0, egui::Stroke::new(1.0_f32, Color32::RED), egui::StrokeKind::Inside);
                 }
             }
             if input.4 && input.2 {
