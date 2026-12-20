@@ -66,6 +66,31 @@ texture capability/conversion contract. Keep the existing opaque
 This is a concrete compatibility requirement, not a reason to weaken the IR or
 change the material preview's HDR render target.
 
+### UI texture presentation contract
+
+The Engine should own a presentation layer between renderer resources and
+`UiWgpuBackend`. A backend must receive presentation textures rather than
+assuming that arbitrary renderer textures are directly displayable.
+
+- `UiTextureId` remains the only texture handle exposed to the IR and editor.
+- The Engine retains the source texture and creates/updates a display resource
+  in a backend-compatible format. The original GPU resource remains unchanged.
+- Conversion is selected from the source's meaning, not only its byte format:
+  color assets preserve their color-space interpretation, HDR previews are
+  tone-mapped for display, and shadow/depth visualizations use an explicit
+  visualization mapping.
+- Unsupported source kinds (for example integer picking buffers) are not
+  exposed as ordinary UI images.
+- The presentation resource follows the source resource's lifetime and
+  revision. Replacing or removing a source updates or unregisters its
+  `UiTextureId` without leaking the previous display allocation.
+
+This keeps format conversion, tone mapping, and resource lifetime in Engine;
+neither the editor composition nor a toolkit backend needs to know renderer
+formats or perform renderer-specific conversions. The first implementation
+slice should cover the material HDR preview and the existing RGBA8 shadow-map
+visualization before generalizing to arbitrary asset textures.
+
 ## Next migration steps
 
 1. Implement a second toolkit backend to validate that application composition
