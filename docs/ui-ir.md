@@ -45,7 +45,7 @@ semantic nodes; application code does not receive an immediate-mode UI object.
   transforms, transmission, volume, IOR, and sheen. Value changes are translated
   into `MaterialCommand::Update`; the legacy material renderer has been removed.
 - Settings is described by IR nodes for resource statistics, frame statistics, renderer toggles, exposure, IBL intensity, environment rotation, debug and tonemapping modes, IBL selection/loading, shadow-map preview, and camera controls. Value changes and actions are translated into editor commands.
-- The menu bar is represented by semantic menu-bar/menu/menu-item nodes, including nested Recent Files.
+- The menu bar is represented by semantic menu-bar/menu/menu-item nodes, including nested Recent Files. Undo, Redo, and Show Stats remain visible but disabled because the application command model does not yet provide those actions.
 - Viewport Ctrl-drag picking is represented by a `RegionSelection` node and emits a `RegionSelected` interaction.
 
 ## Next migration steps
