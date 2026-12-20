@@ -6,6 +6,6 @@ edition = "2024"
 [dependencies]
 orbis-ui = { path = "../orbis-ui" }
 orbis-ui-wgpu = { path = "../orbis-ui-wgpu" }
-egui = "0.34.2"
-egui-wgpu = "0.34.2"
-wgpu = "29.0"
+egui = "=0.34.2"
+egui-wgpu = "=0.34.2"
+wgpu = "29.0.1"
