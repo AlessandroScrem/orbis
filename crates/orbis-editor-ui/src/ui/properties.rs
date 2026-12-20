@@ -23,7 +23,7 @@ impl PropertyUi {
         self.selection = commands.selection().to_vec();
     }
 
-    pub(crate) fn build_ir(&mut self) -> UiTree {
+    pub(crate) fn build_ir(&mut self, shadow_map: Option<orbis_ui::UiTextureId>) -> UiTree {
         let mut children = Vec::new();
         let Some(inspector) = self.draft.as_ref() else {
             children.push(label("selection.count", format!("{} entities selected", self.selection.len())));
@@ -111,6 +111,11 @@ impl PropertyUi {
                     ];
                     if light.cast_shadow {
                         nodes.push(checkbox("properties.light.frustum", "Frustum", light.frustum));
+                        if let Some(texture) = shadow_map {
+                            nodes.push(UiNode::new("properties.light.shadow_map", UiNodeKind::Image {
+                                texture, size: [200.0, 200.0],
+                            }));
+                        }
                     }
                     children.push(section(format!("properties.section.{index}"), "Light", nodes));
                 }
