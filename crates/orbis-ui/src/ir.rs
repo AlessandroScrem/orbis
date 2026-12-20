@@ -75,7 +75,7 @@ impl UiNode {
 /// Semantic widget and layout kinds supported by the first IR iteration.
 #[derive(Clone, Debug, PartialEq)]
 pub enum UiNodeKind {
-    Panel { title: String },
+    Panel { title: String, size: Option<[f32; 2]> },
     Row,
     Column,
     Toolbar { alignment: UiAlignment },
@@ -112,6 +112,7 @@ pub enum UiNodeKind {
         enabled: bool,
     },
     ContextMenu,
+    BackgroundAction { action: UiActionId },
     TreeNode {
         label: String,
         icon: Option<UiIcon>,
