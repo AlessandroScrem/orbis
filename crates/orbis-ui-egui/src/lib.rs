@@ -229,7 +229,7 @@ impl UiWgpuBackend for EguiBackend {
         let _callback_commands = self.renderer.update_buffers(
             device, queue, encoder, &self.paint_jobs, &screen,
         );
-        let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
+        let pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
             label: Some("ORBIS egui UI"),
             color_attachments: &[Some(wgpu::RenderPassColorAttachment {
                 view: target,
@@ -380,7 +380,8 @@ fn render_node_in_ui(
             if response.clicked() { emit_action(node, action, interactions); ui.close(); }
         }
         UiNodeKind::ContextMenu => {
-            ui.context_menu(|ui| render_children(ui, node, textures, interactions, region_start, scale_factor));
+            let response = ui.interact(ui.min_rect(), Id::new(node.id.as_str()), Sense::click());
+            response.context_menu(|ui| render_children(ui, node, textures, interactions, region_start, scale_factor));
         }
         UiNodeKind::BackgroundAction { action } => {
             let response = ui.allocate_response(ui.available_size(), Sense::click());
