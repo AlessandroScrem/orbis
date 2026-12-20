@@ -615,6 +615,7 @@ fn render_ir_nodes(
                     label,
                     selected,
                     expanded,
+                    action,
                 } => {
                     let desc = TreeNodeDesc {
                         id: node.id.as_str().to_owned(),
@@ -626,12 +627,20 @@ fn render_ir_nodes(
                         open_on_double_click: true,
                     };
                     let mut was_open = *expanded;
-                    ui.tree_node_row(&desc, &mut |ui, opened| {
+                    let clicked = ui.tree_node_row(&desc, &mut |ui, opened| {
                         was_open = opened;
                         if opened {
                             render_ir_nodes(ui, &node.children, interactions);
                         }
                     });
+                    if clicked {
+                        if let Some(action) = action {
+                            interactions.push(orbis_ui::UiInteraction::Action {
+                                widget: node.id.clone(),
+                                action: action.clone(),
+                            });
+                        }
+                    }
                     if was_open != *expanded {
                         interactions.push(orbis_ui::UiInteraction::TreeExpanded {
                             widget: node.id.clone(),
