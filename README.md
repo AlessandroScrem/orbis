@@ -86,6 +86,26 @@ cargo run -p orbis --release -- -w<WIDTH> -h<HEIGHT> --verbose
 ```
 
 
+## UI backends
+
+The editor UI is rendered through a selectable backend. Choose it at launch with
+`--ui-backend`:
+
+```bash
+# Dear ImGui (default; includes docking support)
+cargo run -p orbis --release -- --ui-backend imgui
+
+# egui (alternative backend; docking is not currently supported)
+cargo run -p orbis --release -- --ui-backend egui
+
+# Combine the backend option with the usual application arguments
+cargo run -p orbis --release -- scene.gltf --width 1600 --height 900 --ui-backend egui
+```
+
+Available values are `imgui` and `egui`. If the option is omitted, the launcher
+uses `imgui`. Docking is currently an ImGui-specific feature and is not part of
+the toolkit-independent UI interface.
+
 ## Screenshots
 ![Hello PBR Cube](/crates/orbis-engine/assets/screenshots/hello_cube-2025-09-27.jpg?raw=true "Hello PBR cube!")
 
