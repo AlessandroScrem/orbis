@@ -31,6 +31,7 @@ impl PropertyUi {
         ui: &mut dyn orbis_ui::Ui,
         commands: &orbis_app::editor::EditorCommandClient,
         material_preview_texture: Option<orbis_ui::UiTextureId>,
+        shadow_map_texture: Option<orbis_ui::UiTextureId>,
         textures: &[orbis_app::editor::TextureData],
     ) -> Option<MaterialId> {
         use orbis_app::editor::{EntityCommand, InspectorSection, TransformData};
@@ -191,6 +192,9 @@ impl PropertyUi {
                                 changed |= ui.checkbox("Cast Shadow", &mut light.cast_shadow);
                                 if light.cast_shadow {
                                     changed |= ui.checkbox("Frustum", &mut light.frustum);
+                                    if let Some(texture) = shadow_map_texture {
+                                        ui.image(texture, [200.0, 200.0]);
+                                    }
                                 }
                                 if changed {
                                     commands.send(EntityCommand::SetLight {
