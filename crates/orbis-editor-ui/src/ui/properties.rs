@@ -573,3 +573,42 @@ fn checkbox(id: &str, label: &str, checked: bool) -> UiNode {
         action: UiActionId::new(format!("{id}.changed")), enabled: true,
     })
 }
+
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use orbis_app::editor::{EditorCommand, EditorConnection, TransformData};
+
+    #[test]
+    fn transform_value_changes_are_routed_to_entity_commands() {
+        let (connection, channels) = EditorConnection::new();
+        let mut properties = PropertyUi {
+            draft: Some(InspectorData {
+                entity: 42,
+                name: "Cube".into(),
+                visible: true,
+                sections: vec![InspectorSection::Transform(TransformData {
+                    translation: [0.0; 3],
+                    rotation: [0.0; 3],
+                    scale: [1.0; 3],
+                })],
+            }),
+            ..Default::default()
+        };
+        let interactions = [UiInteraction::ValueChanged {
+            widget: orbis_ui::WidgetId::new("properties.transform.translation"),
+            value: UiValue::Vec3([1.0, 2.0, 3.0]),
+        }];
+
+        properties.handle_interactions(&interactions, &connection.commands);
+
+        assert!(matches!(
+            channels.command_rx.try_recv(),
+            Ok(EditorCommand::Entity(orbis_app::editor::EntityCommand::SetTransform {
+                entity: 42,
+                transform: TransformData { translation: [1.0, 2.0, 3.0], .. },
+            }))
+        ));
+    }
+}
