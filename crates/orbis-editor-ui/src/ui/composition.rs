@@ -47,20 +47,22 @@ impl EditorUiComposition {
     /// Builds the migrated editor UI using the backend-independent contract.
     pub fn build(
         &mut self,
-        ui: &mut dyn orbis_ui::Ui,
-        commands: &EditorCommandClient,
+        _ui: &mut dyn orbis_ui::Ui,
+        _commands: &EditorCommandClient,
         snapshot: &EditorUiSnapshot,
         textures: &[orbis_app::editor::TextureData],
     ) -> (Option<MaterialId>, UiTree) {
         let mut menu_tree = self.menu_bar.build_ir();
         let mut settings_tree = self.settings.build_ir(snapshot);
-        let (material_preview, mut tree) = self.properties.build_ir(
+        let (material_preview, properties_tree) = self.properties.build_ir(
             snapshot.shadow_map,
             snapshot.material_preview,
             textures,
         );
-        tree.roots.push(self.viewport.build_ir());
+        let mut tree = UiTree::default();
         tree.roots.extend(menu_tree.roots.drain(..));
+        tree.roots.extend(properties_tree.roots);
+        tree.roots.push(self.viewport.build_ir());
         tree.roots.extend(settings_tree.roots.drain(..));
         tree.roots.extend(self.entity_list.build_ir().roots);
         (material_preview, tree)
