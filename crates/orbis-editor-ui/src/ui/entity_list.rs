@@ -133,6 +133,7 @@ fn draw_node_abstract(
     ui.tree_node_row(
         &desc,
         &mut |ui| {
+            ui.same_line();
             let mut selected = selection.contains(&node.entity);
             if ui.selectable_icon(icon, &node.name, &mut selected) {
                 update_abstract_selection(ui, node.entity, selection);
