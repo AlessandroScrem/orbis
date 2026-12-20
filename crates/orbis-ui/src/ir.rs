@@ -122,6 +122,14 @@ pub enum UiNodeKind {
         row_actions: Vec<UiNode>,
         context_menu: Vec<UiNode>,
     },
+    InputText { label: String, value: String },
+    DragF32 { label: String, value: f32, speed: f32, min: Option<f32>, max: Option<f32> },
+    DragVec2 { label: String, value: [f32; 2], speed: f32, min: Option<f32>, max: Option<f32> },
+    DragVec3 { label: String, value: [f32; 3], speed: f32, min: Option<f32>, max: Option<f32> },
+    SliderF32 { label: String, value: f32, min: f32, max: f32, logarithmic: bool },
+    ColorEdit3 { label: String, value: [f32; 3] },
+    ColorEdit4 { label: String, value: [f32; 4] },
+    Combo { label: String, options: Vec<String>, selected: usize },
     Image {
         texture: UiTextureId,
         size: [f32; 2],
@@ -142,6 +150,10 @@ pub enum UiValue {
     Bool(bool),
     Text(String),
     F32(f32),
+    Vec2([f32; 2]),
+    Vec3([f32; 3]),
+    Vec4([f32; 4]),
+    Index(usize),
 }
 
 /// Interaction reported by a backend after rendering a UI tree.
