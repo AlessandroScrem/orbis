@@ -151,8 +151,8 @@ use crate::{UiIcon, UiTextureId};
 /// Builds nodes without exposing toolkit-specific layout operations.
 pub mod prelude {
     pub use super::{
-        UiActionId, UiInteraction, UiIrBackend, UiNode, UiNodeKind, UiTree, UiValue,
-        WidgetId,
+        UiActionId, UiIcon, UiInteraction, UiIrBackend, UiNode, UiNodeKind, UiTextureId,
+        UiTree, UiValue, WidgetId,
     };
 }
 
