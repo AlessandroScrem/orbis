@@ -13,7 +13,7 @@ mod timestep;
 pub use assets::{AssetStore, MaterialId, TextureId};
 pub use engine::{Application, EngineRequestSink};
 pub use engine::statistics::EngineUiSnapshot;
-pub use orbis_ui::{Ui, UiEvent, UiFrameInfo, UiInput, UiInteraction, UiKey, UiModifiers, UiPointerButton, UiTextureId, UiTree};
+pub use orbis_ui::{UiEvent, UiFrameInfo, UiInput, UiInteraction, UiKey, UiModifiers, UiPointerButton, UiTextureId, UiTree};
 pub use orbis_ui_wgpu::UiWgpuBackendFactory;
 
 pub use bounding_box::BoundingBox;
@@ -106,22 +106,6 @@ impl<A: Application> Engine<A> {
 
     pub fn handle_input_event(&mut self, event: input::InputEvent, capture_mouse: bool) {
         self.inner.handle_input_event(event, capture_mouse);
-    }
-
-    /// Runs a frame using the injected toolkit-independent UI backend.
-    ///
-    /// The caller supplies the UI composition; the Engine owns backend
-    /// lifecycle and records the UI pass into the same WGPU frame.
-    pub fn tick_ui<F>(
-        &mut self,
-        minimized: bool,
-        frame: UiFrameInfo,
-        build: F,
-    ) -> Option<String>
-    where
-        F: FnMut(&mut dyn Ui, &EngineUiSnapshot) -> Option<u32>,
-    {
-        self.inner.tick_ui(minimized, frame, build)
     }
 
     /// Runs a frame from an application-built UI tree.
