@@ -22,8 +22,7 @@ pub trait Ui {
     fn tree_node_row(
         &mut self,
         desc: &TreeNodeDesc,
-        row: &mut dyn FnMut(&mut dyn Ui),
-        children: &mut dyn FnMut(&mut dyn Ui),
+        content: &mut dyn FnMut(&mut dyn Ui, bool),
     ) -> bool;
 
     fn open_popup(&mut self, id: &str);
