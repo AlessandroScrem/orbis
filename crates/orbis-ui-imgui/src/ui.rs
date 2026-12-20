@@ -678,9 +678,10 @@ fn render_ir_nodes(
                         };
                         if clicked {
                             if let Some(action) = action {
-                                interactions.push(orbis_ui::UiInteraction::Action {
+                                interactions.push(orbis_ui::UiInteraction::Selection {
                                     widget: node.id.clone(),
                                     action: action.clone(),
+                                    additive: ui.input().modifiers.control,
                                 });
                             }
                             interactions.push(orbis_ui::UiInteraction::ValueChanged {
