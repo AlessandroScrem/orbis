@@ -6,13 +6,13 @@ use orbis_app::editor::{
 use orbis_ui::{
     UiActionId, UiAlignment, UiIcon, UiInteraction, UiNode, UiNodeKind, UiTree,
 };
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 
 #[derive(Default)]
 pub struct EntityListUi {
     hierarchy: Option<HierarchyData>,
     selection: Vec<EntityId>,
-    expanded: HashSet<EntityId>,
+    expanded: HashMap<EntityId, bool>,
 }
 
 impl EntityListUi {
@@ -100,11 +100,7 @@ impl EntityListUi {
                     if let Some(entity) = widget.as_str().strip_prefix("entity.tree.")
                         .and_then(|value| value.parse::<EntityId>().ok())
                     {
-                        if *expanded {
-                            self.expanded.insert(entity);
-                        } else {
-                            self.expanded.remove(&entity);
-                        }
+                        self.expanded.insert(entity, *expanded);
                     }
                 }
                 UiInteraction::Action { action, .. } => {
@@ -254,7 +250,7 @@ fn mesh_node(
     node: &HierarchyNode,
     hierarchy: &HierarchyData,
     selection: &HashSet<EntityId>,
-    expanded: &HashSet<EntityId>,
+    expanded: &HashMap<EntityId, bool>,
 ) -> UiNode {
     let children: Vec<UiNode> = hierarchy.nodes.iter()
         .filter(|child| child.parent == Some(node.entity) && !child.is_light)
