@@ -239,7 +239,23 @@ impl Runtime {
 
     /// Updates engine input only when the application UI does not capture the mouse.
     pub(crate) fn handle_input_event(&mut self, event: InputEvent, capture_mouse: bool) {
-        if !capture_mouse {
+        // Once the engine receives a press, keep the gesture alive until its
+        // release even if the pointer crosses an interactive UI window.
+        let continuing_gesture = match event {
+            InputEvent::MouseMotion(_) => [
+                crate::input::MouseButton::Left,
+                crate::input::MouseButton::Right,
+                crate::input::MouseButton::Middle,
+            ]
+            .into_iter()
+            .any(|button| self.input.is_mouse_button_down(button)),
+            InputEvent::MouseButton { button, pressed: false } => {
+                self.input.is_mouse_button_down(button)
+            }
+            InputEvent::Key { key, pressed: false } => self.input.is_key_down(key),
+            _ => false,
+        };
+        if !capture_mouse || continuing_gesture {
             self.input.update_event(event);
         }
     }
