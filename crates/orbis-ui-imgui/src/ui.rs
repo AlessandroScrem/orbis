@@ -373,16 +373,16 @@ impl Ui for ImguiUi<'_> {
 
 fn icon_glyph(icon: UiIcon) -> &'static str {
     match icon {
-        UiIcon::MeshRoot => "\\u{EBD3}",
-        UiIcon::Mesh => "\\u{EBD2}",
-        UiIcon::SelectedMesh => "\\u{EBD4}",
-        UiIcon::Light => "\\u{EA61}",
-        UiIcon::Folder => "\\u{EAF7}",
-        UiIcon::Add => "\\u{EA60}",
-        UiIcon::Clear => "\\u{EAC0}",
-        UiIcon::Visibility => "\\u{EA70}",
-        UiIcon::Delete => "\\u{EA81}",
-        UiIcon::Properties => "\\u{EAF8}",
+        UiIcon::MeshRoot => "\u{EBD3}",
+        UiIcon::Mesh => "\u{EBD2}",
+        UiIcon::SelectedMesh => "\u{EBD4}",
+        UiIcon::Light => "\u{EA61}",
+        UiIcon::Folder => "\u{EAF7}",
+        UiIcon::Add => "\u{EA60}",
+        UiIcon::Clear => "\u{EAC0}",
+        UiIcon::Visibility => "\u{EA70}",
+        UiIcon::Delete => "\u{EA81}",
+        UiIcon::Properties => "\u{EAF8}",
     }
 }
 
