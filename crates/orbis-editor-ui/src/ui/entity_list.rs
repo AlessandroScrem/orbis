@@ -132,7 +132,7 @@ fn draw_node_abstract(
 
     ui.tree_node_row(
         &desc,
-        &mut |ui| {
+        &mut |ui, opened| {
             ui.same_line();
             let mut selected = selection.contains(&node.entity);
             if ui.selectable_icon(icon, &node.name, &mut selected) {
@@ -140,10 +140,11 @@ fn draw_node_abstract(
             }
             ui.same_line();
             abstract_row_actions(ui, node, action);
-        },
-        &mut |ui| {
-            for child in &children {
-                draw_node_abstract(ui, child, hierarchy, selection, action);
+
+            if opened {
+                for child in &children {
+                    draw_node_abstract(ui, child, hierarchy, selection, action);
+                }
             }
         },
     );
