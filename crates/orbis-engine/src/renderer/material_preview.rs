@@ -578,6 +578,12 @@ mod tests {
     }
 
     #[test]
+    fn material_preview_renderer_builds_hdr_and_display_pipelines() {
+        let gpu = crate::test_utils::get_gpu_context_test();
+        let _renderer = super::MaterialPreviewRenderer::new(gpu.device);
+    }
+
+    #[test]
     fn cached_preview_is_published_when_selection_changes() {
         let first = MaterialId::new(1);
         let second = MaterialId::new(2);
