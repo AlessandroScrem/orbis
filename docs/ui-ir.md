@@ -52,16 +52,17 @@ contract are reviewed and extended.
 
 1. Add deterministic headless interaction tests for the migrated panels,
    including material edits and texture-slot selection.
-2. Remove the mixed immediate-mode callback from the Engine/Runtime frame path
-   once no legacy application UI consumer remains.
-3. Remove the remaining immediate-mode contract and backend methods when no
-   internal consumer needs them.
+2. Remove the remaining immediate-mode `Ui` contract from the public Engine
+   API after migrating or explicitly retiring legacy Engine consumers.
+3. Add deterministic headless interaction tests for menu actions and viewport
+   region selection.
 4. Implement a second toolkit backend to validate the abstraction.
 
-The editor composition, editor session, and `PlatformUi` contract now exchange
-only `UiTree` and `UiInteraction`. The Engine still uses an internal mixed-frame
-adapter to keep the ImGui frame lifecycle intact during this transition; the
-immediate-mode `Ui` trait remains available to legacy Engine consumers.
+The editor composition, editor session, and `PlatformUi` contract exchange
+only `UiTree` and `UiInteraction`. The Engine now builds the tree through the
+native IR backend path; the mixed-frame callback and its backend contract have
+been removed. The immediate-mode `Ui` trait remains available only for the
+legacy `tick_ui` Engine entry point and can be removed in a later cleanup.
 
 The IR is not intended to model every native toolkit feature. Backend-specific
 custom drawing remains an explicit escape hatch rather than becoming part of
