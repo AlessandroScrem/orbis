@@ -55,12 +55,13 @@ impl EditorUiComposition {
         let mut context = AbstractUiContext { commands };
         self.viewport.build_abstract(ui, commands);
         self.menu_bar.build_abstract(ui, &mut context);
-        self.settings.build_abstract(ui, commands, snapshot);
+        let mut settings_tree = self.settings.build_ir(snapshot);
         let (material_preview, mut tree) = self.properties.build_ir(
             snapshot.shadow_map,
             snapshot.material_preview,
             textures,
         );
+        tree.roots.extend(settings_tree.roots.drain(..));
         tree.roots.extend(self.entity_list.build_ir().roots);
         (material_preview, tree)
     }
@@ -71,6 +72,7 @@ impl EditorUiComposition {
         commands: &EditorCommandClient,
     ) {
         self.properties.handle_interactions(interactions, commands);
+        self.settings.handle_interactions(interactions, commands);
         self.entity_list.handle_interactions(interactions, commands);
     }
 }
