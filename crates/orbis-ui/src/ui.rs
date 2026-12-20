@@ -1,6 +1,6 @@
 use crate::{
     ChildDesc, DragConfig, MenuItemDesc, SliderConfig, TabBarDesc, TreeNodeDesc,
-    UiPainter, UiPointerButton, UiKey, UiStyleColor, UiColor, UiTextureId, WindowDesc, UiInput,
+    UiPainter, UiPointerButton, UiKey, UiStyleColor, UiColor, UiIcon, UiTextureId, WindowDesc, UiInput,
 };
 
 /// Toolkit-independent operations used to compose ORBIS application UI.
@@ -45,6 +45,8 @@ pub trait Ui {
     fn color_edit4(&mut self, label: &str, value: &mut [f32; 4]) -> bool;
     fn combo(&mut self, label: &str, options: &[&str], selected: &mut usize) -> bool;
     fn selectable(&mut self, label: &str, selected: &mut bool) -> bool;
+    fn selectable_icon(&mut self, icon: UiIcon, label: &str, selected: &mut bool) -> bool;
+    fn icon_button(&mut self, icon: UiIcon, id: &str) -> bool;
     fn menu_item(&mut self, desc: &MenuItemDesc) -> bool;
     fn collapsing_header(&mut self, label: &str, default_open: bool) -> bool;
     fn image(&mut self, texture: UiTextureId, size: [f32; 2]);
