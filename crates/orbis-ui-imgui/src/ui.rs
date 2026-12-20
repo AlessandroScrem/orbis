@@ -534,6 +534,16 @@ fn render_ir_nodes(
                         render_ir_nodes(ui, &node.children, interactions);
                     });
                 }
+                orbis_ui::UiNodeKind::MenuBar => {
+                    ui.main_menu_bar(&mut |ui| {
+                        render_ir_nodes(ui, &node.children, interactions);
+                    });
+                }
+                orbis_ui::UiNodeKind::Menu { label } => {
+                    ui.menu(label, &mut |ui| {
+                        render_ir_nodes(ui, &node.children, interactions);
+                    });
+                }
                 orbis_ui::UiNodeKind::Toolbar { alignment } => {
                     if *alignment == orbis_ui::UiAlignment::End {
                         let width = node.children.iter().map(estimated_ir_width).sum::<f32>();
