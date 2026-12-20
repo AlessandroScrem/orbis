@@ -115,9 +115,11 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let (connection, channels) = EditorConnection::new();
     let app = App::new(channels);
     let ui_factory = Box::new(EditorUiFactory::new(connection));
-    let engine = Engine::new_with_ui_backend_factory(
-        app,
-        Box::new(ImguiBackendFactory),
-    );
+    let backend: Box<dyn orbis_ui_wgpu::UiWgpuBackendFactory> =
+        match args.value_of("UI_BACKEND").unwrap_or("imgui") {
+            "egui" => Box::new(EguiBackendFactory),
+            _ => Box::new(ImguiBackendFactory),
+        };
+    let engine = Engine::new_with_ui_backend_factory(app, backend);
     orbis_platform::run(engine, ui_factory, width, height)
 }
