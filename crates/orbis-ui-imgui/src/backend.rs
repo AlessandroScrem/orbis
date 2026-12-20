@@ -150,7 +150,8 @@ impl ImguiBackend {
         texture_format: TextureFormat,
     ) -> Self {
         let mut context = imgui::Context::create();
-        context.set_ini_filename(None);
+        context.io_mut().config_flags |= imgui::ConfigFlags::DOCKING_ENABLE;
+        context.style_mut().use_dark_colors();
         let renderer = ImguiRenderer::new(&mut context, device, queue, texture_format);
 
         Self {
@@ -333,6 +334,9 @@ impl orbis_ui::UiBackend for ImguiBackend {
             ..*input
         };
         let native_ui = context.frame();
+        unsafe {
+            imgui::sys::igDockSpaceOverViewport(0, std::ptr::null(), 0, std::ptr::null());
+        }
         let mut ui = super::ui::ImguiUi::new(native_ui, &renderer.textures, input);
         content(&mut ui);
     }
