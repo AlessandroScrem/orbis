@@ -138,8 +138,10 @@ fn draw_node_abstract(
             if ui.selectable_icon(icon, &node.name, &mut selected) {
                 update_abstract_selection(ui, node.entity, selection);
             }
-            ui.same_line();
-            abstract_row_actions(ui, node, action);
+            if node.parent.is_none() {
+                ui.same_line();
+                abstract_row_actions(ui, node, action);
+            }
 
             if opened {
                 for child in &children {
@@ -202,46 +204,52 @@ fn abstract_row_actions(
     node: &HierarchyNode,
     action: &mut Option<EditorCommand>,
 ) {
-    ui.horizontal(&mut |ui| {
-        if ui.icon_button(UiIcon::Visibility, &format!("visibility_{}", node.entity)) {
-            *action = Some(EditorCommand::Entity(EntityCommand::SetEnabled {
-                entity: node.entity,
-                enabled: !node.visible,
-            }));
-        }
-        if ui.is_item_hovered() {
-            ui.tooltip_text(if node.visible { "Hide entity" } else { "Show entity" });
-        }
+    use orbis_ui::UiIcon;
 
-        if ui.icon_button(UiIcon::Add, &format!("add_{}", node.entity)) {
-            if node.is_light {
-                *action = Some(EditorCommand::Entity(EntityCommand::AddLight));
-            } else if let Some(path) = crate::ui::menu_bar::file_open(
-                crate::ui::menu_bar::FileFilter::Gltf,
-            ) {
-                *action = Some(EditorCommand::Asset(AssetCommand::LoadGltf(path)));
-            }
-        }
-        if ui.is_item_hovered() {
-            ui.tooltip_text(if node.is_light { "Add light" } else { "Load glTF" });
-        }
+    // Keep the controls at the right edge, as in the original ImGui tree view.
+    let icon_width = ui.calc_text_size("\u{EA81}")[0] + 8.0;
+    let spacing = 4.0;
+    let toolbar_width = icon_width * 4.0 + spacing * 3.0;
+    ui.same_line_at(ui.window_content_region_max()[0] - toolbar_width);
 
-        if ui.icon_button(UiIcon::Delete, &format!("delete_{}", node.entity)) {
-            *action = Some(EditorCommand::Entity(EntityCommand::Remove {
-                entities: vec![node.entity],
-            }));
+    if ui.icon_button(UiIcon::Visibility, &format!("visibility_{}", node.entity)) {
+        *action = Some(EditorCommand::Entity(EntityCommand::SetEnabled {
+            entity: node.entity,
+            enabled: !node.visible,
+        }));
+    }
+    if ui.is_item_hovered() {
+        ui.tooltip_text(if node.visible { "Hide" } else { "Show" });
+    }
+    ui.same_line();
+    if ui.icon_button(UiIcon::Add, &format!("add_{}", node.entity)) {
+        if node.is_light {
+            *action = Some(EditorCommand::Entity(EntityCommand::AddLight));
+        } else if let Some(path) = crate::ui::menu_bar::file_open(
+            crate::ui::menu_bar::FileFilter::Gltf,
+        ) {
+            *action = Some(EditorCommand::Asset(AssetCommand::LoadGltf(path)));
         }
-        if ui.is_item_hovered() {
-            ui.tooltip_text("Delete entity");
-        }
-
-        if ui.icon_button(UiIcon::Properties, &format!("properties_{}", node.entity)) {
-            *action = Some(EditorCommand::Selection(SelectionCommand::Select {
-                entities: vec![node.entity],
-            }));
-        }
-        if ui.is_item_hovered() {
-            ui.tooltip_text("Show properties");
-        }
-    });
+    }
+    if ui.is_item_hovered() {
+        ui.tooltip_text(if node.is_light { "Add Light" } else { "Add glTF / GLB" });
+    }
+    ui.same_line();
+    if ui.icon_button(UiIcon::Delete, &format!("delete_{}", node.entity)) {
+        *action = Some(EditorCommand::Entity(EntityCommand::Remove {
+            entities: vec![node.entity],
+        }));
+    }
+    if ui.is_item_hovered() {
+        ui.tooltip_text("Delete entity");
+    }
+    ui.same_line();
+    if ui.icon_button(UiIcon::Properties, &format!("properties_{}", node.entity)) {
+        *action = Some(EditorCommand::Selection(SelectionCommand::Select {
+            entities: vec![node.entity],
+        }));
+    }
+    if ui.is_item_hovered() {
+        ui.tooltip_text("Properties");
+    }
 }
