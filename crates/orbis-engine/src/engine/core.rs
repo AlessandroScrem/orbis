@@ -263,7 +263,7 @@ impl<A: Application> Engine<A> {
 
         app.on_update(requests);
         runtime.sync_gpu_assets(app.asset_store_mut(), runtime_requests);
-        let ui_snapshot = runtime.update_ui(app.asset_store());
+        runtime.update_ui(app.asset_store());
         app.on_events(requests);
         let interactions = runtime.build_ui_ir(frame, tree);
         runtime.set_material_preview(None);
