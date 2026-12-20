@@ -26,15 +26,16 @@ impl PropertyUi {
     pub(crate) fn build_ir(
         &mut self,
         shadow_map: Option<orbis_ui::UiTextureId>,
+        material_preview_texture: Option<orbis_ui::UiTextureId>,
         textures: &[orbis_app::editor::TextureData],
-    ) -> UiTree {
+    ) -> (Option<MaterialId>, UiTree) {
         let mut children = Vec::new();
         let Some(inspector) = self.draft.as_ref() else {
             children.push(label("selection.count", format!("{} entities selected", self.selection.len())));
             for (index, entity) in self.selection.iter().enumerate() {
                 children.push(label(format!("selection.{index}"), format!("Entity: {entity}")));
             }
-            return UiTree::new(vec![panel("properties", "Properties", [620.0, 560.0], children)]);
+            return (None, UiTree::new(vec![panel("properties", "Properties", [620.0, 560.0], children)]));
         };
 
         children.push(label("properties.entity", format!("{}  [#{}]", inspector.name, inspector.entity)));
@@ -263,7 +264,8 @@ impl PropertyUi {
                         ));
                     }
                     if self.material_preview.is_some() {
-                        if let Some(texture) = self.material_preview.and(shadow_map) {
+                        if let Some(texture) = material_preview_texture {
+                            nodes.push(label("properties.material.preview.label", "Material Preview".into()));
                             nodes.push(UiNode::new(
                                 "properties.material.preview",
                                 UiNodeKind::Image { texture, size: [180.0, 180.0] },
@@ -300,7 +302,7 @@ impl PropertyUi {
                 }
             }
         }
-        UiTree::new(vec![panel("properties", "Properties", [620.0, 560.0], children)])
+        (self.material_preview, UiTree::new(vec![panel("properties", "Properties", [620.0, 560.0], children)]))
     }
 
     pub(crate) fn build_material_legacy(
