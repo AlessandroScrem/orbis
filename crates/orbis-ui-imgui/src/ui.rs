@@ -237,7 +237,11 @@ impl Ui for ImguiUi<'_> {
 
     fn with_id(&mut self, id: &str, content: &mut dyn FnMut(&mut dyn Ui)) {
         let _id = self.ui.push_id(id);
-        self.nested(content);
+        let mut nested = Self::new(self.ui, self.textures, self.input, self.codicon_font);
+        nested.horizontal = self.horizontal;
+        nested.has_item = self.has_item;
+        content(&mut nested);
+        self.has_item = nested.has_item;
     }
 
     fn with_style_color(
