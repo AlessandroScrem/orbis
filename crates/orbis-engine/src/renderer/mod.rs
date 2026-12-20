@@ -7,6 +7,7 @@ pub(crate) mod rendergraph;
 pub(crate) mod renderpass;
 pub(crate) mod scene_renderer;
 pub(crate) mod transient_pool;
+pub(crate) mod ui_texture;
 pub(crate) mod uniform;
 
 pub use frame_input::RenderFrameInput;
