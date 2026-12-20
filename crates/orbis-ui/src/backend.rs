@@ -1,4 +1,4 @@
-use crate::{UiEvent, UiInput, UiInteraction, UiTree};
+use crate::{UiEvent, UiInput};
 
 /// Per-frame information supplied by the host before building UI.
 #[derive(Clone, Copy, Debug, PartialEq)]
