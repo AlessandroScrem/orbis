@@ -119,17 +119,6 @@ impl Runtime {
         runtime
     }
 
-    pub(crate) fn build_ui(
-        &mut self,
-        frame: UiFrameInfo,
-        content: &mut dyn FnMut(&mut dyn Ui),
-    ) {
-        if let Some(backend) = self.ui_backend.as_mut() {
-            backend.begin_frame(frame);
-            backend.build(content);
-        }
-    }
-
     pub(crate) fn build_ui_ir(
         &mut self,
         frame: UiFrameInfo,
