@@ -1,4 +1,4 @@
-use crate::{Ui, UiEvent, UiInput, UiInteraction, UiTree};
+use crate::{UiEvent, UiInput, UiInteraction, UiTree};
 
 /// Per-frame information supplied by the host before building UI.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -19,9 +19,6 @@ pub trait UiBackend {
 
     /// Starts a UI frame using host-provided timing and surface dimensions.
     fn begin_frame(&mut self, frame: UiFrameInfo);
-
-    /// Builds the application UI for the current frame.
-    fn build(&mut self, content: &mut dyn FnMut(&mut dyn Ui));
 
     /// Returns the input/capture state produced by the backend.
     fn input(&self) -> UiInput;
