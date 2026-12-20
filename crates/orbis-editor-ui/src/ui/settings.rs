@@ -132,14 +132,6 @@ impl SettingsUi {
         ibl_nodes.push(button("settings.ibl.add", "Add IBL", "settings.ibl.add"));
         sections.push(section("settings.ibl", "IBL", ibl_nodes));
 
-        if let Some(shadow_map) = snapshot.shadow_map {
-            sections.push(section("settings.shadow", "Shadow Map", vec![
-                UiNode::new("settings.shadow.image", UiNodeKind::Image {
-                    texture: shadow_map, size: [120.0, 120.0],
-                }),
-            ]));
-        }
-
         sections.push(section("settings.camera", "Camera", vec![
             label("settings.camera.fov_value", format!("FOV: {:.1}", settings.camera_fov)),
             button("settings.camera.recenter", "Recenter", "settings.camera.recenter"),
@@ -376,6 +368,7 @@ mod tests {
             find(nodes, "settings.ibl.add").map(|node| &node.kind),
             Some(UiNodeKind::Button { action, .. }) if action.as_str() == "settings.ibl.add"
         ));
+        assert!(find(nodes, "settings.shadow.image").is_none());
     }
 }
 
