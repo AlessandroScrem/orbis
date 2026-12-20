@@ -557,6 +557,54 @@ mod tests {
     use crate::assets::MaterialId;
 
     #[test]
+    fn material_preview_keeps_hdr_source_and_exposes_rgba8_display_target() {
+        let gpu = crate::test_utils::get_gpu_context_test();
+        let display_layout = gpu.device.create_bind_group_layout(
+            &wgpu::BindGroupLayoutDescriptor {
+                label: Some("Material Preview UI Display Test Layout"),
+                entries: &[
+                    wgpu::BindGroupLayoutEntry {
+                        binding: 0,
+                        visibility: wgpu::ShaderStages::FRAGMENT,
+                        ty: wgpu::BindingType::Sampler(wgpu::SamplerBindingType::Filtering),
+                        count: None,
+                    },
+                    wgpu::BindGroupLayoutEntry {
+                        binding: 1,
+                        visibility: wgpu::ShaderStages::FRAGMENT,
+                        ty: wgpu::BindingType::Texture {
+                            sample_type: wgpu::TextureSampleType::Float { filterable: true },
+                            view_dimension: wgpu::TextureViewDimension::D2,
+                            multisampled: false,
+                        },
+                        count: None,
+                    },
+                ],
+            },
+        );
+
+        let target = super::MaterialPreviewTarget::new(gpu.device, &display_layout);
+
+        assert_eq!(target.target.format(), wgpu::TextureFormat::Rgba16Float);
+        assert_eq!(
+            target.display_target.format(),
+            wgpu::TextureFormat::Rgba8Unorm
+        );
+        assert!(
+            target
+                .display_target
+                .usage()
+                .contains(wgpu::TextureUsages::RENDER_ATTACHMENT)
+        );
+        assert!(
+            target
+                .display_target
+                .usage()
+                .contains(wgpu::TextureUsages::TEXTURE_BINDING)
+        );
+    }
+
+    #[test]
     fn cached_preview_is_published_when_selection_changes() {
         let first = MaterialId::new(1);
         let second = MaterialId::new(2);
