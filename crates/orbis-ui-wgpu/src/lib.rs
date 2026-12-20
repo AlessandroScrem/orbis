@@ -62,8 +62,8 @@ mod tests {
     use super::{UiWgpuBackend, UiWgpuBackendFactory};
     use orbis_ui::{
         ChildDesc, DragConfig, MenuItemDesc, SliderConfig, TabBarDesc, TreeNodeDesc,
-        Ui, UiBackend, UiColor, UiEvent, UiFrameInfo, UiIcon, UiInput, UiKey, UiPainter,
-        UiPointerButton, UiRect, UiStyleColor, UiTextureId, WindowDesc,
+        Ui, UiBackend, UiColor, UiEvent, UiFrameInfo, UiIcon, UiInput, UiInteraction, UiIrBackend, UiKey, UiPainter,
+        UiPointerButton, UiRect, UiStyleColor, UiTextureId, UiTree, WindowDesc,
     };
 
     /// A runtime backend used to validate the toolkit-neutral lifecycle.
