@@ -24,8 +24,15 @@ fn tone_map_aces(color: vec3<f32>) -> vec3<f32> {
     return clamp(numerator / denominator, vec3<f32>(0.0), vec3<f32>(1.0));
 }
 
+fn linear_to_srgb(color: vec3<f32>) -> vec3<f32> {
+    let low = color * 12.92;
+    let high = 1.055 * pow(color, vec3<f32>(1.0 / 2.4)) - vec3<f32>(0.055);
+    return select(low, high, color > vec3<f32>(0.0031308));
+}
+
 @fragment
 fn fs_main(@location(0) uv: vec2<f32>) -> @location(0) vec4<f32> {
     let hdr = textureSampleLevel(source_texture, source_sampler, uv, 0.0).rgb;
-    return vec4<f32>(tone_map_aces(max(hdr, vec3<f32>(0.0))), 1.0);
+    let mapped = tone_map_aces(max(hdr, vec3<f32>(0.0)));
+    return vec4<f32>(linear_to_srgb(mapped), 1.0);
 }
