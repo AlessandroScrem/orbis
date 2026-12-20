@@ -150,6 +150,11 @@ pub enum UiInteraction {
         widget: WidgetId,
         action: UiActionId,
     },
+    Selection {
+        widget: WidgetId,
+        action: UiActionId,
+        additive: bool,
+    },
     ValueChanged {
         widget: WidgetId,
         value: UiValue,
