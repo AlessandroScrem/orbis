@@ -283,7 +283,7 @@ fn configure_fonts(context: &mut imgui::Context) -> imgui::FontId {
     context.fonts().add_font(&[
         imgui::FontSource::DefaultFontData {
             config: Some(imgui::FontConfig {
-                size_pixels: 16.0,
+                size_pixels: 13.0,
                 oversample_h: 1,
                 pixel_snap_h: true,
                 ..Default::default()
@@ -291,7 +291,7 @@ fn configure_fonts(context: &mut imgui::Context) -> imgui::FontId {
         },
         imgui::FontSource::TtfData {
             data: include_bytes!("../assets/fonts/codicon.ttf"),
-            size_pixels: 18.0,
+            size_pixels: 9.0,
             config: Some(imgui::FontConfig {
                 pixel_snap_h: true,
                 oversample_h: 1,
