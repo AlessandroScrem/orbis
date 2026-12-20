@@ -1,5 +1,4 @@
 use super::ui_commands::UiCommands;
-use crate::ui::properties_material_abstract;
 use orbis_app::editor::{EntityId, InspectorData, InspectorSection, MaterialId};
 use orbis_ui::{UiActionId, UiInteraction, UiNode, UiNodeKind, UiTree, UiValue};
 
@@ -94,7 +93,7 @@ impl PropertyUi {
                                 format!("properties.material.{material_id}.base_color"),
                                 UiNodeKind::ColorEdit4 {
                                     label: "Base Color".into(),
-                                    value: material.desc.base_color_factor.into(),
+                                    value: [material.desc.base_color_factor.x, material.desc.base_color_factor.y, material.desc.base_color_factor.z, material.desc.base_color_factor.w],
                                 },
                             ),
                             drag_material(
@@ -117,7 +116,7 @@ impl PropertyUi {
                                 format!("properties.material.{material_id}.emission"),
                                 UiNodeKind::ColorEdit4 {
                                     label: "Emission".into(),
-                                    value: material.desc.emissive_factor.into(),
+                                    value: [material.desc.emissive_factor.x, material.desc.emissive_factor.y, material.desc.emissive_factor.z, material.desc.emissive_factor.w],
                                 },
                             ),
                         ];
@@ -305,55 +304,6 @@ impl PropertyUi {
             }
         }
         (self.material_preview, UiTree::new(vec![panel("properties", "Properties", [620.0, 560.0], children)]))
-    }
-
-    pub(crate) fn build_material_legacy(
-        &mut self,
-        ui: &mut dyn orbis_ui::Ui,
-        commands: &orbis_app::editor::EditorCommandClient,
-        material_preview_texture: Option<orbis_ui::UiTextureId>,
-        textures: &[orbis_app::editor::TextureData],
-    ) -> Option<MaterialId> {
-        use orbis_app::editor::InspectorSection;
-        use orbis_ui::WindowDesc;
-
-        let materials = self.draft.as_mut().and_then(|inspector| {
-            inspector.sections.iter_mut().find_map(|section| match section {
-                InspectorSection::Materials(materials) => Some(materials),
-                _ => None,
-            })
-        });
-        let Some(materials) = materials else {
-            self.material_preview = None;
-            return None;
-        };
-
-        if !materials.iter().any(|material| Some(material.id) == self.material_preview) {
-            self.material_preview = None;
-        }
-        let mut selected_preview = self.material_preview;
-        let mut window = WindowDesc::new("Material Properties");
-        window.size = Some([620.0, 560.0]);
-        ui.window(&window, &mut |ui| {
-            for material in &mut *materials {
-                let mut selected = selected_preview == Some(material.id);
-                if ui.selectable(&material.name, &mut selected) {
-                    selected_preview = Some(material.id);
-                }
-                if ui.collapsing_header(&format!("{} Properties", material.name), false)
-                    && properties_material_abstract::draw(ui, material, textures)
-                {
-                    properties_material_abstract::send_update(commands, material);
-                }
-            }
-            if selected_preview.is_some() && let Some(texture) = material_preview_texture {
-                ui.separator();
-                ui.text("Material Preview");
-                ui.image(texture, [180.0, 180.0]);
-            }
-        });
-        self.material_preview = selected_preview;
-        selected_preview
     }
 
     pub(crate) fn handle_interactions(
