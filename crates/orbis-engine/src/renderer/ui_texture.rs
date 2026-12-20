@@ -1,4 +1,3 @@
-use crate::assets::texture_asset::ColorSpace;
 use std::num::NonZeroU64;
 use std::sync::Arc;
 
@@ -78,12 +77,12 @@ impl UiTexturePresenter {
         source: &Arc<wgpu::Texture>,
         source_view: &Arc<wgpu::TextureView>,
         extent: wgpu::Extent3d,
-        format: ColorSpace,
+        format: wgpu::TextureFormat,
     ) -> Option<(Arc<wgpu::Texture>, Arc<wgpu::TextureView>)> {
         if extent.depth_or_array_layers != 1 || !is_presentable(format) {
             return None;
         }
-        if format == ColorSpace::Rgba8 {
+        if format == wgpu::TextureFormat::Rgba8Unorm {
             return Some((source.clone(), source_view.clone()));
         }
 
@@ -99,7 +98,7 @@ impl UiTexturePresenter {
             view_formats: &[],
         }));
         let display_view = Arc::new(display.create_view(&Default::default()));
-        let tone_map = if matches!(format, ColorSpace::Rgbaf16 | ColorSpace::Rgbaf32) {
+        let tone_map = if matches!(format, wgpu::TextureFormat::Rgba16Float | wgpu::TextureFormat::Rgba32Float) {
             1_u32
         } else {
             0_u32
@@ -153,17 +152,19 @@ impl UiTexturePresenter {
     }
 }
 
-fn is_presentable(format: ColorSpace) -> bool {
+fn is_presentable(format: wgpu::TextureFormat) -> bool {
     matches!(
         format,
-        ColorSpace::Rgba8 | ColorSpace::Srgba8 | ColorSpace::Rgbaf16 | ColorSpace::Rgbaf32
+        wgpu::TextureFormat::Rgba8Unorm
+            | wgpu::TextureFormat::Rgba8UnormSrgb
+            | wgpu::TextureFormat::Rgba16Float
+            | wgpu::TextureFormat::Rgba32Float
     )
 }
 
 #[cfg(test)]
 mod tests {
     use super::is_presentable;
-    use crate::assets::texture_asset::ColorSpace;
     use std::sync::Arc;
 
     #[test]
@@ -171,12 +172,12 @@ mod tests {
         let gpu = crate::test_utils::get_gpu_context_test();
         let presenter = super::UiTexturePresenter::new(gpu.device);
         let formats = [
-            (ColorSpace::Srgba8, wgpu::TextureFormat::Rgba8UnormSrgb),
-            (ColorSpace::Rgbaf16, wgpu::TextureFormat::Rgba16Float),
-            (ColorSpace::Rgbaf32, wgpu::TextureFormat::Rgba32Float),
+            wgpu::TextureFormat::Rgba8UnormSrgb,
+            wgpu::TextureFormat::Rgba16Float,
+            wgpu::TextureFormat::Rgba32Float,
         ];
 
-        for (color_space, format) in formats {
+        for format in formats {
             let texture = Arc::new(gpu.device.create_texture(&wgpu::TextureDescriptor {
                 label: Some("UI Texture Presentation Test Source"),
                 size: wgpu::Extent3d {
@@ -203,7 +204,7 @@ mod tests {
                         height: 4,
                         depth_or_array_layers: 1,
                     },
-                    color_space,
+                    format,
                 )
                 .expect("supported color texture should be presented");
 
@@ -213,11 +214,11 @@ mod tests {
 
     #[test]
     fn only_color_texture_formats_are_exposed_as_ui_images() {
-        assert!(is_presentable(ColorSpace::Rgba8));
-        assert!(is_presentable(ColorSpace::Srgba8));
-        assert!(is_presentable(ColorSpace::Rgbaf16));
-        assert!(is_presentable(ColorSpace::Rgbaf32));
-        assert!(!is_presentable(ColorSpace::Rg32ui));
-        assert!(!is_presentable(ColorSpace::Depth32f));
+        assert!(is_presentable(wgpu::TextureFormat::Rgba8Unorm));
+        assert!(is_presentable(wgpu::TextureFormat::Rgba8UnormSrgb));
+        assert!(is_presentable(wgpu::TextureFormat::Rgba16Float));
+        assert!(is_presentable(wgpu::TextureFormat::Rgba32Float));
+        assert!(!is_presentable(wgpu::TextureFormat::Rg32Uint));
+        assert!(!is_presentable(wgpu::TextureFormat::Depth32Float));
     }
 }
