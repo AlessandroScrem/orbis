@@ -603,12 +603,12 @@ mod tests {
 
         properties.handle_interactions(&interactions, &connection.commands);
 
-        assert!(matches!(
-            channels.command_rx.try_recv(),
-            Ok(EditorCommand::Entity(orbis_app::editor::EntityCommand::SetTransform {
-                entity: 42,
-                transform: TransformData { translation: [1.0, 2.0, 3.0], .. },
-            }))
-        ));
+        match channels.command_rx.try_recv() {
+            Ok(EditorCommand::Entity(orbis_app::editor::EntityCommand::SetTransform { entity, transform })) => {
+                assert_eq!(entity, 42);
+                assert_eq!(transform.translation, [1.0, 2.0, 3.0]);
+            }
+            command => panic!("unexpected command: {command:?}"),
+        }
     }
 }
