@@ -23,18 +23,6 @@ pub trait UiBackend {
     /// Builds the application UI for the current frame.
     fn build(&mut self, content: &mut dyn FnMut(&mut dyn Ui));
 
-    /// Builds legacy widgets and a semantic IR tree in one native UI frame.
-    ///
-    /// Backends that do not support mixed rendering may keep the legacy UI;
-    /// the default implementation intentionally returns no IR interactions.
-    fn build_with_ir(
-        &mut self,
-        content: &mut dyn FnMut(&mut dyn Ui) -> UiTree,
-    ) -> Vec<UiInteraction> {
-        self.build(&mut |ui| { let _ = content(ui); });
-        Vec::new()
-    }
-
     /// Returns the input/capture state produced by the backend.
     fn input(&self) -> UiInput;
 }
