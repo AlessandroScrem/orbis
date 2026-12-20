@@ -75,8 +75,7 @@ impl PropertyUi {
             }
 
             let entity = inspector.entity;
-            ui.disabled(&mut |ui| {
-                for section in &mut inspector.sections {
+            for section in &mut inspector.sections {
                     match section {
                         InspectorSection::Transform(transform) => {
                             if ui.collapsing_header("Transform", true) {
@@ -202,8 +201,7 @@ impl PropertyUi {
                             }
                         }
                     }
-                }
-            });
+            }
         });
         self.material_preview = material_preview;
         material_preview
