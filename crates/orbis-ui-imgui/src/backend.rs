@@ -390,7 +390,7 @@ impl orbis_ui::UiBackend for ImguiBackend {
     }
 
     fn build(&mut self, content: &mut dyn FnMut(&mut dyn orbis_ui::Ui)) {
-        let ImguiBackend { context, renderer, input, codicon_font, region_selection_start } = self;
+        let ImguiBackend { context, renderer, input, codicon_font } = self;
         let input = orbis_ui::UiInput {
             pointer_captured: context.io().want_capture_mouse,
             keyboard_captured: context.io().want_capture_keyboard,
@@ -407,7 +407,7 @@ impl orbis_ui::UiBackend for ImguiBackend {
         &mut self,
         content: &mut dyn FnMut(&mut dyn orbis_ui::Ui) -> orbis_ui::UiTree,
     ) -> Vec<orbis_ui::UiInteraction> {
-        let ImguiBackend { context, renderer, input, codicon_font } = self;
+        let ImguiBackend { context, renderer, input, codicon_font, region_selection_start } = self;
         let input = orbis_ui::UiInput {
             pointer_captured: context.io().want_capture_mouse,
             keyboard_captured: context.io().want_capture_keyboard,
@@ -427,7 +427,7 @@ impl orbis_ui::UiBackend for ImguiBackend {
 
 impl orbis_ui::UiIrBackend for ImguiBackend {
     fn render(&mut self, tree: &orbis_ui::UiTree) -> Vec<orbis_ui::UiInteraction> {
-        let ImguiBackend { context, renderer, input, codicon_font } = self;
+        let ImguiBackend { context, renderer, input, codicon_font, region_selection_start } = self;
         let input = orbis_ui::UiInput {
             pointer_captured: context.io().want_capture_mouse,
             keyboard_captured: context.io().want_capture_keyboard,
