@@ -40,7 +40,7 @@ impl PlatformUi for EditorUiFrontend {
         &mut self,
         ui: &mut dyn orbis_engine::Ui,
         snapshot: &orbis_engine::EngineUiSnapshot,
-    ) -> Option<u32> {
+    ) -> (Option<u32>, orbis_ui::UiTree) {
         let frame = &snapshot.frame;
         let resources = &snapshot.resources;
         let to_editor = |value: &orbis_engine::engine::statistics::ResourceUsage| {
@@ -75,8 +75,10 @@ impl PlatformUi for EditorUiFrontend {
             shadow_map: snapshot.shadow_map,
             material_preview: snapshot.material_preview,
         };
-        self.session
-            .build(ui, &editor_snapshot)
-            .map(|material| material.raw())
+        self.session.build(ui, &editor_snapshot)
+    }
+
+    fn handle_interactions(&mut self, interactions: &[orbis_ui::UiInteraction]) {
+        self.session.handle_interactions(interactions);
     }
 }
