@@ -239,6 +239,40 @@ impl<A: Application> Engine<A> {
         window_title
     }
 
+    pub(crate) fn tick_ui_ir(
+        &mut self,
+        minimized: bool,
+        frame: UiFrameInfo,
+        tree: &orbis_ui::UiTree,
+    ) -> (Option<String>, Vec<orbis_ui::UiInteraction>) {
+        let Self {
+            app,
+            requests,
+            runtime_requests,
+            runtime,
+            ..
+        } = self;
+        let Some(runtime) = runtime else {
+            return (None, Vec::new());
+        };
+
+        let window_title = Self::process_frame_events(app, requests, runtime_requests, runtime);
+        if minimized {
+            return (window_title, Vec::new());
+        }
+
+        app.on_update(requests);
+        runtime.sync_gpu_assets(app.asset_store_mut(), runtime_requests);
+        let ui_snapshot = runtime.update_ui(app.asset_store());
+        app.on_events(requests);
+        let interactions = runtime.build_ui_ir(frame, tree);
+        runtime.set_material_preview(None);
+        let render_input = app.render_data();
+        runtime.render(render_input, app.asset_store());
+        let _ = ui_snapshot;
+        (window_title, interactions)
+    }
+
     fn process_frame_events(
         app: &mut A,
         requests: &mut EngineRequestQueue,
