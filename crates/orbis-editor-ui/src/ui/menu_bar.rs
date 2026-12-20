@@ -1,4 +1,5 @@
 use orbis_app::editor::{AssetCommand, EditorCommand, SceneCommand, SceneSettingsData};
+use orbis_ui::{UiActionId, UiInteraction, UiNode, UiNodeKind, UiTree};
 use std::path::PathBuf;
 
 #[derive(Default)]
@@ -10,6 +11,122 @@ impl MenuBarUi {
     pub(crate) fn update(&mut self, commands: &super::ui_commands::UiCommands) {
         self.scene_settings = commands.scene_settings().clone();
     }
+
+    pub(crate) fn build_ir(&self) -> UiTree {
+        let mut file = vec![
+            menu_item("file.new", "New", "file.new"),
+            menu_item("file.open", "Open Scene", "file.open"),
+            menu_item("file.save_as", "Save As..", "file.save_as"),
+            menu_item("file.save", "Save", "file.save"),
+            UiNode::new("file.separator.1", UiNodeKind::Separator),
+            menu_item("file.demo_cube", "Create Demo Cube", "file.demo_cube"),
+            menu_item("file.load_gltf", "Load Gltf", "file.load_gltf"),
+            menu_item("file.add_ibl", "Add Ibl", "file.add_ibl"),
+            menu_item("file.clear", "Clear Scene", "file.clear"),
+            UiNode::new("file.separator.2", UiNodeKind::Separator),
+            menu_item("file.exit", "Exit", "file.exit"),
+            UiNode::new("file.separator.3", UiNodeKind::Separator),
+        ];
+
+        let recent = self.scene_settings.recent.iter().enumerate().map(|(index, (name, _))| {
+            menu_item(
+                format!("file.recent.{index}"),
+                name,
+                format!("file.recent.{index}"),
+            )
+        }).collect::<Vec<_>>();
+        let recent = if recent.is_empty() {
+            vec![UiNode::new(
+                "file.recent.empty",
+                UiNodeKind::MenuItem {
+                    label: "No recent files".into(),
+                    action: UiActionId::new("file.recent.empty"),
+                    enabled: false,
+                },
+            )]
+        } else {
+            recent
+        };
+        file.push(UiNode::new(
+            "file.recent",
+            UiNodeKind::Menu { label: "Recent Files".into() },
+        ).with_children(recent));
+
+        let edit = vec![
+            menu_item("edit.undo", "Undo", "edit.undo"),
+            menu_item("edit.redo", "Redo", "edit.redo"),
+        ];
+        let view = vec![menu_item("view.stats", "Show Stats", "view.stats")];
+
+        UiTree::new(vec![
+            UiNode::new("editor.menu_bar", UiNodeKind::MenuBar).with_children(vec![
+                UiNode::new("menu.file", UiNodeKind::Menu { label: "File".into() })
+                    .with_children(std::mem::take(&mut file)),
+                UiNode::new("menu.edit", UiNodeKind::Menu { label: "Edit".into() })
+                    .with_children(edit),
+                UiNode::new("menu.view", UiNodeKind::Menu { label: "View".into() })
+                    .with_children(view),
+            ]),
+        ])
+    }
+
+    pub(crate) fn handle_interactions(
+        &self,
+        interactions: &[UiInteraction],
+        commands: &orbis_app::editor::EditorCommandClient,
+    ) {
+        for interaction in interactions {
+            let UiInteraction::Action { action, .. } = interaction else {
+                continue;
+            };
+            match action.as_str() {
+                "file.new" | "file.clear" => {
+                    commands.send(EditorCommand::Scene(SceneCommand::Clear));
+                }
+                "file.open" => {
+                    if let Some(path) = file_open(FileFilter::Json) {
+                        commands.send(EditorCommand::Scene(SceneCommand::Open(path)));
+                    }
+                }
+                "file.save_as" => {
+                    if let Some(path) = file_save(FileFilter::Json) {
+                        commands.send(EditorCommand::Scene(SceneCommand::SaveAs(path)));
+                    }
+                }
+                "file.save" => commands.send(EditorCommand::Scene(SceneCommand::Save)),
+                "file.demo_cube" => {
+                    commands.send(EditorCommand::Scene(SceneCommand::CreateDemoCube));
+                }
+                "file.load_gltf" => {
+                    if let Some(path) = file_open(FileFilter::Gltf) {
+                        commands.send(EditorCommand::Asset(AssetCommand::LoadGltf(path)));
+                    }
+                }
+                "file.add_ibl" => {
+                    if let Some(path) = file_open(FileFilter::Hdr) {
+                        commands.send(EditorCommand::Asset(AssetCommand::AddIbl(path)));
+                    }
+                }
+                "file.exit" => commands.send(EditorCommand::Exit),
+                action if action.starts_with("file.recent.") => {
+                    if let Some(index) = action.strip_prefix("file.recent.").and_then(|value| value.parse::<usize>().ok())
+                        && let Some((_, path)) = self.scene_settings.recent.get(index)
+                    {
+                        commands.send(EditorCommand::Scene(SceneCommand::Open(path.into())));
+                    }
+                }
+                _ => {}
+            }
+        }
+    }
+}
+
+fn menu_item(id: impl Into<String>, label: impl Into<String>, action: impl Into<String>) -> UiNode {
+    UiNode::new(id, UiNodeKind::MenuItem {
+        label: label.into(),
+        action: UiActionId::new(action),
+        enabled: true,
+    })
 }
 
 pub enum FileFilter {
@@ -17,6 +134,7 @@ pub enum FileFilter {
     Json,
     Hdr,
 }
+
 impl FileFilter {
     fn as_args(&self) -> (&str, &[&str]) {
         match self {
@@ -26,82 +144,41 @@ impl FileFilter {
         }
     }
 }
+
 pub fn file_save(filter: FileFilter) -> Option<PathBuf> {
     let (name, ext) = filter.as_args();
     rfd::FileDialog::new().add_filter(name, ext).save_file()
 }
+
 pub fn file_open(filter: FileFilter) -> Option<PathBuf> {
     let (name, ext) = filter.as_args();
     rfd::FileDialog::new().add_filter(name, ext).pick_file()
 }
 
- 
-impl MenuBarUi {
-    pub(crate) fn build_abstract(
-        &mut self,
-        ui: &mut dyn orbis_ui::Ui,
-        ctx: &mut super::composition::AbstractUiContext<'_>,
-    ) {
-        use orbis_ui::MenuItemDesc;
+#[cfg(test)]
+mod tests {
+    use super::*;
 
-        ui.main_menu_bar(&mut |ui| {
-            ui.menu("File", &mut |ui| {
-                if ui.menu_item(&MenuItemDesc::new("New")) {
-                    ctx.commands.send(EditorCommand::Scene(SceneCommand::Clear));
-                }
-                if ui.menu_item(&MenuItemDesc::new("Open Scene"))
-                    && let Some(path) = file_open(FileFilter::Json)
-                {
-                    ctx.commands.send(EditorCommand::Scene(SceneCommand::Open(path)));
-                }
-                if ui.menu_item(&MenuItemDesc::new("Save As.."))
-                    && let Some(path) = file_save(FileFilter::Json)
-                {
-                    ctx.commands.send(EditorCommand::Scene(SceneCommand::SaveAs(path)));
-                }
-                if ui.menu_item(&MenuItemDesc::new("Save")) {
-                    ctx.commands.send(EditorCommand::Scene(SceneCommand::Save));
-                }
-                ui.separator();
-                if ui.menu_item(&MenuItemDesc::new("Create Demo Cube")) {
-                    ctx.commands.send(EditorCommand::Scene(SceneCommand::CreateDemoCube));
-                }
-                if ui.menu_item(&MenuItemDesc::new("Load Gltf"))
-                    && let Some(path) = file_open(FileFilter::Gltf)
-                {
-                    ctx.commands.send(EditorCommand::Asset(AssetCommand::LoadGltf(path)));
-                }
-                if ui.menu_item(&MenuItemDesc::new("Add Ibl"))
-                    && let Some(path) = file_open(FileFilter::Hdr)
-                {
-                    ctx.commands.send(EditorCommand::Asset(AssetCommand::AddIbl(path)));
-                }
-                if ui.menu_item(&MenuItemDesc::new("Clear Scene")) {
-                    ctx.commands.send(EditorCommand::Scene(SceneCommand::Clear));
-                }
-                ui.separator();
-                if ui.menu_item(&MenuItemDesc::new("Exit")) {
-                    ctx.commands.send(EditorCommand::Exit);
-                }
-                ui.separator();
-                ui.menu("Recent Files", &mut |ui| {
-                    for (name, path) in self.scene_settings.recent.iter() {
-                        if ui.menu_item(&MenuItemDesc::new(name.as_str())) {
-                            ctx.commands.send(EditorCommand::Scene(SceneCommand::Open(path.into())));
-                        }
-                    }
-                    if self.scene_settings.recent.is_empty() {
-                        ui.text_disabled("No recent files");
-                    }
-                });
-            });
-            ui.menu("Edit", &mut |ui| {
-                let _ = ui.menu_item(&MenuItemDesc::new("Undo"));
-                let _ = ui.menu_item(&MenuItemDesc::new("Redo"));
-            });
-            ui.menu("View", &mut |ui| {
-                let _ = ui.menu_item(&MenuItemDesc::new("Show Stats"));
-            });
-        });
+    #[test]
+    fn menu_bar_is_described_as_nested_semantic_menus() {
+        let mut menu = MenuBarUi::default();
+        menu.scene_settings.recent = vec![
+            ("scene.json".into(), "/tmp/scene.json".into()),
+        ];
+
+        let tree = menu.build_ir();
+        let file = &tree.roots[0].children[0];
+        assert!(matches!(file.kind, UiNodeKind::Menu { ref label } if label == "File"));
+        let recent = file.children.iter().find(|node| node.id.as_str() == "file.recent").unwrap();
+        assert_eq!(recent.children[0].id.as_str(), "file.recent.0");
+        assert!(matches!(recent.children[0].kind, UiNodeKind::MenuItem { ref label, .. } if label == "scene.json"));
+    }
+
+    #[test]
+    fn empty_recent_menu_is_disabled_instead_of_emitting_an_action() {
+        let tree = MenuBarUi::default().build_ir();
+        let file = &tree.roots[0].children[0];
+        let recent = file.children.iter().find(|node| node.id.as_str() == "file.recent").unwrap();
+        assert!(matches!(recent.children[0].kind, UiNodeKind::MenuItem { enabled: false, .. }));
     }
 }
