@@ -43,9 +43,26 @@ pub enum UiStyleColor {
     ButtonActive,
 }
 
+/// Semantic icons used by toolkit-independent widgets.
+/// Each backend maps these roles to its native icon set.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum UiIcon {
+    MeshRoot,
+    Mesh,
+    SelectedMesh,
+    Light,
+    Folder,
+    Add,
+    Clear,
+    Visibility,
+    Delete,
+    Properties,
+}
+
 /// Description of a tree node.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct TreeNodeDesc {
+    pub icon: Option<UiIcon>,
     pub id: String,
     pub label: String,
     pub selected: bool,
@@ -60,6 +77,7 @@ impl TreeNodeDesc {
         Self {
             id: id.into(),
             label: label.into(),
+            icon: None,
             selected: false,
             default_open: false,
             leaf: false,
