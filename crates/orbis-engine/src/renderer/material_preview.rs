@@ -1,4 +1,3 @@
-use crate::assets::texture_asset::ColorSpace;
 use crate::assets::{MaterialId, VertexInstance};
 use crate::gpu::pipeline_manager::{PipelineKind, PipelineManager};
 use crate::gpu::{BindgroupKind, BindgroupLayoutKind, GpuCache, GpuContext, GpuManager, GpuMesh};
@@ -123,30 +122,6 @@ impl MaterialPreviewTarget {
         }
     }
 
-    fn texture(&self, device: &wgpu::Device) -> crate::gpu::GpuTexture {
-        let sampler = device.create_sampler(&wgpu::SamplerDescriptor {
-            address_mode_u: wgpu::AddressMode::ClampToEdge,
-            address_mode_v: wgpu::AddressMode::ClampToEdge,
-            address_mode_w: wgpu::AddressMode::ClampToEdge,
-            mag_filter: wgpu::FilterMode::Linear,
-            min_filter: wgpu::FilterMode::Linear,
-            mipmap_filter: wgpu::MipmapFilterMode::Linear,
-            ..Default::default()
-        });
-        crate::gpu::GpuTexture {
-            inner: self.target.clone(),
-            view: self.target_view.clone(),
-            view_mips: self.target_view.clone(),
-            extent: wgpu::Extent3d {
-                width: Self::SIZE,
-                height: Self::SIZE,
-                depth_or_array_layers: 1,
-            },
-            sampler,
-            estimated_size: (Self::SIZE * Self::SIZE * 8) as usize,
-            format: ColorSpace::Rgbaf16,
-        }
-    }
 }
 
 struct CachedMaterialPreview {
@@ -347,14 +322,14 @@ impl MaterialPreviewRenderer {
         gpu_manager: &GpuManager,
         gpu_cache: &GpuCache,
         pipeline_manager: &PipelineManager,
-    ) -> Option<crate::gpu::GpuTexture> {
+    ) {
         let Some(material) = self.active_material else {
             self.active_material = None;
-            return None;
+            return;
         };
         let Some(gpu_material) = gpu_cache.material.get(&material) else {
             self.active_material = None;
-            return None;
+            return;
         };
 
         let revision = gpu_material.revision();
@@ -362,10 +337,8 @@ impl MaterialPreviewRenderer {
             && preview.material_revision == revision
             && preview.environment_revision == self.environment_revision
         {
-            if publish_cached_preview(&mut self.displayed_material, material) {
-                return Some(preview.target.texture(&gpu_context.device));
-            }
-            return None;
+            publish_cached_preview(&mut self.displayed_material, material);
+            return;
         }
 
         let target = self
@@ -518,7 +491,6 @@ impl MaterialPreviewRenderer {
         display_pass.draw(0..3, 0..1);
         drop(display_pass);
 
-        let preview = target.texture(&gpu_context.device);
         self.cache.insert(
             material,
             CachedMaterialPreview {
@@ -529,7 +501,6 @@ impl MaterialPreviewRenderer {
         );
         self.active_material = Some(material);
         self.displayed_material = Some(material);
-        Some(preview)
     }
 }
 
