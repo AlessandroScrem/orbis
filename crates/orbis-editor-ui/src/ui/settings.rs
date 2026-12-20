@@ -312,3 +312,67 @@ fn format_bytes(bytes: usize) -> String {
         format!("{bytes} B")
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn find<'a>(nodes: &'a [UiNode], id: &str) -> Option<&'a UiNode> {
+        nodes.iter().find_map(|node| {
+            if node.id.as_str() == id {
+                Some(node)
+            } else {
+                find(&node.children, id)
+            }
+        })
+    }
+
+    #[test]
+    fn settings_are_described_by_semantic_widgets() {
+        let mut settings_ui = SettingsUi::new("Test Adapter".into());
+        settings_ui.settings = Some(EditorSettingsData {
+            light_enable: true,
+            ibl_enable: false,
+            skybox_enable: true,
+            skybox_enable_blur: false,
+            axis_enable: true,
+            bbox_enable: true,
+            bbox_axis_aligned: false,
+            mips_cp: true,
+            env_rotation: 45.0,
+            debug_code: 3,
+            exposure: 2.0,
+            ibl_intensity: 4.0,
+            tonemap_filter: 1,
+            camera_fov: 60.0,
+            camera_distance: 10.0,
+            camera_near: 0.1,
+            camera_far: 100.0,
+        });
+
+        let tree = settings_ui.build_ir(&Default::default());
+        let nodes = &tree.roots[0].children;
+
+        assert!(matches!(
+            find(nodes, "settings.toggle.light").map(|node| &node.kind),
+            Some(UiNodeKind::Checkbox { checked: true, .. })
+        ));
+        assert!(matches!(
+            find(nodes, "settings.exposure").map(|node| &node.kind),
+            Some(UiNodeKind::SliderF32 { value, min, max, logarithmic: true, .. })
+                if *value == 2.0 && *min == 0.001 && *max == 64.0
+        ));
+        assert!(matches!(
+            find(nodes, "settings.debug").map(|node| &node.kind),
+            Some(UiNodeKind::Combo { selected: 3, .. })
+        ));
+        assert!(matches!(
+            find(nodes, "settings.camera.near").map(|node| &node.kind),
+            Some(UiNodeKind::DragF32 { value, .. }) if *value == 0.1
+        ));
+        assert!(matches!(
+            find(nodes, "settings.ibl.add").map(|node| &node.kind),
+            Some(UiNodeKind::Button { action, .. }) if action.as_str() == "settings.ibl.add"
+        ));
+    }
+}
