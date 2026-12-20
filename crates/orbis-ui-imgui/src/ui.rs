@@ -275,7 +275,12 @@ impl Ui for ImguiUi<'_> {
 
     fn selectable(&mut self, label: &str, selected: &mut bool) -> bool {
         self.before_widget();
-        let clicked = self.ui.selectable_config(label).selected(*selected).build();
+        let style = self.ui.clone_style();
+        let width = self.ui.calc_text_size(label)[0] + style.frame_padding[0] * 2.0;
+        let clicked = self.ui.selectable_config(label)
+            .size([width, 0.0])
+            .selected(*selected)
+            .build();
         if clicked {
             *selected = !*selected;
         }
