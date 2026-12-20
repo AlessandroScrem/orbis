@@ -410,7 +410,7 @@ impl<A: Application> ApplicationHandler for PlatformApplication<A> {
 
                 let mut interactions = Vec::new();
                 let title = self.ui_frontend.as_mut().and_then(|ui| {
-                    let (title, received) = self.engine.tick_ui_mixed(
+                    let (title, received) = self.engine.tick_ui_tree(
                         false,
                         frame,
                         |snapshot| ui.build(snapshot),
