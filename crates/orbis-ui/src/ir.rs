@@ -115,6 +115,7 @@ pub enum UiNodeKind {
     },
     ContextMenu,
     BackgroundAction { action: UiActionId },
+    RegionSelection { action: UiActionId },
     TreeNode {
         label: String,
         icon: Option<UiIcon>,
@@ -186,6 +187,12 @@ pub enum UiInteraction {
     TreeExpanded {
         widget: WidgetId,
         expanded: bool,
+    },
+    RegionSelected {
+        widget: WidgetId,
+        action: UiActionId,
+        origin: [u32; 2],
+        size: [u32; 2],
     },
 }
 
