@@ -32,15 +32,28 @@ contract are reviewed and extended.
   query the last submitted widget to discover hover or click state.
 - GPU texture handles remain opaque `UiTextureId` values.
 
+## Migration status
+
+- The Entity List is described by IR nodes, including its hierarchy, toolbar,
+  row actions, context menus, selection, and expansion state.
+- The Properties inspector uses IR for entity name, transform, mesh,
+  bounding-box, and light controls. Transform edit boundaries are translated
+  into application commands so undo grouping remains independent of ImGui.
+- The light shadow-map preview is represented by an opaque `UiTextureId` image node.
+- Material editing remains on the legacy contract for now. This deliberately
+  preserves texture assignment, UV transforms, and advanced material controls
+  while the rest of the inspector is migrated.
+- Settings, menu bar, and viewport overlays still use the legacy contract.
+
 ## Next migration steps
 
-1. Add backend rendering for the IR and deterministic headless tests.
-2. Migrate one contained surface (the entity toolbar/tree) to semantic nodes.
-3. Add missing semantic controls based on editor needs, not toolkit primitives.
-4. Migrate properties, menus, and viewport overlays incrementally.
-5. Remove immediate-mode methods from the public contract when no editor
+1. Move material editing to semantic IR controls, including texture-slot
+   selection and advanced material properties.
+2. Migrate settings and menu bar.
+3. Add deterministic headless interaction tests for the migrated panels.
+4. Remove immediate-mode methods from the public contract when no editor
    consumer needs them.
-6. Implement a second toolkit backend to validate the abstraction.
+5. Implement a second toolkit backend to validate the abstraction.
 
 The IR is not intended to model every native toolkit feature. Backend-specific
 custom drawing remains an explicit escape hatch rather than becoming part of
