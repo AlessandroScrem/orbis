@@ -3,10 +3,8 @@ use orbis_app::editor::{
     AssetCommand, EditorCommand, EntityCommand, EntityId, HierarchyData, HierarchyNode,
     SelectionCommand,
 };
+use orbis_ui::UiIcon;
 use std::collections::HashSet;
-
-const ICON_MESH: &str = "◆";
-const ICON_LIGHTBULB: &str = "☼";
 
 #[derive(Default)]
 pub struct EntityListUi {
@@ -32,22 +30,31 @@ impl EntityListUi {
         let mut window = WindowDesc::new("Entities");
         window.size = Some([340.0, 420.0]);
         ui.window(&window, &mut |ui| {
-            if ui.small_button("Load glTF") {
+            if ui.icon_button(UiIcon::Folder, "load_gltf") {
                 if let Some(path) = crate::ui::menu_bar::file_open(
                     crate::ui::menu_bar::FileFilter::Gltf,
                 ) {
                     ctx.commands.send(EditorCommand::Asset(AssetCommand::LoadGltf(path)));
                 }
             }
-            ui.same_line();
-            if ui.small_button("Add light") {
-                ctx.commands.send(EditorCommand::Entity(EntityCommand::AddLight));
+            if ui.is_item_hovered() {
+                ui.tooltip_text("Load glTF / GLB");
             }
             ui.same_line();
-            if ui.small_button("Clear selection") {
+            if ui.icon_button(UiIcon::Light, "add_light") {
+                ctx.commands.send(EditorCommand::Entity(EntityCommand::AddLight));
+            }
+            if ui.is_item_hovered() {
+                ui.tooltip_text("Add light");
+            }
+            ui.same_line();
+            if ui.icon_button(UiIcon::Clear, "clear_selection") {
                 ctx.commands.send(EditorCommand::Selection(SelectionCommand::Select {
                     entities: Vec::new(),
                 }));
+            }
+            if ui.is_item_hovered() {
+                ui.tooltip_text("Clear selection");
             }
             ui.separator();
 
@@ -70,7 +77,7 @@ impl EntityListUi {
             ui.text("Lights");
             ui.separator();
             for node in hierarchy.nodes.iter().filter(|node| node.is_light) {
-                draw_light_abstract(ui, node, &mut selection, &mut action, ctx);
+                draw_light_abstract(ui, node, &mut selection, &mut action);
             }
 
             if selection != old_selection {
@@ -90,7 +97,6 @@ impl EntityListUi {
                     entities: Vec::new(),
                 }));
             }
-
         });
     }
 }
@@ -105,12 +111,20 @@ fn draw_node_abstract(
     use orbis_ui::TreeNodeDesc;
 
     let mut selected = selection.contains(&node.entity);
-    if ui.selectable(&format!("{} {}", ICON_MESH, node.name), &mut selected) {
+    let icon = if node.parent.is_none() {
+        UiIcon::MeshRoot
+    } else if selected {
+        UiIcon::SelectedMesh
+    } else {
+        UiIcon::Mesh
+    };
+    if ui.selectable_icon(icon, &node.name, &mut selected) {
         update_abstract_selection(ui, node.entity, selection);
     }
 
     ui.same_line();
     abstract_row_actions(ui, node, action);
+    ui.same_line();
 
     let children: Vec<&HierarchyNode> = hierarchy.nodes.iter()
         .filter(|child| child.parent == Some(node.entity) && !child.is_light)
@@ -121,7 +135,8 @@ fn draw_node_abstract(
     );
     desc.leaf = children.is_empty();
     desc.default_open = true;
-    ui.same_line();
+    desc.open_on_arrow = true;
+    desc.open_on_double_click = true;
     ui.tree_node(&desc, &mut |ui| {
         for child in &children {
             draw_node_abstract(ui, child, hierarchy, selection, action);
@@ -138,7 +153,6 @@ fn draw_node_abstract(
             *action = Some(EditorCommand::Entity(EntityCommand::AddParent { entity: node.entity }));
         }
     });
-
 }
 
 fn draw_light_abstract(
@@ -146,10 +160,9 @@ fn draw_light_abstract(
     node: &HierarchyNode,
     selection: &mut HashSet<EntityId>,
     action: &mut Option<EditorCommand>,
-    _ctx: &mut super::composition::AbstractUiContext<'_>,
 ) {
     let mut selected = selection.contains(&node.entity);
-    if ui.selectable(&format!("{} {}", ICON_LIGHTBULB, node.name), &mut selected) {
+    if ui.selectable_icon(UiIcon::Light, &node.name, &mut selected) {
         update_abstract_selection(ui, node.entity, selection);
     }
     ui.same_line();
@@ -184,7 +197,7 @@ fn abstract_row_actions(
     action: &mut Option<EditorCommand>,
 ) {
     ui.horizontal(&mut |ui| {
-        if ui.small_button(if node.visible { "◉" } else { "○" }) {
+        if ui.icon_button(UiIcon::Visibility, &format!("visibility_{}", node.entity)) {
             *action = Some(EditorCommand::Entity(EntityCommand::SetEnabled {
                 entity: node.entity,
                 enabled: !node.visible,
@@ -194,7 +207,7 @@ fn abstract_row_actions(
             ui.tooltip_text(if node.visible { "Hide entity" } else { "Show entity" });
         }
 
-        if ui.small_button("＋") {
+        if ui.icon_button(UiIcon::Add, &format!("add_{}", node.entity)) {
             if node.is_light {
                 *action = Some(EditorCommand::Entity(EntityCommand::AddLight));
             } else if let Some(path) = crate::ui::menu_bar::file_open(
@@ -207,7 +220,7 @@ fn abstract_row_actions(
             ui.tooltip_text(if node.is_light { "Add light" } else { "Load glTF" });
         }
 
-        if ui.small_button("×") {
+        if ui.icon_button(UiIcon::Delete, &format!("delete_{}", node.entity)) {
             *action = Some(EditorCommand::Entity(EntityCommand::Remove {
                 entities: vec![node.entity],
             }));
@@ -216,7 +229,7 @@ fn abstract_row_actions(
             ui.tooltip_text("Delete entity");
         }
 
-        if ui.small_button("P") {
+        if ui.icon_button(UiIcon::Properties, &format!("properties_{}", node.entity)) {
             *action = Some(EditorCommand::Selection(SelectionCommand::Select {
                 entities: vec![node.entity],
             }));
