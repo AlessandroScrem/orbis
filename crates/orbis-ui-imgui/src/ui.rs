@@ -16,7 +16,7 @@ use crate::{
 /// Container methods accept closures rather than exposing begin/end pairs.
 /// This allows immediate-mode and closure-based toolkits to implement the
 /// same contract without leaking their native UI types.
-trait Ui {
+pub(super) trait Ui {
     fn window(&mut self, desc: &WindowDesc, content: &mut dyn FnMut(&mut dyn Ui));
     fn child(&mut self, desc: &ChildDesc, content: &mut dyn FnMut(&mut dyn Ui));
     fn horizontal(&mut self, content: &mut dyn FnMut(&mut dyn Ui));
