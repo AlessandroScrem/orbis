@@ -239,7 +239,7 @@ impl<A: Application> Engine<A> {
         window_title
     }
 
-    pub(crate) fn tick_ui_mixed<F>(
+    pub(crate) fn tick_ui_tree<F>(
         &mut self,
         minimized: bool,
         frame: UiFrameInfo,
@@ -262,12 +262,8 @@ impl<A: Application> Engine<A> {
         runtime.sync_gpu_assets(app.asset_store_mut(), runtime_requests);
         let ui_snapshot = runtime.update_ui(app.asset_store());
         app.on_events(requests);
-        let mut material_preview = None;
-        let interactions = runtime.build_ui_mixed(frame, &mut |_ui| {
-            let (preview, tree) = build(&ui_snapshot);
-            material_preview = preview;
-            tree
-        });
+        let (material_preview, tree) = build(&ui_snapshot);
+        let interactions = runtime.build_ui_ir(frame, &tree);
         runtime.set_material_preview(material_preview.map(crate::MaterialId::from_raw));
         let render_input = app.render_data();
         runtime.render(render_input, app.asset_store());
