@@ -44,11 +44,12 @@ contract are reviewed and extended.
   scalar factors, alpha mode, texture-slot assignment and enablement, UV
   transforms, transmission, volume, IOR, and sheen. Value changes are translated
   into `MaterialCommand::Update`; the legacy material renderer has been removed.
-- Settings, menu bar, and viewport overlays still use the legacy contract.
+- Settings is described by IR nodes for resource statistics, frame statistics, renderer toggles, exposure, IBL intensity, environment rotation, debug and tonemapping modes, IBL selection/loading, shadow-map preview, and camera controls. Value changes and actions are translated into editor commands.
+- The menu bar and viewport selection overlay still use the legacy contract.
 
 ## Next migration steps
 
-1. Migrate settings, menu bar, and viewport overlays.
+1. Migrate the menu bar and viewport selection overlay.
 2. Add deterministic headless interaction tests for the migrated panels,
    including material edits and texture-slot selection.
 3. Remove immediate-mode methods from the public contract when no editor
