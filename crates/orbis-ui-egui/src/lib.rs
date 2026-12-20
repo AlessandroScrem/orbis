@@ -387,12 +387,19 @@ fn render_node_in_ui(
             response.context_menu(|ui| render_children(ui, node, textures, interactions, region_start, scale_factor));
         }
         UiNodeKind::BackgroundAction { action } => {
-            let response = ui.allocate_response(ui.available_size(), Sense::click());
-            if response.clicked() { emit_action(node, action, interactions); }
+            let clicked_in_region = ui.input(|input| {
+                input.pointer.button_clicked(PointerButton::Primary)
+                    && input.pointer.interact_pos().is_some_and(|position| ui.min_rect().contains(position))
+            });
+            if clicked_in_region && !ui.ctx().egui_is_using_pointer() {
+                emit_action(node, action, interactions);
+            }
         }
         UiNodeKind::RegionSelection { action } => {
             let input = ui.input(|i| (i.pointer.button_pressed(PointerButton::Primary), i.pointer.button_down(PointerButton::Primary), i.pointer.button_released(PointerButton::Primary), i.pointer.interact_pos(), i.modifiers.ctrl));
-            if input.4 && input.0 { *region_start = input.3; }
+            if input.4 && input.0 && ui.rect_contains_pointer(ui.min_rect()) && !ui.ctx().egui_is_using_pointer() {
+                *region_start = input.3;
+            }
             if input.4 && input.1 {
                 if let (Some(start), Some(current)) = (*region_start, input.3) {
                     let rect = Rect::from_two_pos(start, current);
@@ -414,10 +421,19 @@ fn render_node_in_ui(
         UiNodeKind::TreeNode { label, icon, selected, expanded, action, row_actions, context_menu } => {
             ui.horizontal(|ui| {
                 let title = icon.map(|i| format!("{} {}", icon_text(i), label)).unwrap_or_else(|| label.clone());
-                let response = egui::CollapsingHeader::new(title)
-                    .id_salt(node.id.as_str())
-                    .default_open(*expanded)
-                    .show(ui, |ui| render_children(ui, node, textures, interactions, region_start, scale_factor));
+                let response = ui.scope(|ui| {
+                    if *selected {
+                        let selected_fill = ui.visuals().selection.bg_fill;
+                        let visuals = ui.visuals_mut();
+                        visuals.widgets.inactive.bg_fill = selected_fill;
+                        visuals.widgets.hovered.bg_fill = selected_fill;
+                        visuals.widgets.open.bg_fill = selected_fill;
+                    }
+                    egui::CollapsingHeader::new(title)
+                        .id_salt(node.id.as_str())
+                        .default_open(*expanded)
+                        .show(ui, |ui| render_children(ui, node, textures, interactions, region_start, scale_factor))
+                }).inner;
                 if response.header_response.clicked() {
                     if let Some(action) = action {
                         interactions.push(UiInteraction::Selection {
@@ -434,8 +450,16 @@ fn render_node_in_ui(
                         render_children(ui, context, textures, interactions, region_start, scale_factor);
                     });
                 }
-                for child in row_actions {
-                    render_node_in_ui(ui, child, textures, interactions, region_start, scale_factor);
+                if !row_actions.is_empty() {
+                    ui.allocate_ui_with_layout(
+                        ui.available_size(),
+                        egui::Layout::right_to_left(egui::Align::Center),
+                        |ui| {
+                            for child in row_actions.iter().rev() {
+                                render_node_in_ui(ui, child, textures, interactions, region_start, scale_factor);
+                            }
+                        },
+                    );
                 }
                 let is_open = response.body_returned.is_some();
                 if is_open != *expanded {
