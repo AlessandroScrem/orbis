@@ -204,6 +204,40 @@ mod tests {
     use super::*;
 
     #[test]
+    fn editable_controls_keep_values_and_constraints_in_the_tree() {
+        let tree = UiTree::new(vec![
+            UiNode::new(
+                "transform.translation",
+                UiNodeKind::DragVec3 {
+                    label: "Translation".into(),
+                    value: [1.0, 2.0, 3.0],
+                    speed: 0.1,
+                    min: None,
+                    max: None,
+                },
+            ),
+            UiNode::new(
+                "light.color",
+                UiNodeKind::ColorEdit3 {
+                    label: "Color".into(),
+                    value: [0.2, 0.4, 0.6],
+                },
+            ),
+        ]);
+
+        assert!(matches!(
+            &tree.roots[0].kind,
+            UiNodeKind::DragVec3 { value, speed, .. }
+                if *value == [1.0, 2.0, 3.0] && *speed == 0.1
+        ));
+        assert!(matches!(
+            &tree.roots[1].kind,
+            UiNodeKind::ColorEdit3 { value, .. }
+                if *value == [0.2, 0.4, 0.6]
+        ));
+    }
+
+    #[test]
     fn toolbar_alignment_is_part_of_the_semantic_tree() {
         let toolbar = UiNode::new(
             "entity-toolbar",
