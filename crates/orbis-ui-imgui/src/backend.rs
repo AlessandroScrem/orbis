@@ -390,7 +390,7 @@ impl orbis_ui::UiBackend for ImguiBackend {
     }
 
     fn build(&mut self, content: &mut dyn FnMut(&mut dyn orbis_ui::Ui)) {
-        let ImguiBackend { context, renderer, input, codicon_font } = self;
+        let ImguiBackend { context, renderer, input, codicon_font, .. } = self;
         let input = orbis_ui::UiInput {
             pointer_captured: context.io().want_capture_mouse,
             keyboard_captured: context.io().want_capture_keyboard,
