@@ -52,6 +52,9 @@ the common widget vocabulary.
 The IR can describe editable text, scalar and vector drags, sliders, color
 editors, and indexed option lists. Backends translate edits into
 `UiInteraction::ValueChanged` values (`Text`, `F32`, `Vec2`, `Vec3`,
-`Vec4`, or `Index`). Application UI code remains responsible for validating
-and applying those values through application commands; the backend does not
-own editor state.
+`Vec4`, or `Index`). Editable widgets also report `EditStarted` and
+`EditFinished` around a user edit. Applications can use these boundaries to
+group undoable operations (for example, one transform drag) without exposing
+toolkit-specific activation state. Application UI code remains responsible for
+validating and applying values through application commands; the backend does
+not own editor state.
