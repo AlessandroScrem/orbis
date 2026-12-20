@@ -652,11 +652,23 @@ mod tests {
             tooltip: None,
             enabled: true,
         });
-        let position = Pos2::new(30.0, 20.0);
         let screen_rect = Rect::from_min_size(Pos2::ZERO, Vec2::new(320.0, 240.0));
+        let mut button_rect = None;
 
         let _ = context.run(RawInput {
             screen_rect: Some(screen_rect),
+            focused: true,
+            ..Default::default()
+        }, |ctx| {
+            egui::CentralPanel::default().show(ctx, |ui| {
+                button_rect = Some(ui.add(egui::Button::new("Confirm")).rect);
+            });
+        });
+        let position = button_rect.expect("button geometry").center();
+
+        let _ = context.run(RawInput {
+            screen_rect: Some(screen_rect),
+            focused: true,
             events: vec![
                 Event::PointerMoved(position),
                 Event::PointerButton {
@@ -675,6 +687,7 @@ mod tests {
 
         let _ = context.run(RawInput {
             screen_rect: Some(screen_rect),
+            focused: true,
             events: vec![
                 Event::PointerMoved(position),
                 Event::PointerButton {
