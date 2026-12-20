@@ -137,7 +137,7 @@ impl Runtime {
     ) -> Vec<orbis_ui::UiInteraction> {
         self.ui_backend.as_mut().map_or_else(Vec::new, |backend| {
             backend.begin_frame(frame);
-            backend.render(tree)
+            orbis_ui::UiIrBackend::render(backend.as_mut(), tree)
         })
     }
 
