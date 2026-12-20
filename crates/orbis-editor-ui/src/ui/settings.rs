@@ -1,6 +1,7 @@
 use orbis_app::editor::{
     EditorResourceStatsData, EditorSettingsData, EditorStatisticsData, IblData,
 };
+use orbis_ui::{UiActionId, UiInteraction, UiNode, UiNodeKind, UiTree, UiValue};
 
 #[derive(Default)]
 pub struct SettingsUi {
@@ -8,7 +9,6 @@ pub struct SettingsUi {
     statistics: Option<EditorStatisticsData>,
     resource_stats: Option<EditorResourceStatsData>,
     ibls: Vec<IblData>,
-
     adapter_string: String,
 }
 
@@ -22,197 +22,281 @@ impl SettingsUi {
             ibls: Vec::new(),
         }
     }
-}
 
-impl SettingsUi {
     pub(crate) fn update(&mut self, commands: &super::ui_commands::UiCommands) {
         self.settings = commands.settings().cloned();
         self.statistics = commands.statistics().cloned();
         self.resource_stats = commands.resource_stats().cloned();
         self.ibls = commands.ibls().to_vec();
     }
-}
 
-impl SettingsUi {
-    pub(crate) fn build_abstract(
-        &mut self,
-        ui: &mut dyn orbis_ui::Ui,
-        commands: &orbis_app::editor::EditorCommandClient,
+    pub(crate) fn build_ir(
+        &self,
         snapshot: &super::composition::EditorUiSnapshot,
+    ) -> UiTree {
+        let Some(settings) = self.settings.as_ref() else {
+            return UiTree::new(vec![panel(vec![label("settings.loading", "Loading settings...")])]);
+        };
+
+        let mut sections = Vec::new();
+        let mut resource_nodes = Vec::new();
+        if let Some(stats) = self.resource_stats.as_ref() {
+            resource_nodes.extend([
+                resource_stat("settings.resources.textures", "Textures", &stats.textures),
+                resource_stat("settings.resources.materials", "Materials", &stats.materials),
+                resource_stat("settings.resources.meshes", "Meshes", &stats.meshes),
+                resource_stat("settings.resources.ibl", "IBL", &stats.ibl),
+                UiNode::new("settings.resources.separator", UiNodeKind::Separator),
+                resource_stat("settings.resources.gpu_textures", "GPU Textures", &stats.gpu_textures),
+                resource_stat("settings.resources.gpu_materials", "GPU Materials", &stats.gpu_materials),
+                resource_stat("settings.resources.gpu_meshes", "GPU Meshes", &stats.gpu_meshes),
+                resource_stat("settings.resources.gpu_shadows", "GPU Shadows", &stats.gpu_shadows),
+                resource_stat("settings.resources.gpu_ibl", "GPU IBL", &stats.gpu_ibl),
+            ]);
+        }
+        sections.push(section("settings.resources", "Resource Stats", resource_nodes));
+
+        let mut statistics = Vec::new();
+        if let Some(stats) = self.statistics.as_ref() {
+            statistics.extend([
+                label("settings.stats.fps", format!("FPS: {:.1}", stats.fps)),
+                label("settings.stats.frametime", format!("Frametime: {:.2} ms", stats.frametime * 1000.0)),
+                label("settings.stats.opaque", format!("Opaque: {} calls | {} instances", stats.opaque_draw_calls, stats.opaque_instances)),
+                label("settings.stats.transmission", format!("Transmission: {} calls | {} instances", stats.transmission_draw_calls, stats.transmission_instances)),
+                label("settings.stats.adapter", format!("Adapter: {}", self.adapter_string)),
+            ]);
+        } else {
+            statistics.push(label("settings.stats.loading", "Collecting statistics..."));
+        }
+        sections.push(section("settings.statistics", "Statistics", statistics));
+
+        let toggles = vec![
+            checkbox("settings.toggle.mips", "Mips with CS", settings.mips_cp),
+            checkbox("settings.toggle.light", "Light", settings.light_enable),
+            checkbox("settings.toggle.ibl", "IBL", settings.ibl_enable),
+            checkbox("settings.toggle.skybox", "Skybox", settings.skybox_enable),
+            checkbox("settings.toggle.skybox_blur", "Skybox blur", settings.skybox_enable_blur),
+            checkbox("settings.toggle.axis", "Axis", settings.axis_enable),
+            checkbox("settings.toggle.bbox", "Bounding box", settings.bbox_enable),
+        ];
+        let mut toggles = toggles;
+        if settings.bbox_enable {
+            toggles.push(checkbox("settings.toggle.bbox_aligned", "Box aligned", settings.bbox_axis_aligned));
+        }
+        toggles.extend([
+            slider("settings.exposure", "Scene Exposure", settings.exposure, 0.001, 64.0, true),
+            slider("settings.ibl_intensity", "IBL Intensity", settings.ibl_intensity, 0.01, 10_000.0, true),
+            slider("settings.env_rotation", "Env rotation", settings.env_rotation, 0.0, 360.0, false),
+        ]);
+        const DEBUG: [&str; 18] = [
+            "None", "TextureCoords0", "TextureCoords1", "Base Color",
+            "Normal Texture", "Geometry Normal", "Geometry Tangent",
+            "Geometry Bitangent", "Geometry Tangent W", "ShadingNormal",
+            "Metallic", "Roughness", "Emissive", "Occlusion", "Transmission",
+            "VolumeThickness", "SheenColor", "SheenRoughness",
+        ];
+        toggles.push(combo("settings.debug", "Debug Mode", &DEBUG, settings.debug_code as usize));
+        const TONEMAP: [&str; 9] = [
+            "Khronos PBR Neutral", "ACES", "Filmic", "Lottes", "Reinhard",
+            "Reinhard2", "Uchimura", "Uncharted2", "Exponential",
+        ];
+        toggles.push(combo("settings.tonemap", "Tonemap", &TONEMAP, settings.tonemap_filter as usize));
+        sections.push(section("settings.toggles", "Toggles", toggles));
+
+        let mut ibl_nodes = Vec::new();
+        for ibl in &self.ibls {
+            let mut row = vec![UiNode::new(
+                format!("settings.ibl.select.{}", ibl.id.raw()),
+                UiNodeKind::Selectable {
+                    label: format!("IBL #{}", ibl.id.raw()),
+                    icon: None,
+                    selected: false,
+                    action: UiActionId::new(format!("settings.ibl.select:{}", ibl.id.raw())),
+                    tooltip: None,
+                },
+            )];
+            if let Some(texture) = snapshot.textures.get(&ibl.texture.raw()) {
+                row.push(UiNode::new(
+                    format!("settings.ibl.image.{}", ibl.id.raw()),
+                    UiNodeKind::Image { texture: *texture, size: [60.0, 60.0] },
+                ));
+            }
+            ibl_nodes.push(UiNode::new(
+                format!("settings.ibl.row.{}", ibl.id.raw()),
+                UiNodeKind::Row,
+            ).with_children(row));
+        }
+        if ibl_nodes.is_empty() {
+            ibl_nodes.push(label("settings.ibl.empty", "No IBL loaded"));
+        }
+        ibl_nodes.push(button("settings.ibl.add", "Add IBL", "settings.ibl.add"));
+        sections.push(section("settings.ibl", "IBL", ibl_nodes));
+
+        if let Some(shadow_map) = snapshot.shadow_map {
+            sections.push(section("settings.shadow", "Shadow Map", vec![
+                UiNode::new("settings.shadow.image", UiNodeKind::Image {
+                    texture: shadow_map, size: [120.0, 120.0],
+                }),
+            ]));
+        }
+
+        sections.push(section("settings.camera", "Camera", vec![
+            label("settings.camera.fov_value", format!("FOV: {:.1}", settings.camera_fov)),
+            button("settings.camera.recenter", "Recenter", "settings.camera.recenter"),
+            drag("settings.camera.fov", "FOV", settings.camera_fov, 1.0, Some(1.0), Some(179.0)),
+            drag("settings.camera.distance", "Distance", settings.camera_distance, 1.0, Some(0.0), None),
+            drag("settings.camera.near", "Near", settings.camera_near, 0.1, Some(0.01), None),
+            drag("settings.camera.far", "Far", settings.camera_far, 1.0, Some(0.1), None),
+        ]));
+
+        UiTree::new(vec![panel(sections)])
+    }
+
+    pub(crate) fn handle_interactions(
+        &self,
+        interactions: &[UiInteraction],
+        commands: &orbis_app::editor::EditorCommandClient,
     ) {
-        use orbis_app::editor::{AssetCommand, CameraCommand, GlobalCommand};
-        use orbis_ui::{DragConfig, SliderConfig, WindowDesc};
+        use orbis_app::editor::{AssetCommand, CameraCommand, GlobalCommand, SelectionCommand};
 
-        let mut window = WindowDesc::new("Settings");
-        window.size = Some([320.0, 500.0]);
-        ui.window(&window, &mut |ui| {
-            let Some(settings) = self.settings.as_ref() else {
-                ui.text("Loading settings...");
-                return;
-            };
-
-            if ui.collapsing_header("Resource Stats", true) {
-                if let Some(stats) = self.resource_stats.as_ref() {
-                    abstract_resource_stat(ui, "Textures", &stats.textures);
-                    abstract_resource_stat(ui, "Materials", &stats.materials);
-                    abstract_resource_stat(ui, "Meshes", &stats.meshes);
-                    abstract_resource_stat(ui, "IBL", &stats.ibl);
-                    ui.separator();
-                    abstract_resource_stat(ui, "GPU Textures", &stats.gpu_textures);
-                    abstract_resource_stat(ui, "GPU Materials", &stats.gpu_materials);
-                    abstract_resource_stat(ui, "GPU Meshes", &stats.gpu_meshes);
-                    abstract_resource_stat(ui, "GPU Shadows", &stats.gpu_shadows);
-                    abstract_resource_stat(ui, "GPU IBL", &stats.gpu_ibl);
-                }
-            }
-
-            if ui.collapsing_header("Statistics", true) {
-                if let Some(stats) = self.statistics.as_ref() {
-                    ui.text(&format!("FPS: {:.1}", stats.fps));
-                    ui.text(&format!("Frametime: {:.2} ms", stats.frametime * 1000.0));
-                    ui.text(&format!("Opaque: {} calls | {} instances", stats.opaque_draw_calls, stats.opaque_instances));
-                    ui.text(&format!("Transmission: {} calls | {} instances", stats.transmission_draw_calls, stats.transmission_instances));
-                    ui.text(&format!("Adapter: {}", self.adapter_string));
-                } else {
-                    ui.text("Collecting statistics...");
-                }
-            }
-
-            if ui.collapsing_header("Toggles", true) {
-                abstract_toggle(ui, "Mips with CS", settings.mips_cp, commands, GlobalCommand::SetMipsWithCompute);
-                abstract_toggle(ui, "Light", settings.light_enable, commands, GlobalCommand::SetLightEnable);
-                abstract_toggle(ui, "IBL", settings.ibl_enable, commands, GlobalCommand::SetIblEnable);
-                abstract_toggle(ui, "Skybox", settings.skybox_enable, commands, GlobalCommand::SetSkyboxEnable);
-                abstract_toggle(ui, "Skybox blur", settings.skybox_enable_blur, commands, GlobalCommand::SetSkyboxBlur);
-                abstract_toggle(ui, "Axis", settings.axis_enable, commands, GlobalCommand::SetAxisEnable);
-                abstract_toggle(ui, "Bounding box", settings.bbox_enable, commands, GlobalCommand::SetBoundingBoxEnable);
-                if settings.bbox_enable {
-                    abstract_toggle(ui, "Box aligned", settings.bbox_axis_aligned, commands, GlobalCommand::SetBoundingBoxAxisAligned);
-                }
-
-                let mut exposure = settings.exposure;
-                if ui.slider_f32("Scene Exposure", &mut exposure, SliderConfig { min: 0.001, max: 64.0, logarithmic: true }) {
-                    commands.send(GlobalCommand::SetExposure(exposure));
-                }
-                let mut intensity = settings.ibl_intensity;
-                if ui.slider_f32("IBL Intensity", &mut intensity, SliderConfig { min: 0.01, max: 10_000.0, logarithmic: true }) {
-                    commands.send(GlobalCommand::SetIblIntensity(intensity));
-                }
-                let mut rotation = settings.env_rotation;
-                if ui.slider_f32("Env rotation", &mut rotation, SliderConfig { min: 0.0, max: 360.0, logarithmic: false }) {
-                    commands.send(GlobalCommand::SetEnvironmentRotation(rotation));
-                }
-
-                const DEBUG: [&str; 18] = [
-                    "None", "TextureCoords0", "TextureCoords1", "Base Color",
-                    "Normal Texture", "Geometry Normal", "Geometry Tangent",
-                    "Geometry Bitangent", "Geometry Tangent W", "ShadingNormal",
-                    "Metallic", "Roughness", "Emissive", "Occlusion", "Transmission",
-                    "VolumeThickness", "SheenColor", "SheenRoughness",
-                ];
-                let mut debug = settings.debug_code as usize;
-                if ui.combo("Debug Mode", &DEBUG, &mut debug) {
-                    commands.send(GlobalCommand::SetDebugCode(debug as u32));
-                }
-
-                const TONEMAP: [&str; 9] = [
-                    "Khronos PBR Neutral", "ACES", "Filmic", "Lottes", "Reinhard",
-                    "Reinhard2", "Uchimura", "Uncharted2", "Exponential",
-                ];
-                let mut tonemap = settings.tonemap_filter as usize;
-                if ui.combo("Tonemap", &TONEMAP, &mut tonemap) {
-                    commands.send(GlobalCommand::SetTonemap(tonemap as u32));
-                }
-                let _ = DragConfig::default();
-            }
-
-            if ui.collapsing_header("IBL", true) {
-                if self.ibls.is_empty() {
-                    ui.text("No IBL loaded");
-                } else {
-                    for ibl in &self.ibls {
-                        if let Some(texture) = snapshot.textures.get(&ibl.texture.raw()) {
-                            if ui.image_button(
-                                &format!("##ibl_{:?}", ibl.id),
-                                *texture,
-                                [60.0, 60.0],
-                            ) {
-                                commands.send(orbis_app::editor::SelectionCommand::SelectIbl {
-                                    id: ibl.id,
-                                });
-                            }
-                        } else {
-                            ui.text(&format!("IBL {:?}", ibl.id));
+        for interaction in interactions {
+            match interaction {
+                UiInteraction::ValueChanged { widget, value } => {
+                    let command = match (widget.as_str(), value) {
+                        ("settings.toggle.mips", UiValue::Bool(v)) => Some(GlobalCommand::SetMipsWithCompute(*v)),
+                        ("settings.toggle.light", UiValue::Bool(v)) => Some(GlobalCommand::SetLightEnable(*v)),
+                        ("settings.toggle.ibl", UiValue::Bool(v)) => Some(GlobalCommand::SetIblEnable(*v)),
+                        ("settings.toggle.skybox", UiValue::Bool(v)) => Some(GlobalCommand::SetSkyboxEnable(*v)),
+                        ("settings.toggle.skybox_blur", UiValue::Bool(v)) => Some(GlobalCommand::SetSkyboxBlur(*v)),
+                        ("settings.toggle.axis", UiValue::Bool(v)) => Some(GlobalCommand::SetAxisEnable(*v)),
+                        ("settings.toggle.bbox", UiValue::Bool(v)) => Some(GlobalCommand::SetBoundingBoxEnable(*v)),
+                        ("settings.toggle.bbox_aligned", UiValue::Bool(v)) => Some(GlobalCommand::SetBoundingBoxAxisAligned(*v)),
+                        ("settings.exposure", UiValue::F32(v)) => Some(GlobalCommand::SetExposure(*v)),
+                        ("settings.ibl_intensity", UiValue::F32(v)) => Some(GlobalCommand::SetIblIntensity(*v)),
+                        ("settings.env_rotation", UiValue::F32(v)) => Some(GlobalCommand::SetEnvironmentRotation(*v)),
+                        ("settings.debug", UiValue::Index(v)) => Some(GlobalCommand::SetDebugCode(*v as u32)),
+                        ("settings.tonemap", UiValue::Index(v)) => Some(GlobalCommand::SetTonemap(*v as u32)),
+                        ("settings.camera.fov", UiValue::F32(v)) => {
+                            commands.send(CameraCommand::SetFov(*v));
+                            None
                         }
+                        ("settings.camera.distance", UiValue::F32(v)) => {
+                            commands.send(CameraCommand::SetDistance(*v));
+                            None
+                        }
+                        ("settings.camera.near", UiValue::F32(v)) => {
+                            commands.send(CameraCommand::SetNearFar {
+                                near: *v,
+                                far: self.settings.as_ref().map_or(100.0, |settings| settings.camera_far),
+                            });
+                            None
+                        }
+                        ("settings.camera.far", UiValue::F32(v)) => {
+                            commands.send(CameraCommand::SetNearFar {
+                                near: self.settings.as_ref().map_or(0.1, |settings| settings.camera_near),
+                                far: *v,
+                            });
+                            None
+                        }
+                        _ => None,
+                    };
+                    if let Some(command) = command {
+                        commands.send(command);
                     }
                 }
-                if ui.button("Add IBL")
-                    && let Some(path) = rfd::FileDialog::new()
-                        .add_filter("hdr", &["hdr"])
-                        .pick_file()
-                {
-                    commands.send(AssetCommand::AddIbl(path));
-                }
+                UiInteraction::Action { action, .. } => match action.as_str() {
+                    "settings.camera.recenter" => commands.send(CameraCommand::Recenter),
+                    "settings.ibl.add" => {
+                        if let Some(path) = rfd::FileDialog::new()
+                            .add_filter("hdr", &["hdr"])
+                            .pick_file()
+                        {
+                            commands.send(AssetCommand::AddIbl(path));
+                        }
+                    }
+                    value if value.starts_with("settings.ibl.select:") => {
+                        if let Ok(raw) = value.trim_start_matches("settings.ibl.select:").parse::<u32>()
+                            && let Some(ibl) = self.ibls.iter().find(|ibl| ibl.id.raw() == raw)
+                        {
+                            commands.send(SelectionCommand::SelectIbl { id: ibl.id });
+                        }
+                    }
+                    _ => {}
+                },
+                _ => {}
             }
-
-            if let Some(shadow_map) = snapshot.shadow_map {
-                ui.separator();
-                ui.text("Shadow Map");
-                ui.image(shadow_map, [120.0, 120.0]);
-            }
-
-            if ui.collapsing_header("Camera", true) {
-                ui.text(&format!("FOV: {:.1}", settings.camera_fov));
-                if ui.button("Recenter") {
-                    commands.send(CameraCommand::Recenter);
-                }
-                let mut fov = settings.camera_fov;
-                if ui.drag_f32("FOV", &mut fov, DragConfig { speed: 1.0, min: Some(1.0), max: Some(179.0) }) {
-                    commands.send(CameraCommand::SetFov(fov));
-                }
-                let mut distance = settings.camera_distance;
-                if ui.drag_f32("Distance", &mut distance, DragConfig { speed: 1.0, min: Some(0.0), max: None }) {
-                    commands.send(CameraCommand::SetDistance(distance));
-                }
-                let mut near = settings.camera_near;
-                let mut far = settings.camera_far;
-                if ui.drag_f32("Near", &mut near, DragConfig { speed: 0.1, min: Some(0.01), max: None }) {
-                    commands.send(CameraCommand::SetNearFar { near, far });
-                }
-                if ui.drag_f32("Far", &mut far, DragConfig { speed: 1.0, min: Some(0.1), max: None }) {
-                    commands.send(CameraCommand::SetNearFar { near, far });
-                }
-            }
-        });
+        }
     }
 }
 
-fn abstract_toggle(
-    ui: &mut dyn orbis_ui::Ui,
-    label: &str,
-    value: bool,
-    commands: &orbis_app::editor::EditorCommandClient,
-    make: impl FnOnce(bool) -> orbis_app::editor::GlobalCommand,
-) {
-    let mut value = value;
-    if ui.checkbox(label, &mut value) {
-        commands.send(make(value));
-    }
+fn panel(children: Vec<UiNode>) -> UiNode {
+    UiNode::new("settings.panel", UiNodeKind::Panel {
+        title: "Settings".into(),
+        size: Some([320.0, 500.0]),
+    }).with_children(children)
 }
 
-fn abstract_resource_stat(
-    ui: &mut dyn orbis_ui::Ui,
+fn section(id: &str, title: &str, children: Vec<UiNode>) -> UiNode {
+    UiNode::new(id, UiNodeKind::TreeNode {
+        label: title.into(), icon: None, selected: false, expanded: true,
+        action: None, row_actions: Vec::new(), context_menu: Vec::new(),
+    }).with_children(children)
+}
+
+fn label(id: &str, text: impl Into<String>) -> UiNode {
+    UiNode::new(id, UiNodeKind::Label { text: text.into() })
+}
+
+fn checkbox(id: &str, label: &str, checked: bool) -> UiNode {
+    UiNode::new(id, UiNodeKind::Checkbox {
+        label: label.into(), checked,
+        action: UiActionId::new(format!("{id}.changed")), enabled: true,
+    })
+}
+
+fn slider(id: &str, label: &str, value: f32, min: f32, max: f32, logarithmic: bool) -> UiNode {
+    UiNode::new(id, UiNodeKind::SliderF32 {
+        label: label.into(), value, min, max, logarithmic,
+    })
+}
+
+fn drag(id: &str, label: &str, value: f32, speed: f32, min: Option<f32>, max: Option<f32>) -> UiNode {
+    UiNode::new(id, UiNodeKind::DragF32 {
+        label: label.into(), value, speed, min, max,
+    })
+}
+
+fn combo(id: &str, label: &str, options: &[&str], selected: usize) -> UiNode {
+    UiNode::new(id, UiNodeKind::Combo {
+        label: label.into(),
+        options: options.iter().map(|option| (*option).to_owned()).collect(),
+        selected: selected.min(options.len().saturating_sub(1)),
+    })
+}
+
+fn button(id: &str, label: &str, action: &str) -> UiNode {
+    UiNode::new(id, UiNodeKind::Button {
+        label: label.into(), action: UiActionId::new(action),
+        tooltip: None, enabled: true,
+    })
+}
+
+fn resource_stat(
+    id: &str,
     label: &str,
     stats: &orbis_app::editor::ResourceStatsData,
-) {
-    ui.text(&format!("{label}: {} ({})", stats.count, format_bytes(stats.estimated_bytes)));
+) -> UiNode {
+    label_node(id, format!("{label}: {} ({})", stats.count, format_bytes(stats.estimated_bytes)))
+}
+
+fn label_node(id: &str, text: String) -> UiNode {
+    label(id, text)
 }
 
 fn format_bytes(bytes: usize) -> String {
     const KB: f64 = 1024.0;
     const MB: f64 = KB * 1024.0;
     const GB: f64 = MB * 1024.0;
-
     let value = bytes as f64;
     if value >= GB {
         format!("{:.2} GiB", value / GB)
