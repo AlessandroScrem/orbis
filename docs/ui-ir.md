@@ -45,16 +45,23 @@ contract are reviewed and extended.
   transforms, transmission, volume, IOR, and sheen. Value changes are translated
   into `MaterialCommand::Update`; the legacy material renderer has been removed.
 - Settings is described by IR nodes for resource statistics, frame statistics, renderer toggles, exposure, IBL intensity, environment rotation, debug and tonemapping modes, IBL selection/loading, shadow-map preview, and camera controls. Value changes and actions are translated into editor commands.
-- The menu bar and viewport selection overlay still use the legacy contract.
+- The menu bar is represented by semantic menu-bar/menu/menu-item nodes, including nested Recent Files.
+- Viewport Ctrl-drag picking is represented by a `RegionSelection` node and emits a `RegionSelected` interaction.
 
 ## Next migration steps
 
-1. Migrate the menu bar and viewport selection overlay.
-2. Add deterministic headless interaction tests for the migrated panels,
+1. Add deterministic headless interaction tests for the migrated panels,
    including material edits and texture-slot selection.
-3. Remove immediate-mode methods from the public contract when no editor
-   consumer needs them.
+2. Remove the mixed immediate-mode callback from the Engine/Runtime frame path
+   once no legacy application UI consumer remains.
+3. Remove the remaining immediate-mode contract and backend methods when no
+   internal consumer needs them.
 4. Implement a second toolkit backend to validate the abstraction.
+
+The editor composition, editor session, and `PlatformUi` contract now exchange
+only `UiTree` and `UiInteraction`. The Engine still uses an internal mixed-frame
+adapter to keep the ImGui frame lifecycle intact during this transition; the
+immediate-mode `Ui` trait remains available to legacy Engine consumers.
 
 The IR is not intended to model every native toolkit feature. Backend-specific
 custom drawing remains an explicit escape hatch rather than becoming part of
