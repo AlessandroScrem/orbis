@@ -130,6 +130,17 @@ impl Runtime {
         }
     }
 
+    pub(crate) fn build_ui_ir(
+        &mut self,
+        frame: UiFrameInfo,
+        tree: &orbis_ui::UiTree,
+    ) -> Vec<orbis_ui::UiInteraction> {
+        self.ui_backend.as_mut().map_or_else(Vec::new, |backend| {
+            backend.begin_frame(frame);
+            backend.render(tree)
+        })
+    }
+
     pub(crate) fn ui_input(&self) -> Option<UiInput> {
         self.ui_backend.as_ref().map(|backend| backend.input())
     }
