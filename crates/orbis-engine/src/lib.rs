@@ -124,6 +124,19 @@ impl<A: Application> Engine<A> {
         self.inner.tick_ui(minimized, frame, build)
     }
 
+    /// Runs legacy panels and a declarative UI tree in one backend frame.
+    pub fn tick_ui_mixed<F>(
+        &mut self,
+        minimized: bool,
+        frame: UiFrameInfo,
+        build: F,
+    ) -> (Option<String>, Vec<UiInteraction>)
+    where
+        F: FnMut(&mut dyn Ui, &EngineUiSnapshot) -> (Option<u32>, UiTree),
+    {
+        self.inner.tick_ui_mixed(minimized, frame, build)
+    }
+
     /// Runs a frame from a declarative UI tree and returns semantic interactions.
     ///
     /// The caller applies returned actions and value changes to application state
