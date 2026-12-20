@@ -39,6 +39,20 @@ impl PropertyUi {
             return (None, UiTree::new(vec![panel("properties", "Properties", [620.0, 560.0], children)]));
         };
 
+        let first_material = inspector.sections.iter().find_map(|section| match section {
+            InspectorSection::Materials(materials) => materials.first().map(|material| material.id),
+            _ => None,
+        });
+        let preview_is_available = self.material_preview.is_some_and(|selected| {
+            inspector.sections.iter().any(|section| match section {
+                InspectorSection::Materials(materials) => materials.iter().any(|material| material.id == selected),
+                _ => false,
+            })
+        });
+        if !preview_is_available {
+            self.material_preview = first_material;
+        }
+
         children.push(label("properties.entity", format!("{}  [#{}]", inspector.name, inspector.entity)));
         children.push(section("tag", "Tag", vec![UiNode::new(
             "properties.name",
@@ -596,6 +610,28 @@ mod tests {
             }),
             ..Default::default()
         }
+    }
+
+    #[test]
+    fn first_material_is_selected_for_preview_automatically() {
+        let mut properties = material_properties();
+
+        let (preview, _) = properties.build_ir(None, None, &[]);
+
+        assert_eq!(preview.map(MaterialId::raw), Some(7));
+        assert_eq!(properties.material_preview.map(MaterialId::raw), Some(7));
+    }
+
+    #[test]
+    fn invalid_material_preview_falls_back_to_first_available_material() {
+        use orbis_app::editor::MaterialId;
+
+        let mut properties = material_properties();
+        properties.material_preview = Some(MaterialId::from_raw(99));
+
+        let (preview, _) = properties.build_ir(None, None, &[]);
+
+        assert_eq!(preview.map(MaterialId::raw), Some(7));
     }
 
     #[test]
