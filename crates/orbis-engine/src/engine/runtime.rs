@@ -16,7 +16,7 @@ use crate::input::{Input, InputEvent, InputFrame};
 use crate::renderer::scene_renderer::SceneRenderContext;
 use crate::renderer::{MaterialPreviewRenderer, RenderFrameInput, SceneRenderer};
 use orbis_ui_wgpu::UiWgpuBackendFactory;
-use orbis_ui::{Ui, UiEvent, UiFrameInfo, UiInput, UiTextureId};
+use orbis_ui::{UiEvent, UiFrameInfo, UiInput, UiTextureId};
 use orbis_ui_wgpu::UiWgpuBackend;
 use raw_window_handle::{HasDisplayHandle, HasWindowHandle};
 use std::collections::{HashMap, HashSet};
