@@ -291,7 +291,6 @@ fn configure_fonts(context: &mut imgui::Context) {
             data: include_bytes!("../assets/fonts/codicon.ttf"),
             size_pixels: 13.0,
             config: Some(imgui::FontConfig {
-                merge_mode: true,
                 pixel_snap_h: true,
                 oversample_h: 1,
                 glyph_ranges: imgui::FontGlyphRanges::from_slice(&[0xEA60, 0xEC1E, 0]),
