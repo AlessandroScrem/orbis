@@ -103,6 +103,7 @@ pub enum UiNodeKind {
         label: String,
         selected: bool,
         expanded: bool,
+        action: Option<UiActionId>,
     },
     Image {
         texture: UiTextureId,
