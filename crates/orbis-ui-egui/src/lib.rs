@@ -135,7 +135,10 @@ impl EguiBackend {
             (self.logical_size[1] * self.scale_factor).round().max(1.0) as u32,
         ];
         self.paint_jobs = self.context.tessellate(output.shapes, output.pixels_per_point);
-        self.texture_delta = output.textures_delta;
+        // Keep texture changes until a surface frame is actually rendered. The surface can
+        // temporarily fail to provide a frame (e.g. during startup or resize); dropping a
+        // full allocation here would make the next partial atlas update panic in egui-wgpu.
+        self.texture_delta.append(output.textures_delta);
         self.input.pointer_captured = self.context.wants_pointer_input();
         self.input.keyboard_captured = self.context.wants_keyboard_input();
         interactions
