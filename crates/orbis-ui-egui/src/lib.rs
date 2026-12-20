@@ -335,7 +335,9 @@ fn render_node_in_ui(
                 }
             });
         }
-        UiNodeKind::Column => ui.vertical(|ui| render_children(ui, node, textures, interactions, region_start, scale_factor)),
+        UiNodeKind::Column => {
+            ui.vertical(|ui| render_children(ui, node, textures, interactions, region_start, scale_factor));
+        }
         UiNodeKind::Separator => { ui.separator(); }
         UiNodeKind::Label { text } => { ui.label(text); }
         UiNodeKind::Button { label, action, tooltip, enabled } => {
@@ -480,11 +482,9 @@ fn render_node_in_ui(
             if response.changed() { interactions.push(UiInteraction::ValueChanged { widget: node.id.clone(), value: UiValue::Vec3(v) }); }
         }
         UiNodeKind::ColorEdit4 { label, value } => {
-            let mut v = *value;
             let mut rgba = *value;
             let response = ui.horizontal(|ui| { ui.label(label); ui.color_edit_button_rgba_unmultiplied(&mut rgba) }).inner;
             if response.changed() { interactions.push(UiInteraction::ValueChanged { widget: node.id.clone(), value: UiValue::Vec4(rgba) }); }
-            let _ = v;
         }
         UiNodeKind::Combo { label, options, selected } => {
             let mut selected = *selected;
