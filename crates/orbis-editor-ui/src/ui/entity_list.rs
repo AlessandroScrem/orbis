@@ -5,7 +5,8 @@ use orbis_app::editor::{
 };
 use std::collections::HashSet;
 
-const ICON_LIGHTBULB: &str = "\u{EA61}";
+const ICON_MESH: &str = "◆";
+const ICON_LIGHTBULB: &str = "☼";
 
 #[derive(Default)]
 pub struct EntityListUi {
@@ -104,7 +105,7 @@ fn draw_node_abstract(
     use orbis_ui::TreeNodeDesc;
 
     let mut selected = selection.contains(&node.entity);
-    if ui.selectable(&node.name, &mut selected) {
+    if ui.selectable(&format!("{} {}", ICON_MESH, node.name), &mut selected) {
         update_abstract_selection(ui, node.entity, selection);
     }
 
@@ -116,6 +117,7 @@ fn draw_node_abstract(
         format!("##children_{}", node.entity),
     );
     desc.leaf = children.is_empty();
+    desc.default_open = true;
     ui.same_line();
     ui.tree_node(&desc, &mut |ui| {
         for child in &children {
@@ -134,9 +136,7 @@ fn draw_node_abstract(
         }
     });
 
-    if node.parent.is_none() {
-        abstract_row_actions(ui, node, action);
-    }
+    abstract_row_actions(ui, node, action);
 }
 
 fn draw_light_abstract(
