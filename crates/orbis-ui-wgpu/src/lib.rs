@@ -5,7 +5,7 @@
 
 use std::sync::Arc;
 
-use orbis_ui::{UiBackend, UiTextureId};
+use orbis_ui::{UiBackend, UiInteraction, UiIrBackend, UiTextureId, UiTree};
 
 /// A UI backend that can render into an Engine-owned WGPU command encoder.
 ///
@@ -21,7 +21,7 @@ pub trait UiWgpuBackendFactory {
     ) -> Box<dyn UiWgpuBackend>;
 }
 
-pub trait UiWgpuBackend: UiBackend {
+pub trait UiWgpuBackend: UiBackend + UiIrBackend {
     /// Encodes the UI pass into the supplied command encoder and target.
     fn render(
         &mut self,
@@ -108,6 +108,12 @@ mod tests {
 
         fn input(&self) -> UiInput {
             self.input
+        }
+    }
+
+    impl UiIrBackend for HeadlessBackend {
+        fn render(&mut self, _tree: &UiTree) -> Vec<UiInteraction> {
+            Vec::new()
         }
     }
 
