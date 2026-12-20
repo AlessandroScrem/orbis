@@ -406,6 +406,21 @@ impl orbis_ui::UiBackend for ImguiBackend {
     }
 }
 
+impl orbis_ui::UiIrBackend for ImguiBackend {
+    fn render(&mut self, tree: &orbis_ui::UiTree) -> Vec<orbis_ui::UiInteraction> {
+        let ImguiBackend { context, renderer, input, codicon_font } = self;
+        let input = orbis_ui::UiInput {
+            pointer_captured: context.io().want_capture_mouse,
+            keyboard_captured: context.io().want_capture_keyboard,
+            ..*input
+        };
+        let native_ui = context.frame();
+        native_ui.dockspace_over_main_viewport();
+        let mut ui = super::ui::ImguiUi::new(native_ui, &renderer.textures, input, *codicon_font);
+        super::ui::render_ir(&mut ui, tree)
+    }
+}
+
 impl orbis_ui_wgpu::UiWgpuBackend for ImguiBackend {
     fn render(
         &mut self,
