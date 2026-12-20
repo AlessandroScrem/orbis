@@ -346,7 +346,9 @@ impl MaterialPreviewRenderer {
             .remove(&material)
             .map(|preview| preview.target)
             .unwrap_or_else(|| MaterialPreviewTarget::new(&gpu_context.device, &self.display_pipeline.get_bind_group_layout(0)));
-        let material_bg = gpu_material.bind_group.as_ref()?;
+        let Some(material_bg) = gpu_material.bind_group.as_ref() else {
+            return;
+        };
 
         let view = Mat4::look_at_rh(
             Point3f::new(0.0, 0.0, 3.4),
