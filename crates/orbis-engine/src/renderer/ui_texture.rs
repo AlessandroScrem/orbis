@@ -99,7 +99,11 @@ impl UiTexturePresenter {
             view_formats: &[],
         }));
         let display_view = Arc::new(display.create_view(&Default::default()));
-        let tone_map = u32::from(matches!(format, ColorSpace::Rgbaf16 | ColorSpace::Rgbaf32));
+        let tone_map = if matches!(format, ColorSpace::Rgbaf16 | ColorSpace::Rgbaf32) {
+            1_u32
+        } else {
+            0_u32
+        };
         let params = device.create_buffer(&wgpu::BufferDescriptor {
             label: Some("UI Texture Presentation Params"),
             size: 16,
