@@ -662,6 +662,81 @@ fn render_ir_nodes(
                     }
                     emit_ir_hover(ui, node, None, interactions);
                 }
+                orbis_ui::UiNodeKind::InputText { label, value } => {
+                    let mut edited = value.clone();
+                    if ui.input_text(label, &mut edited) {
+                        interactions.push(orbis_ui::UiInteraction::ValueChanged {
+                            widget: node.id.clone(),
+                            value: orbis_ui::UiValue::Text(edited),
+                        });
+                    }
+                }
+                orbis_ui::UiNodeKind::DragF32 { label, value, speed, min, max } => {
+                    let mut edited = *value;
+                    if ui.drag_f32(label, &mut edited, DragConfig { speed: *speed, min: *min, max: *max }) {
+                        interactions.push(orbis_ui::UiInteraction::ValueChanged {
+                            widget: node.id.clone(),
+                            value: orbis_ui::UiValue::F32(edited),
+                        });
+                    }
+                }
+                orbis_ui::UiNodeKind::DragVec2 { label, value, speed, min, max } => {
+                    let mut edited = *value;
+                    if ui.drag_vec2(label, &mut edited, DragConfig { speed: *speed, min: *min, max: *max }) {
+                        interactions.push(orbis_ui::UiInteraction::ValueChanged {
+                            widget: node.id.clone(),
+                            value: orbis_ui::UiValue::Vec2(edited),
+                        });
+                    }
+                }
+                orbis_ui::UiNodeKind::DragVec3 { label, value, speed, min, max } => {
+                    let mut edited = *value;
+                    if ui.drag_vec3(label, &mut edited, DragConfig { speed: *speed, min: *min, max: *max }) {
+                        interactions.push(orbis_ui::UiInteraction::ValueChanged {
+                            widget: node.id.clone(),
+                            value: orbis_ui::UiValue::Vec3(edited),
+                        });
+                    }
+                }
+                orbis_ui::UiNodeKind::SliderF32 { label, value, min, max, logarithmic } => {
+                    let mut edited = *value;
+                    if ui.slider_f32(label, &mut edited, SliderConfig {
+                        min: *min, max: *max, logarithmic: *logarithmic,
+                    }) {
+                        interactions.push(orbis_ui::UiInteraction::ValueChanged {
+                            widget: node.id.clone(),
+                            value: orbis_ui::UiValue::F32(edited),
+                        });
+                    }
+                }
+                orbis_ui::UiNodeKind::ColorEdit3 { label, value } => {
+                    let mut edited = *value;
+                    if ui.color_edit3(label, &mut edited) {
+                        interactions.push(orbis_ui::UiInteraction::ValueChanged {
+                            widget: node.id.clone(),
+                            value: orbis_ui::UiValue::Vec3(edited),
+                        });
+                    }
+                }
+                orbis_ui::UiNodeKind::ColorEdit4 { label, value } => {
+                    let mut edited = *value;
+                    if ui.color_edit4(label, &mut edited) {
+                        interactions.push(orbis_ui::UiInteraction::ValueChanged {
+                            widget: node.id.clone(),
+                            value: orbis_ui::UiValue::Vec4(edited),
+                        });
+                    }
+                }
+                orbis_ui::UiNodeKind::Combo { label, options, selected } => {
+                    let labels: Vec<&str> = options.iter().map(String::as_str).collect();
+                    let mut edited = *selected;
+                    if ui.combo(label, &labels, &mut edited) {
+                        interactions.push(orbis_ui::UiInteraction::ValueChanged {
+                            widget: node.id.clone(),
+                            value: orbis_ui::UiValue::Index(edited),
+                        });
+                    }
+                }
                 orbis_ui::UiNodeKind::TreeNode {
                     label,
                     icon,
