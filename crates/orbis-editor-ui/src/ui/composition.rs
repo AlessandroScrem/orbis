@@ -62,7 +62,7 @@ impl EditorUiComposition {
             textures,
         );
         self.settings.build_abstract(ui, commands, snapshot);
-        let mut tree = self.properties.build_ir();
+        let mut tree = self.properties.build_ir(snapshot.shadow_map);
         tree.roots.extend(self.entity_list.build_ir().roots);
         (material_preview, tree)
     }
