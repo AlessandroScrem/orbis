@@ -13,7 +13,7 @@ impl MenuBarUi {
     }
 
     pub(crate) fn build_ir(&self) -> UiTree {
-        let file = vec![
+        let mut file = vec![
             menu_item("file.new", "New", "file.new"),
             menu_item("file.open", "Open Scene", "file.open"),
             menu_item("file.save_as", "Save As..", "file.save_as"),
