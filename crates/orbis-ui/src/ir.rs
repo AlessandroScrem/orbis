@@ -79,6 +79,8 @@ pub enum UiNodeKind {
     Row,
     Column,
     Toolbar { alignment: UiAlignment },
+    MenuBar,
+    Menu { label: String },
     Separator,
     Label { text: String },
     Button {
