@@ -670,6 +670,7 @@ fn render_ir_nodes(
                             value: orbis_ui::UiValue::Text(edited),
                         });
                     }
+                    emit_ir_edit_state(ui, node, interactions);
                 }
                 orbis_ui::UiNodeKind::DragF32 { label, value, speed, min, max } => {
                     let mut edited = *value;
@@ -679,6 +680,7 @@ fn render_ir_nodes(
                             value: orbis_ui::UiValue::F32(edited),
                         });
                     }
+                    emit_ir_edit_state(ui, node, interactions);
                 }
                 orbis_ui::UiNodeKind::DragVec2 { label, value, speed, min, max } => {
                     let mut edited = *value;
@@ -688,6 +690,7 @@ fn render_ir_nodes(
                             value: orbis_ui::UiValue::Vec2(edited),
                         });
                     }
+                    emit_ir_edit_state(ui, node, interactions);
                 }
                 orbis_ui::UiNodeKind::DragVec3 { label, value, speed, min, max } => {
                     let mut edited = *value;
@@ -697,6 +700,7 @@ fn render_ir_nodes(
                             value: orbis_ui::UiValue::Vec3(edited),
                         });
                     }
+                    emit_ir_edit_state(ui, node, interactions);
                 }
                 orbis_ui::UiNodeKind::SliderF32 { label, value, min, max, logarithmic } => {
                     let mut edited = *value;
@@ -708,6 +712,7 @@ fn render_ir_nodes(
                             value: orbis_ui::UiValue::F32(edited),
                         });
                     }
+                    emit_ir_edit_state(ui, node, interactions);
                 }
                 orbis_ui::UiNodeKind::ColorEdit3 { label, value } => {
                     let mut edited = *value;
@@ -717,6 +722,7 @@ fn render_ir_nodes(
                             value: orbis_ui::UiValue::Vec3(edited),
                         });
                     }
+                    emit_ir_edit_state(ui, node, interactions);
                 }
                 orbis_ui::UiNodeKind::ColorEdit4 { label, value } => {
                     let mut edited = *value;
@@ -726,6 +732,7 @@ fn render_ir_nodes(
                             value: orbis_ui::UiValue::Vec4(edited),
                         });
                     }
+                    emit_ir_edit_state(ui, node, interactions);
                 }
                 orbis_ui::UiNodeKind::Combo { label, options, selected } => {
                     let labels: Vec<&str> = options.iter().map(String::as_str).collect();
@@ -736,6 +743,7 @@ fn render_ir_nodes(
                             value: orbis_ui::UiValue::Index(edited),
                         });
                     }
+                    emit_ir_edit_state(ui, node, interactions);
                 }
                 orbis_ui::UiNodeKind::TreeNode {
                     label,
@@ -804,6 +812,24 @@ fn render_ir_nodes(
                     emit_ir_hover(ui, node, None, interactions);
                 }
             }
+        });
+    }
+}
+
+
+fn emit_ir_edit_state(
+    ui: &dyn Ui,
+    node: &orbis_ui::UiNode,
+    interactions: &mut Vec<orbis_ui::UiInteraction>,
+) {
+    if ui.is_item_activated() {
+        interactions.push(orbis_ui::UiInteraction::EditStarted {
+            widget: node.id.clone(),
+        });
+    }
+    if ui.is_item_deactivated_after_edit() {
+        interactions.push(orbis_ui::UiInteraction::EditFinished {
+            widget: node.id.clone(),
         });
     }
 }
