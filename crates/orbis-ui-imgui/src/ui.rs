@@ -522,8 +522,9 @@ fn render_ir_nodes(
     for node in nodes {
         ui.with_id(node.id.as_str(), &mut |ui| {
             match &node.kind {
-                orbis_ui::UiNodeKind::Panel { title } => {
-                    let desc = WindowDesc::new(title.clone());
+                orbis_ui::UiNodeKind::Panel { title, size } => {
+                    let mut desc = WindowDesc::new(title.clone());
+                    desc.size = *size;
                     ui.window(&desc, &mut |ui| {
                         render_ir_nodes(ui, &node.children, interactions);
                     });
@@ -624,6 +625,17 @@ fn render_ir_nodes(
                     ui.context_menu(node.id.as_str(), &mut |ui| {
                         render_ir_nodes(ui, &node.children, interactions);
                     });
+                }
+                orbis_ui::UiNodeKind::BackgroundAction { action } => {
+                    if ui.is_window_hovered()
+                        && !ui.is_any_item_hovered()
+                        && ui.is_mouse_clicked(orbis_ui::UiPointerButton::Primary)
+                    {
+                        interactions.push(orbis_ui::UiInteraction::Action {
+                            widget: node.id.clone(),
+                            action: action.clone(),
+                        });
+                    }
                 }
                 orbis_ui::UiNodeKind::Checkbox {
                     label,
