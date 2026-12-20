@@ -67,12 +67,12 @@ impl EguiBackend {
         if texture.format() != wgpu::TextureFormat::Rgba8Unorm {
             return false;
         }
-        let native_id = TextureId::User(id.as_raw() as u64);
-        self.renderer.update_egui_texture_from_wgpu_texture(
+        // This is a new registration, not an update: egui-wgpu only accepts
+        // update_egui_texture_from_wgpu_texture for IDs already in its texture map.
+        let native_id = self.renderer.register_native_texture(
             device,
             view,
             wgpu::FilterMode::Linear,
-            native_id,
         );
         self.textures.insert(id, RegisteredTexture {
             native_id,
