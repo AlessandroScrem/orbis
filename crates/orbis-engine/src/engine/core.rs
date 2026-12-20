@@ -239,6 +239,41 @@ impl<A: Application> Engine<A> {
         window_title
     }
 
+    pub(crate) fn tick_ui_mixed<F>(
+        &mut self,
+        minimized: bool,
+        frame: UiFrameInfo,
+        mut build: F,
+    ) -> (Option<String>, Vec<orbis_ui::UiInteraction>)
+    where
+        F: FnMut(&mut dyn Ui, &super::statistics::EngineUiSnapshot) -> (Option<u32>, orbis_ui::UiTree),
+    {
+        let Self { app, requests, runtime_requests, runtime, .. } = self;
+        let Some(runtime) = runtime else {
+            return (None, Vec::new());
+        };
+
+        let window_title = Self::process_frame_events(app, requests, runtime_requests, runtime);
+        if minimized {
+            return (window_title, Vec::new());
+        }
+
+        app.on_update(requests);
+        runtime.sync_gpu_assets(app.asset_store_mut(), runtime_requests);
+        let ui_snapshot = runtime.update_ui(app.asset_store());
+        app.on_events(requests);
+        let mut material_preview = None;
+        let interactions = runtime.build_ui_mixed(frame, &mut |ui| {
+            let (preview, tree) = build(ui, &ui_snapshot);
+            material_preview = preview;
+            tree
+        });
+        runtime.set_material_preview(material_preview.map(crate::MaterialId::from_raw));
+        let render_input = app.render_data();
+        runtime.render(render_input, app.asset_store());
+        (window_title, interactions)
+    }
+
     pub(crate) fn tick_ui_ir(
         &mut self,
         minimized: bool,
