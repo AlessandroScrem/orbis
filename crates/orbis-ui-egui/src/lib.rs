@@ -525,22 +525,25 @@ fn render_node_in_ui(
             let mut v = *value;
             let response = ui.horizontal(|ui| { ui.label(label); ui.color_edit_button_rgb(&mut v) }).inner;
             if response.changed() { interactions.push(UiInteraction::ValueChanged { widget: node.id.clone(), value: UiValue::Vec3(v) }); }
+            emit_edit_state(&response, node, interactions);
         }
         UiNodeKind::ColorEdit4 { label, value } => {
             let mut rgba = *value;
             let response = ui.horizontal(|ui| { ui.label(label); ui.color_edit_button_rgba_unmultiplied(&mut rgba) }).inner;
             if response.changed() { interactions.push(UiInteraction::ValueChanged { widget: node.id.clone(), value: UiValue::Vec4(rgba) }); }
+            emit_edit_state(&response, node, interactions);
         }
         UiNodeKind::Combo { label, options, selected } => {
             let mut selected = *selected;
             let selected_text = options.get(selected).map(String::as_str).unwrap_or("");
-            egui::ComboBox::from_id_salt(node.id.as_str()).selected_text(format!("{label}: {selected_text}")).show_ui(ui, |ui| {
+            let response = egui::ComboBox::from_id_salt(node.id.as_str()).selected_text(format!("{label}: {selected_text}")).show_ui(ui, |ui| {
                 for (index, option) in options.iter().enumerate() {
                     if ui.selectable_value(&mut selected, index, option).clicked() {
                         interactions.push(UiInteraction::ValueChanged { widget: node.id.clone(), value: UiValue::Index(selected) });
                     }
                 }
             });
+            emit_edit_state(&response.response, node, interactions);
         }
         UiNodeKind::Image { texture, size } => {
             if let Some(texture) = textures.get(texture) {
@@ -568,10 +571,10 @@ fn emit_response(
 }
 
 fn emit_edit_state(response: &egui::Response, node: &UiNode, interactions: &mut Vec<UiInteraction>) {
-    if response.gained_focus() {
+    if response.gained_focus() || response.drag_started() {
         interactions.push(UiInteraction::EditStarted { widget: node.id.clone() });
     }
-    if response.lost_focus() && response.changed() {
+    if response.lost_focus() || response.drag_stopped() {
         interactions.push(UiInteraction::EditFinished { widget: node.id.clone() });
     }
 }
