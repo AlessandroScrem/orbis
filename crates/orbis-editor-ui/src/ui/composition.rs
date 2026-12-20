@@ -47,8 +47,6 @@ impl EditorUiComposition {
     /// Builds the migrated editor UI using the backend-independent contract.
     pub fn build(
         &mut self,
-        _ui: &mut dyn orbis_ui::Ui,
-        _commands: &EditorCommandClient,
         snapshot: &EditorUiSnapshot,
         textures: &[orbis_app::editor::TextureData],
     ) -> (Option<MaterialId>, UiTree) {
