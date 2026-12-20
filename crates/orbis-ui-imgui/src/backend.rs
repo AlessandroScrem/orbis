@@ -141,6 +141,7 @@ pub(super) struct ImguiBackend {
     context: imgui::Context,
     renderer: ImguiRenderer,
     input: UiInput,
+    codicon_font: imgui::FontId,
 }
 
 impl ImguiBackend {
@@ -152,7 +153,7 @@ impl ImguiBackend {
         let mut context = imgui::Context::create();
         context.io_mut().config_flags |=
             imgui::ConfigFlags::DOCKING_ENABLE | imgui::ConfigFlags::VIEWPORTS_ENABLE;
-        configure_fonts(&mut context);
+        let codicon_font = configure_fonts(&mut context);
         set_dark_theme_colors(context.style_mut());
         let renderer = ImguiRenderer::new(&mut context, device, queue, texture_format);
 
@@ -160,6 +161,7 @@ impl ImguiBackend {
             context,
             renderer,
             input: UiInput::default(),
+            codicon_font,
         }
     }
 
@@ -277,11 +279,11 @@ impl ImguiBackend {
     }
 }
 
-fn configure_fonts(context: &mut imgui::Context) {
+fn configure_fonts(context: &mut imgui::Context) -> imgui::FontId {
     context.fonts().add_font(&[
         imgui::FontSource::DefaultFontData {
             config: Some(imgui::FontConfig {
-                size_pixels: 13.0,
+                size_pixels: 16.0,
                 oversample_h: 1,
                 pixel_snap_h: true,
                 ..Default::default()
@@ -289,7 +291,7 @@ fn configure_fonts(context: &mut imgui::Context) {
         },
         imgui::FontSource::TtfData {
             data: include_bytes!("../assets/fonts/codicon.ttf"),
-            size_pixels: 13.0,
+            size_pixels: 18.0,
             config: Some(imgui::FontConfig {
                 pixel_snap_h: true,
                 oversample_h: 1,
@@ -297,7 +299,7 @@ fn configure_fonts(context: &mut imgui::Context) {
                 ..Default::default()
             }),
         },
-    ]);
+    ]).last().copied().expect("Codicons font was added");
 }
 
 fn set_dark_theme_colors(style: &mut imgui::Style) {
@@ -386,7 +388,7 @@ impl orbis_ui::UiBackend for ImguiBackend {
     }
 
     fn build(&mut self, content: &mut dyn FnMut(&mut dyn orbis_ui::Ui)) {
-        let ImguiBackend { context, renderer, input } = self;
+        let ImguiBackend { context, renderer, input, codicon_font } = self;
         let input = orbis_ui::UiInput {
             pointer_captured: context.io().want_capture_mouse,
             keyboard_captured: context.io().want_capture_keyboard,
@@ -394,7 +396,7 @@ impl orbis_ui::UiBackend for ImguiBackend {
         };
         let native_ui = context.frame();
         native_ui.dockspace_over_main_viewport();
-        let mut ui = super::ui::ImguiUi::new(native_ui, &renderer.textures, input);
+        let mut ui = super::ui::ImguiUi::new(native_ui, &renderer.textures, input, *codicon_font);
         content(&mut ui);
     }
 
