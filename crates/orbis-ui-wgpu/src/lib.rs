@@ -174,7 +174,7 @@ mod tests {
         fn tab_bar(&mut self, _: &TabBarDesc, _: &mut dyn FnMut(&mut dyn Ui)) { unreachable!() }
         fn tab(&mut self, _: &str, _: &mut dyn FnMut(&mut dyn Ui)) { unreachable!() }
         fn tree_node(&mut self, _: &TreeNodeDesc, _: &mut dyn FnMut(&mut dyn Ui)) { unreachable!() }
-        fn tree_node_row(&mut self, _: &TreeNodeDesc, _: &mut dyn FnMut(&mut dyn Ui), _: &mut dyn FnMut(&mut dyn Ui)) -> bool { unreachable!() }
+        fn tree_node_row(&mut self, _: &TreeNodeDesc, _: &mut dyn FnMut(&mut dyn Ui, bool)) -> bool { unreachable!() }
         fn open_popup(&mut self, _: &str) { unreachable!() }
         fn popup(&mut self, _: &str, _: &mut dyn FnMut(&mut dyn Ui)) { unreachable!() }
         fn context_menu(&mut self, _: &str, _: &mut dyn FnMut(&mut dyn Ui)) { unreachable!() }
