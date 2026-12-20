@@ -110,22 +110,6 @@ pub enum UiNodeKind {
     },
 }
 
-/// Semantic icon roles; a backend maps each role to its own icon resource.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum UiIcon {
-    Add,
-    Remove,
-    Delete,
-    Visibility,
-    Properties,
-    Folder,
-    Light,
-    Mesh,
-    MeshRoot,
-    SelectedMesh,
-    Clear,
-}
-
 /// Values returned by editable widgets.
 #[derive(Clone, Debug, PartialEq)]
 pub enum UiValue {
@@ -162,12 +146,12 @@ pub trait UiIrBackend {
     fn render(&mut self, tree: &UiTree) -> Vec<UiInteraction>;
 }
 
-use crate::UiTextureId;
+use crate::{UiIcon, UiTextureId};
 
 /// Builds nodes without exposing toolkit-specific layout operations.
 pub mod prelude {
     pub use super::{
-        UiActionId, UiIcon, UiInteraction, UiIrBackend, UiNode, UiNodeKind, UiTree, UiValue,
+        UiActionId, UiInteraction, UiIrBackend, UiNode, UiNodeKind, UiTree, UiValue,
         WidgetId,
     };
 }
