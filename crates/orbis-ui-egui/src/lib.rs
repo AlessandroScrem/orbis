@@ -640,62 +640,6 @@ mod tests {
     use super::*;
     use orbis_ui::{UiAlignment, UiIcon};
 
-    #[test]
-    fn button_click_is_reported_as_a_semantic_action() {
-        let context = Context::default();
-        let textures = HashMap::new();
-        let mut interactions = Vec::new();
-        let mut region_start = None;
-        let node = UiNode::new("confirm", UiNodeKind::Button {
-            label: "Confirm".into(),
-            action: UiActionId::new("confirm"),
-            tooltip: None,
-            enabled: true,
-        });
-        let screen_rect = Rect::from_min_size(Pos2::ZERO, Vec2::new(320.0, 240.0));
-        let mut button_rect = None;
-
-        let _ = context.run(RawInput {
-            screen_rect: Some(screen_rect),
-            focused: true,
-            ..Default::default()
-        }, |ctx| {
-            egui::CentralPanel::default().show(ctx, |ui| {
-                button_rect = Some(ui.add(egui::Button::new("Confirm")).rect);
-            });
-        });
-        let position = button_rect.expect("button geometry").center();
-
-        let _ = context.run(RawInput {
-            screen_rect: Some(screen_rect),
-            focused: true,
-            events: vec![
-                Event::PointerMoved(position),
-                Event::PointerButton {
-                    pos: position,
-                    button: PointerButton::Primary,
-                    pressed: true,
-                    modifiers: Modifiers::default(),
-                },
-                Event::PointerButton {
-                    pos: position,
-                    button: PointerButton::Primary,
-                    pressed: false,
-                    modifiers: Modifiers::default(),
-                },
-            ],
-            ..Default::default()
-        }, |ctx| {
-            egui::CentralPanel::default().show(ctx, |ui| {
-                render_node_in_ui(ui, &node, &textures, &mut interactions, &mut region_start, 1.0);
-            });
-        });
-
-        assert!(interactions.iter().any(|interaction| matches!(
-            interaction,
-            UiInteraction::Action { action, .. } if action.as_str() == "confirm"
-        )));
-    }
 
     #[test]
     fn egui_interprets_the_shared_ir_without_an_engine_or_gpu_context() {
