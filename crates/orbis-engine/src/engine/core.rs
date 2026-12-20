@@ -227,7 +227,7 @@ impl<A: Application> Engine<A> {
 
         app.on_update(requests);
         runtime.sync_gpu_assets(app.asset_store_mut(), runtime_requests);
-        let ui_snapshot = runtime.update_ui(app.asset_store());
+        runtime.update_ui(app.asset_store());
         app.on_events(requests);
         let mut material_preview = None;
         runtime.build_ui(frame, &mut |ui| {
@@ -269,7 +269,6 @@ impl<A: Application> Engine<A> {
         runtime.set_material_preview(None);
         let render_input = app.render_data();
         runtime.render(render_input, app.asset_store());
-        let _ = ui_snapshot;
         (window_title, interactions)
     }
 
