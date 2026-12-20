@@ -111,8 +111,7 @@ impl Ui for ImguiUi<'_> {
     fn tree_node_row(
         &mut self,
         desc: &TreeNodeDesc,
-        row: &mut dyn FnMut(&mut dyn Ui),
-        children: &mut dyn FnMut(&mut dyn Ui),
+        content: &mut dyn FnMut(&mut dyn Ui, bool),
     ) -> bool {
         let _id = self.ui.push_id(&desc.id);
         let opened = self.ui.tree_node_config(&desc.label)
@@ -123,9 +122,12 @@ impl Ui for ImguiUi<'_> {
             .open_on_double_click(desc.open_on_double_click)
             .push();
         let clicked = self.ui.is_item_clicked_with_button(imgui::MouseButton::Left);
-        self.nested(row);
         if let Some(_token) = opened {
-            self.nested(children);
+            let mut nested = Self::new(self.ui, self.textures, self.input, self.codicon_font);
+            content(&mut nested, true);
+        } else {
+            let mut nested = Self::new(self.ui, self.textures, self.input, self.codicon_font);
+            content(&mut nested, false);
         }
         clicked
     }
