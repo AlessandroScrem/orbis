@@ -598,9 +598,10 @@ fn render_ir_nodes(
                         ui.selectable(label, &mut value)
                     };
                     if clicked {
-                        interactions.push(orbis_ui::UiInteraction::Action {
+                        interactions.push(orbis_ui::UiInteraction::Selection {
                             widget: node.id.clone(),
                             action: action.clone(),
+                            additive: ui.input().modifiers.control,
                         });
                         interactions.push(orbis_ui::UiInteraction::ValueChanged {
                             widget: node.id.clone(),
@@ -724,6 +725,10 @@ fn estimated_ir_width(node: &orbis_ui::UiNode) -> f32 {
     match &node.kind {
         orbis_ui::UiNodeKind::IconButton { .. } => 22.0,
         orbis_ui::UiNodeKind::Button { label, .. } => label.len() as f32 * 7.0 + 16.0,
+        orbis_ui::UiNodeKind::Toolbar { .. } | orbis_ui::UiNodeKind::Row => {
+            node.children.iter().map(estimated_ir_width).sum::<f32>()
+                + node.children.len().saturating_sub(1) as f32 * 4.0
+        }
         _ => 24.0,
     }
 }
