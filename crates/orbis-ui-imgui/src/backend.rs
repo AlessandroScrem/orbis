@@ -152,7 +152,8 @@ impl ImguiBackend {
         let mut context = imgui::Context::create();
         context.io_mut().config_flags |=
             imgui::ConfigFlags::DOCKING_ENABLE | imgui::ConfigFlags::VIEWPORTS_ENABLE;
-        context.style_mut().use_dark_colors();
+        configure_fonts(&mut context);
+        set_dark_theme_colors(context.style_mut());
         let renderer = ImguiRenderer::new(&mut context, device, queue, texture_format);
 
         Self {
@@ -274,6 +275,64 @@ impl ImguiBackend {
     fn unregister_texture(&mut self, id: UiTextureId) -> bool {
         self.renderer.unregister_texture(id)
     }
+}
+
+fn configure_fonts(context: &mut imgui::Context) {
+    context.fonts().add_font(&[
+        imgui::FontSource::DefaultFontData {
+            config: Some(imgui::FontConfig {
+                size_pixels: 13.0,
+                oversample_h: 1,
+                pixel_snap_h: true,
+                ..Default::default()
+            }),
+        },
+        imgui::FontSource::TtfData {
+            data: include_bytes!("../../orbis-engine/assets/fonts/codicon.ttf"),
+            size_pixels: 13.0,
+            config: Some(imgui::FontConfig {
+                merge_mode: true,
+                pixel_snap_h: true,
+                oversample_h: 1,
+                glyph_ranges: imgui::FontGlyphRanges::from_slice(&[0xEA60, 0xEC1E, 0]),
+                ..Default::default()
+            }),
+        },
+    ]);
+}
+
+fn set_dark_theme_colors(style: &mut imgui::Style) {
+    const DARK_GREY: [f32; 4] = [0.1, 0.105, 0.11, 1.0];
+    const COLD_GREY: [f32; 4] = [0.2, 0.205, 0.21, 1.0];
+    const DARK_COLD_GREY: [f32; 4] = [0.15, 0.1505, 0.151, 1.0];
+    const GREY: [f32; 4] = [0.28, 0.2805, 0.281, 1.0];
+    const MEDIUM_GREY: [f32; 4] = [0.3, 0.305, 0.31, 1.0];
+    const LIGHT_GREY: [f32; 4] = [0.38, 0.3805, 0.381, 1.0];
+
+    let colors = &mut style.colors;
+    colors[imgui::StyleColor::WindowBg as usize] = DARK_GREY;
+
+    colors[imgui::StyleColor::Header as usize] = COLD_GREY;
+    colors[imgui::StyleColor::HeaderHovered as usize] = MEDIUM_GREY;
+    colors[imgui::StyleColor::HeaderActive as usize] = DARK_COLD_GREY;
+
+    colors[imgui::StyleColor::Button as usize] = COLD_GREY;
+    colors[imgui::StyleColor::ButtonHovered as usize] = MEDIUM_GREY;
+    colors[imgui::StyleColor::ButtonActive as usize] = DARK_COLD_GREY;
+
+    colors[imgui::StyleColor::FrameBg as usize] = COLD_GREY;
+    colors[imgui::StyleColor::FrameBgHovered as usize] = MEDIUM_GREY;
+    colors[imgui::StyleColor::FrameBgActive as usize] = DARK_COLD_GREY;
+
+    colors[imgui::StyleColor::Tab as usize] = DARK_COLD_GREY;
+    colors[imgui::StyleColor::TabHovered as usize] = LIGHT_GREY;
+    colors[imgui::StyleColor::TabActive as usize] = GREY;
+    colors[imgui::StyleColor::TabUnfocused as usize] = DARK_COLD_GREY;
+    colors[imgui::StyleColor::TabUnfocusedActive as usize] = COLD_GREY;
+
+    colors[imgui::StyleColor::TitleBg as usize] = DARK_COLD_GREY;
+    colors[imgui::StyleColor::TitleBgActive as usize] = DARK_COLD_GREY;
+    colors[imgui::StyleColor::TitleBgCollapsed as usize] = DARK_COLD_GREY;
 }
 
 fn mouse_button(button: UiPointerButton) -> Option<imgui::MouseButton> {
