@@ -424,13 +424,17 @@ mod interaction_tests {
             channels.command_rx.try_recv(),
             Ok(EditorCommand::Global(GlobalCommand::SetLightEnable(false)))
         ));
-        assert!(matches!(
-            channels.command_rx.try_recv(),
-            Ok(EditorCommand::Camera(CameraCommand::SetNearFar { near: 0.25, far: 100.0 }))
-        ));
-        assert!(matches!(
-            channels.command_rx.try_recv(),
-            Ok(EditorCommand::Camera(CameraCommand::SetNearFar { near: 0.25, far: 250.0 }))
-        ));
+        match channels.command_rx.try_recv() {
+            Ok(EditorCommand::Camera(CameraCommand::SetNearFar { near, far })) => {
+                assert_eq!((near, far), (0.25, 100.0));
+            }
+            command => panic!("unexpected command: {command:?}"),
+        }
+        match channels.command_rx.try_recv() {
+            Ok(EditorCommand::Camera(CameraCommand::SetNearFar { near, far })) => {
+                assert_eq!((near, far), (0.25, 250.0));
+            }
+            command => panic!("unexpected command: {command:?}"),
+        }
     }
 }
