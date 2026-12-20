@@ -467,7 +467,8 @@ impl Runtime {
             );
 
             if let Some(backend) = self.ui_backend.as_mut() {
-                if let Err(error) = backend.render(
+                if let Err(error) = UiWgpuBackend::render(
+                    backend.as_mut(),
                     &mut encoder,
                     &target,
                     &self.gpu_context.device,
