@@ -132,7 +132,7 @@ impl<A: Application> Engine<A> {
         build: F,
     ) -> (Option<String>, Vec<UiInteraction>)
     where
-        F: FnMut(&mut dyn Ui, &EngineUiSnapshot) -> (Option<u32>, UiTree),
+        F: FnMut(&EngineUiSnapshot) -> (Option<u32>, UiTree),
     {
         self.inner.tick_ui_mixed(minimized, frame, build)
     }
