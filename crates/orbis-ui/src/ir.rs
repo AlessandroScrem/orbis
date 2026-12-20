@@ -217,7 +217,7 @@ mod tests {
             UiNode::new("entity-toolbar", UiNodeKind::Toolbar { alignment: UiAlignment::End }).with_children(vec![button]),
         ]);
 
-        assert_eq!(tree.roots[0].kind, UiNodeKind::Toolbar);
+        assert_eq!(tree.roots[0].kind, UiNodeKind::Toolbar { alignment: UiAlignment::End });
         assert_eq!(tree.roots[0].children[0].id.as_str(), "add-light");
         assert!(matches!(
             &tree.roots[0].children[0].kind,
