@@ -299,7 +299,7 @@ fn configure_fonts(context: &mut imgui::Context) -> imgui::FontId {
                 ..Default::default()
             }),
         },
-    ]).last().copied().expect("Codicons font was added");
+    ])
 }
 
 fn set_dark_theme_colors(style: &mut imgui::Style) {
