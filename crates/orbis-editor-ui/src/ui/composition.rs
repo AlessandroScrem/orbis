@@ -55,14 +55,12 @@ impl EditorUiComposition {
         let mut context = AbstractUiContext { commands };
         self.viewport.build_abstract(ui, commands);
         self.menu_bar.build_abstract(ui, &mut context);
-        let material_preview = self.properties.build_material_legacy(
-            ui,
-            commands,
+        self.settings.build_abstract(ui, commands, snapshot);
+        let (material_preview, mut tree) = self.properties.build_ir(
+            snapshot.shadow_map,
             snapshot.material_preview,
             textures,
         );
-        self.settings.build_abstract(ui, commands, snapshot);
-        let mut tree = self.properties.build_ir(snapshot.shadow_map);
         tree.roots.extend(self.entity_list.build_ir().roots);
         (material_preview, tree)
     }
