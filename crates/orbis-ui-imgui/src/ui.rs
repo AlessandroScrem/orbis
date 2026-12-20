@@ -533,17 +533,17 @@ fn render_ir_nodes(
                 }
                 orbis_ui::UiNodeKind::Row => {
                     ui.horizontal(&mut |ui| {
-                        render_ir_nodes(ui, &node.children, interactions);
+                        render_ir_nodes(ui, &node.children, interactions, region_selection_start);
                     });
                 }
                 orbis_ui::UiNodeKind::MenuBar => {
                     ui.main_menu_bar(&mut |ui| {
-                        render_ir_nodes(ui, &node.children, interactions);
+                        render_ir_nodes(ui, &node.children, interactions, region_selection_start);
                     });
                 }
                 orbis_ui::UiNodeKind::Menu { label } => {
                     ui.menu(label, &mut |ui| {
-                        render_ir_nodes(ui, &node.children, interactions);
+                        render_ir_nodes(ui, &node.children, interactions, region_selection_start);
                     });
                 }
                 orbis_ui::UiNodeKind::Toolbar { alignment } => {
@@ -553,12 +553,12 @@ fn render_ir_nodes(
                         ui.same_line_at((ui.window_content_region_max()[0] - width - spacing).max(0.0));
                     }
                     ui.horizontal(&mut |ui| {
-                        render_ir_nodes(ui, &node.children, interactions);
+                        render_ir_nodes(ui, &node.children, interactions, region_selection_start);
                     });
                 }
                 orbis_ui::UiNodeKind::Column => {
                     ui.group(&mut |ui| {
-                        render_ir_nodes(ui, &node.children, interactions);
+                        render_ir_nodes(ui, &node.children, interactions, region_selection_start);
                     });
                 }
                 orbis_ui::UiNodeKind::Separator => ui.separator(),
@@ -635,7 +635,7 @@ fn render_ir_nodes(
                 }
                 orbis_ui::UiNodeKind::ContextMenu => {
                     ui.context_menu(node.id.as_str(), &mut |ui| {
-                        render_ir_nodes(ui, &node.children, interactions);
+                        render_ir_nodes(ui, &node.children, interactions, region_selection_start);
                     });
                 }
                 orbis_ui::UiNodeKind::RegionSelection { action } => {
@@ -845,7 +845,7 @@ fn render_ir_nodes(
                         }
                         was_open = opened;
                         if opened {
-                            render_ir_nodes(ui, &node.children, interactions);
+                            render_ir_nodes(ui, &node.children, interactions, region_selection_start);
                         }
                     });
                     if was_open != *expanded {
