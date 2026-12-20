@@ -80,7 +80,7 @@ impl PropertyUi {
                 }
                 InspectorSection::Materials(materials) => {
                     let mut nodes = Vec::new();
-                    for material in materials.iter_mut() {
+                    for material in &mut *materials {
                         nodes.push(UiNode::new(
                             format!("properties.material.{}", material.id.raw()),
                             UiNodeKind::Selectable {
