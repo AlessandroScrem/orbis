@@ -52,7 +52,6 @@ impl EditorUiComposition {
         snapshot: &EditorUiSnapshot,
         textures: &[orbis_app::editor::TextureData],
     ) -> (Option<MaterialId>, UiTree) {
-        self.viewport.build_abstract(ui, commands);
         let mut menu_tree = self.menu_bar.build_ir();
         let mut settings_tree = self.settings.build_ir(snapshot);
         let (material_preview, mut tree) = self.properties.build_ir(
@@ -60,6 +59,7 @@ impl EditorUiComposition {
             snapshot.material_preview,
             textures,
         );
+        tree.roots.push(self.viewport.build_ir());
         tree.roots.extend(menu_tree.roots.drain(..));
         tree.roots.extend(settings_tree.roots.drain(..));
         tree.roots.extend(self.entity_list.build_ir().roots);
@@ -71,6 +71,7 @@ impl EditorUiComposition {
         interactions: &[UiInteraction],
         commands: &EditorCommandClient,
     ) {
+        self.viewport.handle_interactions(interactions, commands);
         self.menu_bar.handle_interactions(interactions, commands);
         self.properties.handle_interactions(interactions, commands);
         self.settings.handle_interactions(interactions, commands);
