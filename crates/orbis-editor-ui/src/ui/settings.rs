@@ -214,15 +214,19 @@ impl SettingsUi {
                             commands.send(AssetCommand::AddIbl(path));
                         }
                     }
-                    value if value.starts_with("settings.ibl.select:") => {
-                        if let Ok(raw) = value.trim_start_matches("settings.ibl.select:").parse::<u32>()
-                            && let Some(ibl) = self.ibls.iter().find(|ibl| ibl.id.raw() == raw)
-                        {
-                            commands.send(SelectionCommand::SelectIbl { id: ibl.id });
-                        }
-                    }
                     _ => {}
                 },
+                UiInteraction::Selection { action, .. }
+                    if action.as_str().starts_with("settings.ibl.select:") =>
+                {
+                    if let Ok(raw) = action.as_str()
+                        .trim_start_matches("settings.ibl.select:")
+                        .parse::<u32>()
+                        && let Some(ibl) = self.ibls.iter().find(|ibl| ibl.id.raw() == raw)
+                    {
+                        commands.send(SelectionCommand::SelectIbl { id: ibl.id });
+                    }
+                }
                 _ => {}
             }
         }
