@@ -1,6 +1,5 @@
 use orbis_app::editor::{EditorConnection, EditorResourceStatsData, EditorStatisticsData};
 use orbis_ui::{UiInteraction, UiTree};
-use orbis_ui::Ui;
 
 use super::ui_commands::UiCommands;
 use super::{EditorUiComposition, EditorUiSnapshot};
@@ -29,14 +28,11 @@ impl EditorUiSession {
 
     pub fn build(
         &mut self,
-        ui: &mut dyn Ui,
         snapshot: &EditorUiSnapshot,
     ) -> (Option<u32>, UiTree) {
         self.commands.process();
         self.composition.update(&self.commands);
         let (material_preview, tree) = self.composition.build(
-            ui,
-            self.commands.command_client(),
             snapshot,
             self.commands.textures(),
         );
