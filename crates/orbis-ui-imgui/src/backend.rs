@@ -288,7 +288,7 @@ fn configure_fonts(context: &mut imgui::Context) {
             }),
         },
         imgui::FontSource::TtfData {
-            data: include_bytes!("../../orbis-engine/assets/fonts/codicon.ttf"),
+            data: include_bytes!("../assets/fonts/codicon.ttf"),
             size_pixels: 13.0,
             config: Some(imgui::FontConfig {
                 merge_mode: true,
