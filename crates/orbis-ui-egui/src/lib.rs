@@ -130,11 +130,16 @@ impl EguiBackend {
                 }
             }
             if !central_nodes.is_empty() {
-                egui::CentralPanel::default().show(ctx, |ui| {
-                    for node in central_nodes {
-                        render_node_in_ui(ui, node, textures, &mut interactions, region_start, self.scale_factor);
-                    }
-                });
+                // The Engine has already rendered the 3D scene into the surface.
+                // Keep the central viewport transparent so egui overlays controls
+                // without covering the scene with CentralPanel's default fill.
+                egui::CentralPanel::default()
+                    .frame(egui::Frame::NONE)
+                    .show(ctx, |ui| {
+                        for node in central_nodes {
+                            render_node_in_ui(ui, node, textures, &mut interactions, region_start, self.scale_factor);
+                        }
+                    });
             }
         });
         self.pixels_per_point = output.pixels_per_point;
