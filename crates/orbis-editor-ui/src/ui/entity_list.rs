@@ -207,7 +207,7 @@ fn abstract_row_actions(
     use orbis_ui::UiIcon;
 
     // Keep the controls at the right edge, as in the original ImGui tree view.
-    let icon_width = ui.calc_text_size("\u{EA81}")[0] + 8.0;
+    let icon_width = 18.0;
     let spacing = 4.0;
     let toolbar_width = icon_width * 4.0 + spacing * 3.0;
     ui.same_line_at(ui.window_content_region_max()[0] - toolbar_width);
