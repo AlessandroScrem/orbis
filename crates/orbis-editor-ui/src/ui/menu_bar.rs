@@ -53,10 +53,10 @@ impl MenuBarUi {
         ).with_children(recent));
 
         let edit = vec![
-            menu_item("edit.undo", "Undo", "edit.undo"),
-            menu_item("edit.redo", "Redo", "edit.redo"),
+            disabled_menu_item("edit.undo", "Undo", "edit.undo"),
+            disabled_menu_item("edit.redo", "Redo", "edit.redo"),
         ];
-        let view = vec![menu_item("view.stats", "Show Stats", "view.stats")];
+        let view = vec![disabled_menu_item("view.stats", "Show Stats", "view.stats")];
 
         UiTree::new(vec![
             UiNode::new("editor.menu_bar", UiNodeKind::MenuBar).with_children(vec![
@@ -121,6 +121,14 @@ impl MenuBarUi {
     }
 }
 
+fn disabled_menu_item(id: impl Into<String>, label: impl Into<String>, action: impl Into<String>) -> UiNode {
+    UiNode::new(id, UiNodeKind::MenuItem {
+        label: label.into(),
+        action: UiActionId::new(action),
+        enabled: false,
+    })
+}
+
 fn menu_item(id: impl Into<String>, label: impl Into<String>, action: impl Into<String>) -> UiNode {
     UiNode::new(id, UiNodeKind::MenuItem {
         label: label.into(),
@@ -172,6 +180,24 @@ mod tests {
         let recent = file.children.iter().find(|node| node.id.as_str() == "file.recent").unwrap();
         assert_eq!(recent.children[0].id.as_str(), "file.recent.0");
         assert!(matches!(&recent.children[0].kind, UiNodeKind::MenuItem { label, .. } if label == "scene.json"));
+    }
+
+    #[test]
+    fn unavailable_edit_and_stats_actions_are_disabled() {
+        let tree = MenuBarUi::default().build_ir();
+        let nodes = &tree.roots[0].children;
+        for (menu_id, action_id) in [
+            ("menu.edit", "edit.undo"),
+            ("menu.edit", "edit.redo"),
+            ("menu.view", "view.stats"),
+        ] {
+            let menu = nodes.iter().find(|node| node.id.as_str() == menu_id).unwrap();
+            let item = menu.children.iter().find(|node| match &node.kind {
+                UiNodeKind::MenuItem { action, .. } => action.as_str() == action_id,
+                _ => false,
+            }).unwrap();
+            assert!(matches!(&item.kind, UiNodeKind::MenuItem { enabled: false, .. }));
+        }
     }
 
     #[test]
