@@ -107,17 +107,47 @@ impl EguiBackend {
         let region_start = &mut self.region_start;
         let textures = &self.textures;
         let output = self.context.run(raw_input, |ctx| {
+            // Keep text readable when a panel is narrower than its content.
+            ctx.style_mut(|style| style.wrap_mode = Some(egui::TextWrapMode::Wrap));
+
+            let screen = Vec2::new(self.logical_size[0], self.logical_size[1]);
+            let margin = 8.0;
+            let top = 32.0;
+            let gap = 8.0;
+            let left_width = (screen.x * 0.27).clamp(280.0, 380.0).min(screen.x * 0.45);
+            let right_width = (screen.x * 0.27).clamp(280.0, 380.0).min(screen.x * 0.45);
+            let available_height = (screen.y - top - margin - gap).max(160.0);
+            let entries_height = (available_height * 0.42).max(150.0);
+            let properties_height = (available_height - entries_height - gap).max(150.0);
+
             let mut central_nodes = Vec::new();
             for node in &tree.roots {
                 match &node.kind {
-                    UiNodeKind::Panel { title, size } => {
-                        let mut window = egui::Window::new(title).id(Id::new(node.id.as_str()));
-                        if let Some(size) = size {
-                            window = window.default_size(Vec2::new(size[0], size[1]));
-                        }
-                        window.show(ctx, |ui| {
-                            render_children(ui, node, textures, &mut interactions, region_start, self.scale_factor);
-                        });
+                    UiNodeKind::Panel { title, .. } => {
+                        let (position, panel_size) = match title.as_str() {
+                            "Entities" => (
+                                Pos2::new(margin, top),
+                                Vec2::new(left_width, entries_height),
+                            ),
+                            "Properties" => (
+                                Pos2::new(margin, top + entries_height + gap),
+                                Vec2::new(left_width, properties_height),
+                            ),
+                            "Settings" => (
+                                Pos2::new((screen.x - right_width - margin).max(margin), top),
+                                Vec2::new(right_width, available_height),
+                            ),
+                            _ => (Pos2::new(margin, top), Vec2::new(left_width, available_height)),
+                        };
+                        egui::Window::new(title)
+                            .id(Id::new(node.id.as_str()))
+                            .default_pos(position)
+                            .default_size(panel_size)
+                            .vscroll(true)
+                            .hscroll(true)
+                            .show(ctx, |ui| {
+                                render_children(ui, node, textures, &mut interactions, region_start, self.scale_factor);
+                            });
                     }
                     UiNodeKind::MenuBar => {
                         egui::TopBottomPanel::top(format!("{}-menu", node.id.as_str())).show(ctx, |ui| {
