@@ -172,6 +172,12 @@ pub enum UiInteraction {
         widget: WidgetId,
         value: UiValue,
     },
+    EditStarted {
+        widget: WidgetId,
+    },
+    EditFinished {
+        widget: WidgetId,
+    },
     Hovered {
         widget: WidgetId,
     },
