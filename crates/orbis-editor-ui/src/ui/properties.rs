@@ -93,7 +93,7 @@ impl PropertyUi {
                                 format!("properties.material.{material_id}.base_color"),
                                 UiNodeKind::ColorEdit4 {
                                     label: "Base Color".into(),
-                                    value: [material.desc.base_color_factor.x, material.desc.base_color_factor.y, material.desc.base_color_factor.z, material.desc.base_color_factor.w],
+                                    value: material.desc.base_color_factor,
                                 },
                             ),
                             drag_material(
@@ -116,7 +116,7 @@ impl PropertyUi {
                                 format!("properties.material.{material_id}.emission"),
                                 UiNodeKind::ColorEdit4 {
                                     label: "Emission".into(),
-                                    value: [material.desc.emissive_factor.x, material.desc.emissive_factor.y, material.desc.emissive_factor.z, material.desc.emissive_factor.w],
+                                    value: material.desc.emissive_factor,
                                 },
                             ),
                         ];
@@ -434,16 +434,10 @@ fn apply_material_value(
 
     match field {
         "base_color" => if let UiValue::Vec4(v) = value {
-            desc.base_color_factor.x = v[0];
-            desc.base_color_factor.y = v[1];
-            desc.base_color_factor.z = v[2];
-            desc.base_color_factor.w = v[3];
+            desc.base_color_factor = *v;
         } else { return None; },
         "emission" => if let UiValue::Vec4(v) = value {
-            desc.emissive_factor.x = v[0];
-            desc.emissive_factor.y = v[1];
-            desc.emissive_factor.z = v[2];
-            desc.emissive_factor.w = v[3];
+            desc.emissive_factor = *v;
         } else { return None; },
         "metallic" => if let UiValue::F32(v) = value { desc.metallic_factor = *v; } else { return None; },
         "roughness" => if let UiValue::F32(v) = value { desc.roughness_factor = *v; } else { return None; },
