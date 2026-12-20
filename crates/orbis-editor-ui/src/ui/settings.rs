@@ -185,17 +185,19 @@ impl SettingsUi {
                             None
                         }
                         ("settings.camera.near", UiValue::F32(v)) => {
-                            commands.send(CameraCommand::SetNearFar {
-                                near: *v,
-                                far: self.settings.as_ref().map_or(100.0, |settings| settings.camera_far),
-                            });
+                            let far = self.settings.as_ref().map_or(100.0, |settings| settings.camera_far);
+                            if let Some(settings) = self.settings.as_mut() {
+                                settings.camera_near = *v;
+                            }
+                            commands.send(CameraCommand::SetNearFar { near: *v, far });
                             None
                         }
                         ("settings.camera.far", UiValue::F32(v)) => {
-                            commands.send(CameraCommand::SetNearFar {
-                                near: self.settings.as_ref().map_or(0.1, |settings| settings.camera_near),
-                                far: *v,
-                            });
+                            let near = self.settings.as_ref().map_or(0.1, |settings| settings.camera_near);
+                            if let Some(settings) = self.settings.as_mut() {
+                                settings.camera_far = *v;
+                            }
+                            commands.send(CameraCommand::SetNearFar { near, far: *v });
                             None
                         }
                         _ => None,
@@ -373,6 +375,62 @@ mod tests {
         assert!(matches!(
             find(nodes, "settings.ibl.add").map(|node| &node.kind),
             Some(UiNodeKind::Button { action, .. }) if action.as_str() == "settings.ibl.add"
+        ));
+    }
+}
+
+
+#[cfg(test)]
+mod interaction_tests {
+    use super::*;
+    use orbis_app::editor::{CameraCommand, EditorCommand, EditorConnection, GlobalCommand};
+
+    fn test_settings() -> EditorSettingsData {
+        EditorSettingsData {
+            light_enable: true, ibl_enable: true, skybox_enable: true,
+            skybox_enable_blur: false, axis_enable: true, bbox_enable: true,
+            bbox_axis_aligned: false, mips_cp: true, env_rotation: 0.0,
+            debug_code: 0, exposure: 1.0, ibl_intensity: 1.0,
+            tonemap_filter: 0, camera_fov: 60.0, camera_distance: 10.0,
+            camera_near: 0.1, camera_far: 100.0,
+        }
+    }
+
+    #[test]
+    fn settings_values_are_routed_and_camera_planes_keep_same_frame_edits() {
+        let (connection, channels) = EditorConnection::new();
+        let mut settings = SettingsUi {
+            settings: Some(test_settings()),
+            ..Default::default()
+        };
+        let interactions = [
+            UiInteraction::ValueChanged {
+                widget: orbis_ui::WidgetId::new("settings.toggle.light"),
+                value: UiValue::Bool(false),
+            },
+            UiInteraction::ValueChanged {
+                widget: orbis_ui::WidgetId::new("settings.camera.near"),
+                value: UiValue::F32(0.25),
+            },
+            UiInteraction::ValueChanged {
+                widget: orbis_ui::WidgetId::new("settings.camera.far"),
+                value: UiValue::F32(250.0),
+            },
+        ];
+
+        settings.handle_interactions(&interactions, &connection.commands);
+
+        assert!(matches!(
+            channels.command_rx.try_recv(),
+            Ok(EditorCommand::Global(GlobalCommand::SetLightEnable(false)))
+        ));
+        assert!(matches!(
+            channels.command_rx.try_recv(),
+            Ok(EditorCommand::Camera(CameraCommand::SetNearFar { near: 0.25, far: 100.0 }))
+        ));
+        assert!(matches!(
+            channels.command_rx.try_recv(),
+            Ok(EditorCommand::Camera(CameraCommand::SetNearFar { near: 0.25, far: 250.0 }))
         ));
     }
 }
