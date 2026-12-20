@@ -40,20 +40,20 @@ contract are reviewed and extended.
   bounding-box, and light controls. Transform edit boundaries are translated
   into application commands so undo grouping remains independent of ImGui.
 - The light shadow-map preview is represented by an opaque `UiTextureId` image node.
-- Material editing remains on the legacy contract for now. This deliberately
-  preserves texture assignment, UV transforms, and advanced material controls
-  while the rest of the inspector is migrated.
+- Material editing is described by IR controls, including base/emissive colors,
+  scalar factors, alpha mode, texture-slot assignment and enablement, UV
+  transforms, transmission, volume, IOR, and sheen. Value changes are translated
+  into `MaterialCommand::Update`; the legacy material renderer has been removed.
 - Settings, menu bar, and viewport overlays still use the legacy contract.
 
 ## Next migration steps
 
-1. Move material editing to semantic IR controls, including texture-slot
-   selection and advanced material properties.
-2. Migrate settings and menu bar.
-3. Add deterministic headless interaction tests for the migrated panels.
-4. Remove immediate-mode methods from the public contract when no editor
+1. Migrate settings, menu bar, and viewport overlays.
+2. Add deterministic headless interaction tests for the migrated panels,
+   including material edits and texture-slot selection.
+3. Remove immediate-mode methods from the public contract when no editor
    consumer needs them.
-5. Implement a second toolkit backend to validate the abstraction.
+4. Implement a second toolkit backend to validate the abstraction.
 
 The IR is not intended to model every native toolkit feature. Backend-specific
 custom drawing remains an explicit escape hatch rather than becoming part of
