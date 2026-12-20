@@ -6,7 +6,7 @@ use super::settings::SettingsUi;
 use super::ui_commands::UiCommands;
 use orbis_app::editor::{EditorCommandClient, MaterialId};
 use std::collections::HashMap;
-use orbis_ui::UiTextureId;
+use orbis_ui::{UiInteraction, UiTextureId, UiTree};
 
 #[derive(Clone, Debug, Default)]
 pub struct EditorUiSnapshot {
@@ -51,11 +51,10 @@ impl EditorUiComposition {
         commands: &EditorCommandClient,
         snapshot: &EditorUiSnapshot,
         textures: &[orbis_app::editor::TextureData],
-    ) -> Option<MaterialId> {
+    ) -> (Option<MaterialId>, UiTree) {
         let mut context = AbstractUiContext { commands };
         self.viewport.build_abstract(ui, commands);
         self.menu_bar.build_abstract(ui, &mut context);
-        self.entity_list.build_abstract(ui, &mut context);
         let material_preview = self.properties.build_abstract(
             ui,
             commands,
@@ -64,7 +63,15 @@ impl EditorUiComposition {
             textures,
         );
         self.settings.build_abstract(ui, commands, snapshot);
-        material_preview
+        (material_preview, self.entity_list.build_ir())
+    }
+
+    pub(crate) fn handle_interactions(
+        &mut self,
+        interactions: &[UiInteraction],
+        commands: &EditorCommandClient,
+    ) {
+        self.entity_list.handle_interactions(interactions, commands);
     }
 }
 
