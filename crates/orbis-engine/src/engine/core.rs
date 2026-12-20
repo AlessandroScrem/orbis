@@ -246,7 +246,7 @@ impl<A: Application> Engine<A> {
         mut build: F,
     ) -> (Option<String>, Vec<orbis_ui::UiInteraction>)
     where
-        F: FnMut(&mut dyn Ui, &super::statistics::EngineUiSnapshot) -> (Option<u32>, orbis_ui::UiTree),
+        F: FnMut(&super::statistics::EngineUiSnapshot) -> (Option<u32>, orbis_ui::UiTree),
     {
         let Self { app, requests, runtime_requests, runtime, .. } = self;
         let Some(runtime) = runtime else {
@@ -263,8 +263,8 @@ impl<A: Application> Engine<A> {
         let ui_snapshot = runtime.update_ui(app.asset_store());
         app.on_events(requests);
         let mut material_preview = None;
-        let interactions = runtime.build_ui_mixed(frame, &mut |ui| {
-            let (preview, tree) = build(ui, &ui_snapshot);
+        let interactions = runtime.build_ui_mixed(frame, &mut |_ui| {
+            let (preview, tree) = build(&ui_snapshot);
             material_preview = preview;
             tree
         });
