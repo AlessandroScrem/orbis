@@ -108,6 +108,28 @@ impl Ui for ImguiUi<'_> {
             .build(|| self.nested(content));
     }
 
+    fn tree_node_row(
+        &mut self,
+        desc: &TreeNodeDesc,
+        row: &mut dyn FnMut(&mut dyn Ui),
+        children: &mut dyn FnMut(&mut dyn Ui),
+    ) -> bool {
+        let _id = self.ui.push_id(&desc.id);
+        let opened = self.ui.tree_node_config(&desc.label)
+            .selected(desc.selected)
+            .default_open(desc.default_open)
+            .leaf(desc.leaf)
+            .open_on_arrow(desc.open_on_arrow)
+            .open_on_double_click(desc.open_on_double_click)
+            .push();
+        let clicked = self.ui.is_item_clicked_with_button(imgui::MouseButton::Left);
+        self.nested(row);
+        if let Some(_token) = opened {
+            self.nested(children);
+        }
+        clicked
+    }
+
     fn open_popup(&mut self, id: &str) {
         self.ui.open_popup(id);
     }
