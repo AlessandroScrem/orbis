@@ -78,7 +78,7 @@ pub enum UiNodeKind {
     Panel { title: String },
     Row,
     Column,
-    Toolbar,
+    Toolbar { alignment: UiAlignment },
     Separator,
     Label { text: String },
     Button {
@@ -99,16 +99,40 @@ pub enum UiNodeKind {
         action: UiActionId,
         enabled: bool,
     },
+    Selectable {
+        label: String,
+        icon: Option<UiIcon>,
+        selected: bool,
+        action: UiActionId,
+        tooltip: Option<String>,
+    },
+    MenuItem {
+        label: String,
+        action: UiActionId,
+        enabled: bool,
+    },
+    ContextMenu,
     TreeNode {
         label: String,
+        icon: Option<UiIcon>,
         selected: bool,
         expanded: bool,
         action: Option<UiActionId>,
+        row_actions: Vec<UiNode>,
+        context_menu: Vec<UiNode>,
     },
     Image {
         texture: UiTextureId,
         size: [f32; 2],
     },
+}
+
+/// Horizontal alignment for semantic toolbars.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum UiAlignment {
+    #[default]
+    Start,
+    End,
 }
 
 /// Values returned by editable widgets.
@@ -152,7 +176,7 @@ pub use crate::{UiIcon, UiTextureId};
 /// Builds nodes without exposing toolkit-specific layout operations.
 pub mod prelude {
     pub use super::{
-        UiActionId, UiIcon, UiInteraction, UiIrBackend, UiNode, UiNodeKind, UiTextureId,
+        UiActionId, UiAlignment, UiIcon, UiInteraction, UiIrBackend, UiNode, UiNodeKind, UiTextureId,
         UiTree, UiValue, WidgetId,
     };
 }
@@ -160,6 +184,18 @@ pub mod prelude {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn toolbar_alignment_is_part_of_the_semantic_tree() {
+        let toolbar = UiNode::new(
+            "entity-toolbar",
+            UiNodeKind::Toolbar { alignment: UiAlignment::End },
+        );
+        assert_eq!(
+            toolbar.kind,
+            UiNodeKind::Toolbar { alignment: UiAlignment::End }
+        );
+    }
 
     #[test]
     fn tree_keeps_semantic_hierarchy_and_action_identity() {
@@ -173,7 +209,7 @@ mod tests {
             },
         );
         let tree = UiTree::new(vec![
-            UiNode::new("entity-toolbar", UiNodeKind::Toolbar).with_children(vec![button]),
+            UiNode::new("entity-toolbar", UiNodeKind::Toolbar { alignment: UiAlignment::End }).with_children(vec![button]),
         ]);
 
         assert_eq!(tree.roots[0].kind, UiNodeKind::Toolbar);
