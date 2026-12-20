@@ -660,7 +660,7 @@ fn render_ir_nodes(
                 } => {
                     let desc = TreeNodeDesc {
                         id: node.id.as_str().to_owned(),
-                        label: String::new(),
+                        label: format!("##{}", node.id.as_str()),
                         selected: *selected,
                         default_open: *expanded,
                         leaf: node.children.is_empty(),
