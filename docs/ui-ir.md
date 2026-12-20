@@ -87,9 +87,18 @@ assuming that arbitrary renderer textures are directly displayable.
 
 This keeps format conversion, tone mapping, and resource lifetime in Engine;
 neither the editor composition nor a toolkit backend needs to know renderer
-formats or perform renderer-specific conversions. The first implementation
-slice should cover the material HDR preview and the existing RGBA8 shadow-map
-visualization before generalizing to arbitrary asset textures.
+formats or perform renderer-specific conversions.
+
+The first implementation slice now gives each material preview a separate
+`Rgba8Unorm` display target. The HDR `Rgba16Float` render target remains
+unchanged; an Engine-owned fullscreen pass applies ACES tone mapping into the
+display target, which is the texture registered with the UI backend. The
+existing shadow-map visualization is already `Rgba8Unorm` and can be
+registered directly.
+
+Arbitrary asset textures are not converted yet. Their formats and color-space
+semantics still need to be handled by the general Engine presentation registry
+before a second backend can safely display every editor texture.
 
 ## Next migration steps
 
