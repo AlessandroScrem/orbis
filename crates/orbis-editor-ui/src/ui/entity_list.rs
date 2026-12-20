@@ -109,6 +109,9 @@ fn draw_node_abstract(
         update_abstract_selection(ui, node.entity, selection);
     }
 
+    ui.same_line();
+    abstract_row_actions(ui, node, action);
+
     let children: Vec<&HierarchyNode> = hierarchy.nodes.iter()
         .filter(|child| child.parent == Some(node.entity) && !child.is_light)
         .collect();
@@ -136,7 +139,6 @@ fn draw_node_abstract(
         }
     });
 
-    abstract_row_actions(ui, node, action);
 }
 
 fn draw_light_abstract(
@@ -150,6 +152,8 @@ fn draw_light_abstract(
     if ui.selectable(&format!("{} {}", ICON_LIGHTBULB, node.name), &mut selected) {
         update_abstract_selection(ui, node.entity, selection);
     }
+    ui.same_line();
+    abstract_row_actions(ui, node, action);
     ui.context_menu(&format!("entity_context_{}", node.entity), &mut |ui| {
         if ui.menu_item(&orbis_ui::MenuItemDesc::new("Remove")) {
             *action = Some(EditorCommand::Entity(EntityCommand::Remove {
@@ -157,7 +161,6 @@ fn draw_light_abstract(
             }));
         }
     });
-    abstract_row_actions(ui, node, action);
 }
 
 fn update_abstract_selection(
@@ -181,13 +184,15 @@ fn abstract_row_actions(
     action: &mut Option<EditorCommand>,
 ) {
     ui.horizontal(&mut |ui| {
-        if ui.small_button(if node.visible { "Hide" } else { "Show" }) {
+        if ui.small_button(if node.visible { "◉" } else { "○" }) {
             *action = Some(EditorCommand::Entity(EntityCommand::SetEnabled {
                 entity: node.entity,
                 enabled: !node.visible,
             }));
         }
-        if ui.small_button(if node.is_light { "Add light" } else { "Load glTF" }) {
+        ui.tooltip_text(if node.visible { "Hide entity" } else { "Show entity" });
+
+        if ui.small_button("＋") {
             if node.is_light {
                 *action = Some(EditorCommand::Entity(EntityCommand::AddLight));
             } else if let Some(path) = crate::ui::menu_bar::file_open(
@@ -196,15 +201,20 @@ fn abstract_row_actions(
                 *action = Some(EditorCommand::Asset(AssetCommand::LoadGltf(path)));
             }
         }
-        if ui.small_button("Delete") {
+        ui.tooltip_text(if node.is_light { "Add light" } else { "Load glTF" });
+
+        if ui.small_button("×") {
             *action = Some(EditorCommand::Entity(EntityCommand::Remove {
                 entities: vec![node.entity],
             }));
         }
-        if ui.small_button("Properties") {
+        ui.tooltip_text("Delete entity");
+
+        if ui.small_button("P") {
             *action = Some(EditorCommand::Selection(SelectionCommand::Select {
                 entities: vec![node.entity],
             }));
         }
+        ui.tooltip_text("Show properties");
     });
 }
