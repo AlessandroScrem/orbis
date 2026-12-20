@@ -580,6 +580,77 @@ mod tests {
     use super::*;
     use orbis_app::editor::{EditorCommand, EditorConnection, TransformData};
 
+
+    fn material_properties() -> PropertyUi {
+        use orbis_app::editor::{MaterialDesc, MaterialDto, MaterialId};
+        PropertyUi {
+            draft: Some(InspectorData {
+                entity: 42,
+                name: "Cube".into(),
+                visible: true,
+                sections: vec![InspectorSection::Materials(vec![MaterialDto {
+                    id: MaterialId::from_raw(7),
+                    name: "Material".into(),
+                    desc: MaterialDesc::default(),
+                }])],
+            }),
+            ..Default::default()
+        }
+    }
+
+    #[test]
+    fn material_value_changes_emit_updated_material_description() {
+        let (connection, channels) = EditorConnection::new();
+        let mut properties = material_properties();
+        properties.handle_interactions(
+            &[UiInteraction::ValueChanged {
+                widget: orbis_ui::WidgetId::new("properties.material.7.roughness"),
+                value: UiValue::F32(0.35),
+            }],
+            &connection.commands,
+        );
+
+        match channels.command_rx.try_recv() {
+            Ok(EditorCommand::Material(orbis_app::editor::MaterialCommand::Update { id, desc })) => {
+                assert_eq!(id.raw(), 7);
+                assert_eq!(desc.roughness_factor, 0.35);
+            }
+            command => panic!("unexpected command: {command:?}"),
+        }
+    }
+
+    #[test]
+    fn material_texture_selection_resolves_the_selected_texture_id() {
+        use orbis_app::editor::{TextureData, TextureId, TextureUsage};
+
+        let (connection, channels) = EditorConnection::new();
+        let mut properties = material_properties();
+        properties.textures = vec![TextureData {
+            id: TextureId::from_raw(22),
+            name: "Albedo".into(),
+            usage: TextureUsage::Albedo,
+        }];
+        properties.handle_interactions(
+            &[UiInteraction::ValueChanged {
+                widget: orbis_ui::WidgetId::new("properties.material.7.texture.0.texture"),
+                value: UiValue::Index(1),
+            }],
+            &connection.commands,
+        );
+
+        match channels.command_rx.try_recv() {
+            Ok(EditorCommand::Material(orbis_app::editor::MaterialCommand::Update { id, desc })) => {
+                assert_eq!(id.raw(), 7);
+                assert_eq!(
+                    desc.texture(orbis_app::editor::MaterialTextureSlot::BaseColor)
+                        .map(TextureId::raw),
+                    Some(22),
+                );
+            }
+            command => panic!("unexpected command: {command:?}"),
+        }
+    }
+
     #[test]
     fn transform_value_changes_are_routed_to_entity_commands() {
         let (connection, channels) = EditorConnection::new();
