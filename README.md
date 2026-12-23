@@ -9,7 +9,7 @@
 [![Rust Linux](https://github.com/AlessandroScrem/app/actions/workflows/rust-linux.yml/badge.svg)](https://github.com/AlessandroScrem/app/actions/workflows/rust-linux.yml)
 [![Rust Windows](https://github.com/AlessandroScrem/app/actions/workflows/rust-windows.yml/badge.svg)](https://github.com/AlessandroScrem/app/actions/workflows/rust-windows.yml)
 [![Rust macOS](https://github.com/AlessandroScrem/app/actions/workflows/rust-macos.yml/badge.svg)](https://github.com/AlessandroScrem/app/actions/workflows/rust-macos.yml)
-[![Lines of Code](https://img.shields.io/endpoint?url=https%3A%2F%2Ftokei.kojix2.net%2Fbadge%2Fgithub%2FAlessandroScrem%2Forbis%2Flines)](https://tokei.kojix2.net/github/AlessandroScrem/orbis)
+[![Lines of Code](https://aschey.tech/tokei/github/AlessandroScrem/orbis?category=code)](https://github.com/AlessandroScrem/orbis)
 
 # A modern 3D/2D render engine that uses wgpu 
 
@@ -91,7 +91,7 @@ cargo run -p orbis --release -- -w<WIDTH> -h<HEIGHT> --verbose
 
 ## Known issues
 | Fixed    | Prioriry |              Description                                                   |
-| :---:    | :---:    | :---                                                                       |
+| :---:    |   :---:    | :---                                                                       |
 | `todo`   |   Low    | Background color is influenced by final filtering (gamma,  color filtering)|    
 | `todo`   |   Low    | Environment / Skybox orientation different fromGltfViewer -90 Y            |    
 | `fixed`  |   High   | Panic if click on bbox ui if no meshes in scene                            |    
