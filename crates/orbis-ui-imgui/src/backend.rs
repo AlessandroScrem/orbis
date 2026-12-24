@@ -347,7 +347,7 @@ fn mouse_button(button: UiPointerButton) -> Option<imgui::MouseButton> {
     }
 }
 
-fn key_code(key: UiKey) -> Option<imgui::Key> {
+pub(super) fn key_code(key: UiKey) -> Option<imgui::Key> {
     match key {
         UiKey::Tab => Some(imgui::Key::Tab),
         UiKey::Enter => Some(imgui::Key::Enter),
