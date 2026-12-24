@@ -15,8 +15,9 @@ use crate::gpu::{
 use crate::input::{Input, InputEvent, InputFrame};
 use crate::renderer::scene_renderer::SceneRenderContext;
 use crate::renderer::{MaterialPreviewRenderer, RenderFrameInput, SceneRenderer};
+use crate::renderer::ui_texture::UiTexturePresenter;
 use orbis_ui_wgpu::UiWgpuBackendFactory;
-use orbis_ui::{Ui, UiEvent, UiFrameInfo, UiInput, UiTextureId};
+use orbis_ui::{UiEvent, UiFrameInfo, UiInput, UiTextureId};
 use orbis_ui_wgpu::UiWgpuBackend;
 use raw_window_handle::{HasDisplayHandle, HasWindowHandle};
 use std::collections::{HashMap, HashSet};
@@ -24,6 +25,8 @@ use std::sync::Arc;
 
 struct RegisteredUiTexture {
     id: UiTextureId,
+    source_texture: Arc<wgpu::Texture>,
+    source_view: Arc<wgpu::TextureView>,
     texture: Arc<wgpu::Texture>,
     view: Arc<wgpu::TextureView>,
 }
@@ -42,7 +45,9 @@ pub(crate) struct Runtime {
     pub scene_renderer: SceneRenderer,
     pub material_preview_renderer: MaterialPreviewRenderer,
     ui_backend: Option<Box<dyn UiWgpuBackend>>,
+    ui_texture_presenter: Option<UiTexturePresenter>,
     ui_asset_textures: HashMap<TextureId, RegisteredUiTexture>,
+    ui_manual_textures: HashMap<UiTextureId, RegisteredUiTexture>,
     ui_shadow_map: Option<UiTextureId>,
     ui_material_preview: Option<RegisteredUiTexture>,
     pub hdr_vec: Vec<(TextureId, IblId)>,
@@ -97,8 +102,10 @@ impl Runtime {
             input: Input::new(),
             scene_renderer,
             material_preview_renderer: MaterialPreviewRenderer::new(&gpu_context.device),
+            ui_texture_presenter: ui_backend.as_ref().map(|_| UiTexturePresenter::new(&gpu_context.device)),
             ui_backend,
             ui_asset_textures: HashMap::new(),
+            ui_manual_textures: HashMap::new(),
             ui_shadow_map: None,
             ui_material_preview: None,
             gpu_context,
@@ -119,15 +126,15 @@ impl Runtime {
         runtime
     }
 
-    pub(crate) fn build_ui(
+    pub(crate) fn build_ui_ir(
         &mut self,
         frame: UiFrameInfo,
-        content: &mut dyn FnMut(&mut dyn Ui),
-    ) {
-        if let Some(backend) = self.ui_backend.as_mut() {
+        tree: &orbis_ui::UiTree,
+    ) -> Vec<orbis_ui::UiInteraction> {
+        self.ui_backend.as_mut().map_or_else(Vec::new, |backend| {
             backend.begin_frame(frame);
-            backend.build(content);
-        }
+            orbis_ui::UiIrBackend::render(backend.as_mut(), tree)
+        })
     }
 
     pub(crate) fn ui_input(&self) -> Option<UiInput> {
@@ -146,12 +153,31 @@ impl Runtime {
         view: &Arc<wgpu::TextureView>,
         extent: wgpu::Extent3d,
     ) -> Option<UiTextureId> {
-        self.ui_backend.as_mut()?.register_texture(
+        let (display_texture, display_view) = self.ui_texture_presenter.as_ref()?.present(
             &self.gpu_context.device,
+            &self.gpu_context.queue,
             texture,
             view,
             extent,
-        )
+            texture.format(),
+        )?;
+        let id = self.ui_backend.as_mut()?.register_texture(
+            &self.gpu_context.device,
+            &display_texture,
+            &display_view,
+            extent,
+        )?;
+        self.ui_manual_textures.insert(
+            id,
+            RegisteredUiTexture {
+                id,
+                source_texture: texture.clone(),
+                source_view: view.clone(),
+                texture: display_texture,
+                view: display_view,
+            },
+        );
+        Some(id)
     }
 
     pub(crate) fn update_ui_texture(
@@ -161,12 +187,51 @@ impl Runtime {
         view: &Arc<wgpu::TextureView>,
         extent: wgpu::Extent3d,
     ) -> bool {
-        self.ui_backend.as_mut().is_some_and(|backend| {
-            backend.update_texture(&self.gpu_context.device, id, texture, view, extent)
-        })
+        if self.ui_manual_textures.get(&id).is_some_and(|registered| {
+            Arc::ptr_eq(&registered.source_texture, texture)
+                && Arc::ptr_eq(&registered.source_view, view)
+        }) {
+            return true;
+        }
+
+        let Some((display_texture, display_view)) = self.ui_texture_presenter.as_ref().and_then(
+            |presenter| {
+                presenter.present(
+                    &self.gpu_context.device,
+                    &self.gpu_context.queue,
+                    texture,
+                    view,
+                    extent,
+                    texture.format(),
+                )
+            },
+        ) else {
+            return false;
+        };
+        let Some(backend) = self.ui_backend.as_mut() else {
+            return false;
+        };
+        if !backend.update_texture(
+            &self.gpu_context.device,
+            id,
+            &display_texture,
+            &display_view,
+            extent,
+        ) {
+            return false;
+        }
+        let Some(registered) = self.ui_manual_textures.get_mut(&id) else {
+            return false;
+        };
+        registered.source_texture = texture.clone();
+        registered.source_view = view.clone();
+        registered.texture = display_texture;
+        registered.view = display_view;
+        true
     }
 
     pub(crate) fn unregister_ui_texture(&mut self, id: UiTextureId) -> bool {
+        self.ui_manual_textures.remove(&id);
         self.ui_backend
             .as_mut()
             .is_some_and(|backend| backend.unregister_texture(id))
@@ -174,7 +239,23 @@ impl Runtime {
 
     /// Updates engine input only when the application UI does not capture the mouse.
     pub(crate) fn handle_input_event(&mut self, event: InputEvent, capture_mouse: bool) {
-        if !capture_mouse {
+        // Once the engine receives a press, keep the gesture alive until its
+        // release even if the pointer crosses an interactive UI window.
+        let continuing_gesture = match event {
+            InputEvent::MouseMotion(_) => [
+                crate::input::MouseButton::Left,
+                crate::input::MouseButton::Right,
+                crate::input::MouseButton::Middle,
+            ]
+            .into_iter()
+            .any(|button| self.input.is_mouse_button_down(button)),
+            InputEvent::MouseButton { button, pressed: false } => {
+                self.input.is_mouse_button_down(button)
+            }
+            InputEvent::Key { key, pressed: false } => self.input.is_key_down(key),
+            _ => false,
+        };
+        if !capture_mouse || continuing_gesture {
             self.input.update_event(event);
         }
     }
@@ -304,13 +385,21 @@ impl Runtime {
             self.ui_material_preview = None;
             return;
         };
+        let Some(presenter) = self.ui_texture_presenter.as_ref() else {
+            return;
+        };
 
         let available: Vec<_> = self
             .gpu_cache
             .textures
             .iter()
             .map(|(id, texture)| {
-                (id, texture.inner.clone(), texture.view.clone(), texture.extent)
+                (
+                    id,
+                    texture.inner.clone(),
+                    texture.view.clone(),
+                    texture.extent,
+                )
             })
             .collect();
         let desired: HashSet<_> = available.iter().map(|(id, ..)| *id).collect();
@@ -327,28 +416,60 @@ impl Runtime {
             }
         }
 
-        for (asset_id, texture, view, extent) in available {
-            if let Some(registered) = self.ui_asset_textures.get_mut(&asset_id) {
-                if Arc::ptr_eq(&registered.texture, &texture)
-                    && Arc::ptr_eq(&registered.view, &view)
-                {
-                    continue;
-                }
+        for (asset_id, source_texture, source_view, extent) in available {
+            if self.ui_asset_textures.get(&asset_id).is_some_and(|registered| {
+                Arc::ptr_eq(&registered.source_texture, &source_texture)
+                    && Arc::ptr_eq(&registered.source_view, &source_view)
+            }) {
+                continue;
+            }
 
-                if backend.update_texture(&self.gpu_context.device, registered.id, &texture, &view, extent) {
+            let Some((texture, view)) = presenter.present(
+                &self.gpu_context.device,
+                &self.gpu_context.queue,
+                &source_texture,
+                &source_view,
+                extent,
+                source_texture.format(),
+            ) else {
+                if let Some(registered) = self.ui_asset_textures.remove(&asset_id) {
+                    backend.unregister_texture(registered.id);
+                }
+                continue;
+            };
+
+            if let Some(registered) = self.ui_asset_textures.get_mut(&asset_id) {
+                if backend.update_texture(
+                    &self.gpu_context.device,
+                    registered.id,
+                    &texture,
+                    &view,
+                    extent,
+                ) {
+                    registered.source_texture = source_texture;
+                    registered.source_view = source_view;
                     registered.texture = texture;
                     registered.view = view;
                     continue;
                 }
-
-                backend.unregister_texture(registered.id);
-                self.ui_asset_textures.remove(&asset_id);
             }
 
-            if let Some(id) = backend.register_texture(&self.gpu_context.device, &texture, &view, extent) {
+            if let Some(registered) = self.ui_asset_textures.remove(&asset_id) {
+                backend.unregister_texture(registered.id);
+            }
+
+            if let Some(id) =
+                backend.register_texture(&self.gpu_context.device, &texture, &view, extent)
+            {
                 self.ui_asset_textures.insert(
                     asset_id,
-                    RegisteredUiTexture { id, texture, view },
+                    RegisteredUiTexture {
+                        id,
+                        source_texture,
+                        source_view,
+                        texture,
+                        view,
+                    },
                 );
             }
         }
@@ -380,6 +501,8 @@ impl Runtime {
                         extent,
                     ) {
                         if let Some(registered) = self.ui_material_preview.as_mut() {
+                            registered.source_texture = texture.clone();
+                            registered.source_view = view.clone();
                             registered.texture = texture.clone();
                             registered.view = view.clone();
                         }
@@ -399,6 +522,8 @@ impl Runtime {
                 {
                     self.ui_material_preview = Some(RegisteredUiTexture {
                         id,
+                        source_texture: texture.clone(),
+                        source_view: view.clone(),
                         texture,
                         view,
                     });
@@ -456,7 +581,8 @@ impl Runtime {
             );
 
             if let Some(backend) = self.ui_backend.as_mut() {
-                if let Err(error) = backend.render(
+                if let Err(error) = UiWgpuBackend::render(
+                    backend.as_mut(),
                     &mut encoder,
                     &target,
                     &self.gpu_context.device,

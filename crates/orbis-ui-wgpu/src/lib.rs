@@ -5,7 +5,7 @@
 
 use std::sync::Arc;
 
-use orbis_ui::{UiBackend, UiTextureId};
+use orbis_ui::{UiBackend, UiInteraction, UiIrBackend, UiTextureId, UiTree};
 
 /// A UI backend that can render into an Engine-owned WGPU command encoder.
 ///
@@ -21,7 +21,7 @@ pub trait UiWgpuBackendFactory {
     ) -> Box<dyn UiWgpuBackend>;
 }
 
-pub trait UiWgpuBackend: UiBackend {
+pub trait UiWgpuBackend: UiBackend + UiIrBackend {
     /// Encodes the UI pass into the supplied command encoder and target.
     fn render(
         &mut self,
@@ -61,9 +61,8 @@ mod tests {
 
     use super::{UiWgpuBackend, UiWgpuBackendFactory};
     use orbis_ui::{
-        ChildDesc, DragConfig, MenuItemDesc, SliderConfig, TabBarDesc, TreeNodeDesc,
-        Ui, UiBackend, UiColor, UiEvent, UiFrameInfo, UiIcon, UiInput, UiKey, UiPainter,
-        UiPointerButton, UiRect, UiStyleColor, UiTextureId, WindowDesc,
+        UiBackend, UiEvent, UiFrameInfo, UiInput, UiInteraction, UiIrBackend,
+        UiPointerButton, UiTextureId, UiTree,
     };
 
     /// A runtime backend used to validate the toolkit-neutral lifecycle.
@@ -75,7 +74,6 @@ mod tests {
         input: UiInput,
         frame: Option<UiFrameInfo>,
         event_count: usize,
-        build_count: usize,
     }
 
     impl UiBackend for HeadlessBackend {
@@ -101,13 +99,14 @@ mod tests {
             self.frame = Some(frame);
         }
 
-        fn build(&mut self, content: &mut dyn FnMut(&mut dyn Ui)) {
-            self.build_count += 1;
-            content(self);
-        }
-
         fn input(&self) -> UiInput {
             self.input
+        }
+    }
+
+    impl UiIrBackend for HeadlessBackend {
+        fn render(&mut self, _tree: &UiTree) -> Vec<UiInteraction> {
+            Vec::new()
         }
     }
 
@@ -161,70 +160,8 @@ mod tests {
         }
     }
 
-    // The test backend only needs to expose input to the composition callback.
-    // Other UI operations are intentionally unsupported and fail loudly if a
-    // test accidentally relies on visual-toolkit behavior.
-    impl Ui for HeadlessBackend {
-        fn window(&mut self, _: &WindowDesc, _: &mut dyn FnMut(&mut dyn Ui)) { unreachable!() }
-        fn child(&mut self, _: &ChildDesc, _: &mut dyn FnMut(&mut dyn Ui)) { unreachable!() }
-        fn horizontal(&mut self, _: &mut dyn FnMut(&mut dyn Ui)) { unreachable!() }
-        fn group(&mut self, _: &mut dyn FnMut(&mut dyn Ui)) { unreachable!() }
-        fn main_menu_bar(&mut self, _: &mut dyn FnMut(&mut dyn Ui)) { unreachable!() }
-        fn menu(&mut self, _: &str, _: &mut dyn FnMut(&mut dyn Ui)) { unreachable!() }
-        fn tab_bar(&mut self, _: &TabBarDesc, _: &mut dyn FnMut(&mut dyn Ui)) { unreachable!() }
-        fn tab(&mut self, _: &str, _: &mut dyn FnMut(&mut dyn Ui)) { unreachable!() }
-        fn tree_node(&mut self, _: &TreeNodeDesc, _: &mut dyn FnMut(&mut dyn Ui)) { unreachable!() }
-        fn tree_node_row(&mut self, _: &TreeNodeDesc, _: &mut dyn FnMut(&mut dyn Ui, bool)) -> bool { unreachable!() }
-        fn open_popup(&mut self, _: &str) { unreachable!() }
-        fn popup(&mut self, _: &str, _: &mut dyn FnMut(&mut dyn Ui)) { unreachable!() }
-        fn context_menu(&mut self, _: &str, _: &mut dyn FnMut(&mut dyn Ui)) { unreachable!() }
-        fn tooltip(&mut self, _: &mut dyn FnMut(&mut dyn Ui)) { unreachable!() }
-        fn disabled(&mut self, _: &mut dyn FnMut(&mut dyn Ui)) { unreachable!() }
-        fn with_id(&mut self, _: &str, _: &mut dyn FnMut(&mut dyn Ui)) { unreachable!() }
-        fn with_style_color(&mut self, _: UiStyleColor, _: UiColor, _: &mut dyn FnMut(&mut dyn Ui)) { unreachable!() }
-        fn text(&mut self, _: &str) { unreachable!() }
-        fn text_disabled(&mut self, _: &str) { unreachable!() }
-        fn tooltip_text(&mut self, _: &str) { unreachable!() }
-        fn separator(&mut self) { unreachable!() }
-        fn same_line(&mut self) { unreachable!() }
-        fn same_line_at(&mut self, _: f32) { unreachable!() }
-        fn button(&mut self, _: &str) -> bool { unreachable!() }
-        fn small_button(&mut self, _: &str) -> bool { unreachable!() }
-        fn checkbox(&mut self, _: &str, _: &mut bool) -> bool { unreachable!() }
-        fn input_text(&mut self, _: &str, _: &mut String) -> bool { unreachable!() }
-        fn drag_f32(&mut self, _: &str, _: &mut f32, _: DragConfig) -> bool { unreachable!() }
-        fn drag_vec2(&mut self, _: &str, _: &mut [f32; 2], _: DragConfig) -> bool { unreachable!() }
-        fn drag_vec3(&mut self, _: &str, _: &mut [f32; 3], _: DragConfig) -> bool { unreachable!() }
-        fn slider_f32(&mut self, _: &str, _: &mut f32, _: SliderConfig) -> bool { unreachable!() }
-        fn color_edit3(&mut self, _: &str, _: &mut [f32; 3]) -> bool { unreachable!() }
-        fn color_edit4(&mut self, _: &str, _: &mut [f32; 4]) -> bool { unreachable!() }
-        fn combo(&mut self, _: &str, _: &[&str], _: &mut usize) -> bool { unreachable!() }
-        fn selectable(&mut self, _: &str, _: &mut bool) -> bool { unreachable!() }
-        fn selectable_icon(&mut self, _: UiIcon, _: &str, _: &mut bool) -> bool { unreachable!() }
-        fn icon_button(&mut self, _: UiIcon, _: &str) -> bool { unreachable!() }
-        fn menu_item(&mut self, _: &MenuItemDesc) -> bool { unreachable!() }
-        fn collapsing_header(&mut self, _: &str, _: bool) -> bool { unreachable!() }
-        fn image(&mut self, _: UiTextureId, _: [f32; 2]) { unreachable!() }
-        fn image_button(&mut self, _: &str, _: UiTextureId, _: [f32; 2]) -> bool { unreachable!() }
-        fn is_item_hovered(&self) -> bool { unreachable!() }
-        fn is_item_clicked(&self, _: UiPointerButton) -> bool { unreachable!() }
-        fn is_item_activated(&self) -> bool { unreachable!() }
-        fn is_item_deactivated_after_edit(&self) -> bool { unreachable!() }
-        fn is_item_toggled_open(&self) -> bool { unreachable!() }
-        fn is_any_item_hovered(&self) -> bool { unreachable!() }
-        fn is_window_hovered(&self) -> bool { unreachable!() }
-        fn window_content_region_max(&self) -> [f32; 2] { unreachable!() }
-        fn calc_text_size(&self, _: &str) -> [f32; 2] { unreachable!() }
-        fn is_mouse_clicked(&self, _: UiPointerButton) -> bool { unreachable!() }
-        fn is_mouse_dragging(&self, _: UiPointerButton) -> bool { unreachable!() }
-        fn is_mouse_released(&self, _: UiPointerButton) -> bool { unreachable!() }
-        fn is_key_down(&self, _: UiKey) -> bool { unreachable!() }
-        fn paint(&mut self, _: &mut dyn FnMut(&mut dyn UiPainter)) { unreachable!() }
-        fn input(&self) -> UiInput { self.input }
-    }
-
     #[test]
-    fn headless_backend_runs_event_frame_and_composition_lifecycle() {
+    fn headless_backend_runs_event_frame_lifecycle() {
         let mut backend = HeadlessBackend::default();
         let frame = UiFrameInfo {
             delta_seconds: 1.0 / 60.0,
@@ -246,20 +183,14 @@ mod tests {
         });
         backend.begin_frame(frame);
 
-        let mut callback_ran = false;
-        backend.build(&mut |ui| {
-            callback_ran = true;
-            let input = ui.input();
-            assert_eq!(input.pointer_position, Some([240.0, 180.0]));
-            assert!(input.primary_down);
-            assert!(input.focused);
-            assert_eq!(input.scale_factor, 1.5);
-        });
+        let input = UiBackend::input(&backend);
+        assert_eq!(input.pointer_position, Some([240.0, 180.0]));
+        assert!(input.primary_down);
+        assert!(input.focused);
+        assert_eq!(input.scale_factor, 1.5);
 
-        assert!(callback_ran);
         assert_eq!(backend.frame, Some(frame));
         assert_eq!(backend.event_count, 4);
-        assert_eq!(backend.build_count, 1);
         assert_eq!(UiBackend::input(&backend).pointer_position, Some([240.0, 180.0]));
     }
 

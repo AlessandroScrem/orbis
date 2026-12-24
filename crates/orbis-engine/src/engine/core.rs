@@ -4,7 +4,7 @@ use crate::engine::{EngineRequest, PlatformEvent, RuntimeRequest};
 use crate::input::InputEvent;
 use crate::prelude::*;
 use orbis_ui_wgpu::UiWgpuBackendFactory;
-use orbis_ui::{Ui, UiEvent, UiFrameInfo, UiInput, UiTextureId};
+use orbis_ui::{UiEvent, UiFrameInfo, UiInput, UiTextureId};
 use raw_window_handle::{HasDisplayHandle, HasWindowHandle};
 use std::sync::Arc;
 
@@ -197,18 +197,43 @@ impl<A: Application> Engine<A> {
         }
     }
 
-    pub(crate) fn tick_ui<F>(
+    pub(crate) fn tick_ui_tree<F>(
         &mut self,
         minimized: bool,
         frame: UiFrameInfo,
         mut build: F,
-    ) -> Option<String>
+    ) -> (Option<String>, Vec<orbis_ui::UiInteraction>)
     where
-        F: FnMut(
-            &mut dyn Ui,
-            &super::statistics::EngineUiSnapshot,
-        ) -> Option<u32>,
+        F: FnMut(&super::statistics::EngineUiSnapshot) -> (Option<u32>, orbis_ui::UiTree),
     {
+        let Self { app, requests, runtime_requests, runtime, .. } = self;
+        let Some(runtime) = runtime else {
+            return (None, Vec::new());
+        };
+
+        let window_title = Self::process_frame_events(app, requests, runtime_requests, runtime);
+        if minimized {
+            return (window_title, Vec::new());
+        }
+
+        app.on_update(requests);
+        runtime.sync_gpu_assets(app.asset_store_mut(), runtime_requests);
+        let ui_snapshot = runtime.update_ui(app.asset_store());
+        app.on_events(requests);
+        let (material_preview, tree) = build(&ui_snapshot);
+        let interactions = runtime.build_ui_ir(frame, &tree);
+        runtime.set_material_preview(material_preview.map(crate::MaterialId::from_raw));
+        let render_input = app.render_data();
+        runtime.render(render_input, app.asset_store());
+        (window_title, interactions)
+    }
+
+    pub(crate) fn tick_ui_ir(
+        &mut self,
+        minimized: bool,
+        frame: UiFrameInfo,
+        tree: &orbis_ui::UiTree,
+    ) -> (Option<String>, Vec<orbis_ui::UiInteraction>) {
         let Self {
             app,
             requests,
@@ -217,26 +242,23 @@ impl<A: Application> Engine<A> {
             ..
         } = self;
         let Some(runtime) = runtime else {
-            return None;
+            return (None, Vec::new());
         };
 
         let window_title = Self::process_frame_events(app, requests, runtime_requests, runtime);
         if minimized {
-            return window_title;
+            return (window_title, Vec::new());
         }
 
         app.on_update(requests);
         runtime.sync_gpu_assets(app.asset_store_mut(), runtime_requests);
-        let ui_snapshot = runtime.update_ui(app.asset_store());
+        runtime.update_ui(app.asset_store());
         app.on_events(requests);
-        let mut material_preview = None;
-        runtime.build_ui(frame, &mut |ui| {
-            material_preview = build(ui, &ui_snapshot);
-        });
-        runtime.set_material_preview(material_preview.map(crate::MaterialId::from_raw));
+        let interactions = runtime.build_ui_ir(frame, tree);
+        runtime.set_material_preview(None);
         let render_input = app.render_data();
         runtime.render(render_input, app.asset_store());
-        window_title
+        (window_title, interactions)
     }
 
     fn process_frame_events(

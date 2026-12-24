@@ -10,6 +10,7 @@ orbis-app = { path = "../orbis-app" }
 orbis-editor-ui = { path = "../orbis-editor-ui" }
 orbis-platform = { path = "../orbis-platform" }
 orbis-ui-imgui = { path = "../orbis-ui-imgui" }
+orbis-ui-egui = { path = "../orbis-ui-egui" }
 orbis-ui-wgpu = { path = "../orbis-ui-wgpu" }
 clap = "2.33.0"
 colored = "3.0.0"

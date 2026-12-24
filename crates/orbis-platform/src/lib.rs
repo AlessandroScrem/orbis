@@ -15,16 +15,17 @@ use winit::{
     keyboard::{Key as WinitKey, NamedKey},
     window::{Window, WindowAttributes, WindowId},
 };
-use orbis_engine::{UiEvent, UiKey, UiModifiers, UiPointerButton};
+use orbis_engine::{UiEvent, UiKey, UiModifiers, UiPointerButton, UiInteraction, UiTree};
 use std::time::Instant;
 
 /// Application-owned UI composition built through the toolkit-independent UI contract.
 pub trait PlatformUi {
     fn build(
         &mut self,
-        ui: &mut dyn orbis_engine::Ui,
         snapshot: &orbis_engine::EngineUiSnapshot,
-    ) -> Option<u32>;
+    ) -> (Option<u32>, UiTree);
+
+    fn handle_interactions(&mut self, _interactions: &[UiInteraction]) {}
 }
 
 /// Creates the application UI without exposing a toolkit context to Platform.
@@ -407,12 +408,20 @@ impl<A: Application> ApplicationHandler for PlatformApplication<A> {
                 };
                 self.last_frame = Instant::now();
 
+                let mut interactions = Vec::new();
                 let title = self.ui_frontend.as_mut().and_then(|ui| {
-                    self.engine.tick_ui(false, frame, |abstract_ui, snapshot| {
-                        ui.build(abstract_ui, snapshot)
-                    })
+                    let (title, received) = self.engine.tick_ui_tree(
+                        false,
+                        frame,
+                        |snapshot| ui.build(snapshot),
+                    );
+                    interactions = received;
+                    title
                 });
 
+                if let Some(ui) = self.ui_frontend.as_mut() {
+                    ui.handle_interactions(&interactions);
+                }
                 if let Some(title) = title {
                     set_window_title(window.as_ref(), &title);
                 }

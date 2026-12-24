@@ -13,7 +13,7 @@ mod timestep;
 pub use assets::{AssetStore, MaterialId, TextureId};
 pub use engine::{Application, EngineRequestSink};
 pub use engine::statistics::EngineUiSnapshot;
-pub use orbis_ui::{Ui, UiEvent, UiFrameInfo, UiInput, UiKey, UiModifiers, UiPointerButton, UiTextureId};
+pub use orbis_ui::{UiEvent, UiFrameInfo, UiInput, UiInteraction, UiKey, UiModifiers, UiPointerButton, UiTextureId, UiTree};
 pub use orbis_ui_wgpu::UiWgpuBackendFactory;
 
 pub use bounding_box::BoundingBox;
@@ -108,20 +108,32 @@ impl<A: Application> Engine<A> {
         self.inner.handle_input_event(event, capture_mouse);
     }
 
-    /// Runs a frame using the injected toolkit-independent UI backend.
+    /// Runs a frame from an application-built UI tree.
     ///
-    /// The caller supplies the UI composition; the Engine owns backend
-    /// lifecycle and records the UI pass into the same WGPU frame.
-    pub fn tick_ui<F>(
+    /// The Engine owns backend lifecycle and records the UI pass into the same WGPU frame.
+    pub fn tick_ui_tree<F>(
         &mut self,
         minimized: bool,
         frame: UiFrameInfo,
         build: F,
-    ) -> Option<String>
+    ) -> (Option<String>, Vec<UiInteraction>)
     where
-        F: FnMut(&mut dyn Ui, &EngineUiSnapshot) -> Option<u32>,
+        F: FnMut(&EngineUiSnapshot) -> (Option<u32>, UiTree),
     {
-        self.inner.tick_ui(minimized, frame, build)
+        self.inner.tick_ui_tree(minimized, frame, build)
+    }
+
+    /// Runs a frame from a declarative UI tree and returns semantic interactions.
+    ///
+    /// The caller applies returned actions and value changes to application state
+    /// before constructing the next frame's tree.
+    pub fn tick_ui_ir(
+        &mut self,
+        minimized: bool,
+        frame: UiFrameInfo,
+        tree: &UiTree,
+    ) -> (Option<String>, Vec<UiInteraction>) {
+        self.inner.tick_ui_ir(minimized, frame, tree)
     }
 
     pub fn should_exit(&self) -> bool {

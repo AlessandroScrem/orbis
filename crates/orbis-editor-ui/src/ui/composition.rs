@@ -6,7 +6,7 @@ use super::settings::SettingsUi;
 use super::ui_commands::UiCommands;
 use orbis_app::editor::{EditorCommandClient, MaterialId};
 use std::collections::HashMap;
-use orbis_ui::UiTextureId;
+use orbis_ui::{UiInteraction, UiTextureId, UiTree};
 
 #[derive(Clone, Debug, Default)]
 pub struct EditorUiSnapshot {
@@ -47,24 +47,35 @@ impl EditorUiComposition {
     /// Builds the migrated editor UI using the backend-independent contract.
     pub fn build(
         &mut self,
-        ui: &mut dyn orbis_ui::Ui,
-        commands: &EditorCommandClient,
         snapshot: &EditorUiSnapshot,
         textures: &[orbis_app::editor::TextureData],
-    ) -> Option<MaterialId> {
-        let mut context = AbstractUiContext { commands };
-        self.viewport.build_abstract(ui, commands);
-        self.menu_bar.build_abstract(ui, &mut context);
-        self.entity_list.build_abstract(ui, &mut context);
-        let material_preview = self.properties.build_abstract(
-            ui,
-            commands,
-            snapshot.material_preview,
+    ) -> (Option<MaterialId>, UiTree) {
+        let mut menu_tree = self.menu_bar.build_ir();
+        let mut settings_tree = self.settings.build_ir(snapshot);
+        let (material_preview, properties_tree) = self.properties.build_ir(
             snapshot.shadow_map,
+            snapshot.material_preview,
             textures,
         );
-        self.settings.build_abstract(ui, commands, snapshot);
-        material_preview
+        let mut tree = UiTree::default();
+        tree.roots.extend(menu_tree.roots.drain(..));
+        tree.roots.extend(properties_tree.roots);
+        tree.roots.push(self.viewport.build_ir());
+        tree.roots.extend(settings_tree.roots.drain(..));
+        tree.roots.extend(self.entity_list.build_ir().roots);
+        (material_preview, tree)
+    }
+
+    pub(crate) fn handle_interactions(
+        &mut self,
+        interactions: &[UiInteraction],
+        commands: &EditorCommandClient,
+    ) {
+        self.viewport.handle_interactions(interactions, commands);
+        self.menu_bar.handle_interactions(interactions, commands);
+        self.properties.handle_interactions(interactions, commands);
+        self.settings.handle_interactions(interactions, commands);
+        self.entity_list.handle_interactions(interactions, commands);
     }
 }
 
@@ -72,9 +83,4 @@ impl Default for EditorUiComposition {
     fn default() -> Self {
         Self::new(String::new())
     }
-}
-
-/// Data and commands exposed to application UI layers without renderer/toolkit types.
-pub struct AbstractUiContext<'a> {
-    pub commands: &'a EditorCommandClient,
 }
