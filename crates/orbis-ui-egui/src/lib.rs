@@ -458,11 +458,11 @@ fn render_node_in_ui(
             if input.4 && input.0 && ui.rect_contains_pointer(ui.min_rect()) && !ui.ctx().egui_is_using_pointer() {
                 *region_start = input.3;
             }
-            if input.4 && input.1 {
-                if let (Some(start), Some(current)) = (*region_start, input.3) {
+            if input.4 && input.1 
+                && let (Some(start), Some(current)) = (*region_start, input.3) {
                     let rect = Rect::from_two_pos(start, current);
                     ui.painter().rect_stroke(rect, 0.0, egui::Stroke::new(1.0_f32, Color32::RED), egui::StrokeKind::Inside);
-                }
+                
             }
             if input.4 && input.2 {
                 if let (Some(start), Some(current)) = (*region_start, input.3) {
@@ -492,13 +492,13 @@ fn render_node_in_ui(
                         .default_open(*expanded)
                         .show(ui, |ui| render_children(ui, node, textures, interactions, region_start, scale_factor))
                 }).inner;
-                if response.header_response.clicked() {
-                    if let Some(action) = action {
+                if response.header_response.clicked()
+                    && let Some(action) = action {
                         interactions.push(UiInteraction::Selection {
                             widget: node.id.clone(), action: action.clone(),
                             additive: ui.input(|i| i.modifiers.ctrl),
                         });
-                    }
+                    
                 }
                 if let Some(open) = response.body_returned.as_ref() {
                     let _ = open;
