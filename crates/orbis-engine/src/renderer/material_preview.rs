@@ -7,13 +7,10 @@ use wgpu::util::DeviceExt;
 
 struct MaterialPreviewTarget {
     _target: std::sync::Arc<wgpu::Texture>,
-    #[allow(dead_code)]
     target_view: std::sync::Arc<wgpu::TextureView>,
-    #[allow(dead_code)]
-    entity_target: wgpu::Texture,
+    _entity_target: wgpu::Texture,
     entity_view: wgpu::TextureView,
-    #[allow(dead_code)]
-    depth: wgpu::Texture,
+    _depth: wgpu::Texture,
     depth_view: wgpu::TextureView,
     display_target: std::sync::Arc<wgpu::Texture>,
     display_view: std::sync::Arc<wgpu::TextureView>,
@@ -112,9 +109,9 @@ impl MaterialPreviewTarget {
         Self {
             _target: target,
             target_view,
-            entity_target,
+            _entity_target: entity_target,
             entity_view,
-            depth,
+            _depth: depth,
             depth_view,
             display_target,
             display_view,
