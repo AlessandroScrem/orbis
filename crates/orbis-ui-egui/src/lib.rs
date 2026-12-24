@@ -147,7 +147,7 @@ impl EguiBackend {
                             .default_size(panel_size)
                             .vscroll(true)
                             .hscroll(true)
-                            .show(ctx, |ui| {
+                            .show(&ctx, |ui| {
                                 render_children(ui, node, textures, &mut interactions, region_start, self.scale_factor);
                             });
                     }
