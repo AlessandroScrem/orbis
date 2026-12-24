@@ -558,6 +558,7 @@ fn render_ir_nodes(
                         });
                     }
                     emit_ir_hover(ui, node, tooltip.as_deref(), interactions);
+                    render_ir_nodes(ui, &node.children, interactions, region_selection_start);
                 }
                 orbis_ui::UiNodeKind::MenuItem { label, action, enabled } => {
                     let mut desc = MenuItemDesc::new(label.clone());

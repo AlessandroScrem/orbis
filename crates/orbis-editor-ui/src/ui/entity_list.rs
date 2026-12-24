@@ -287,27 +287,27 @@ fn mesh_node(
 }
 
 fn light_row(node: &HierarchyNode, selection: &HashSet<EntityId>) -> UiNode {
-    UiNode::new(
-        format!("entity.light-row.{}", node.entity),
-        UiNodeKind::Row,
+    let selectable = UiNode::new(
+        format!("entity.light.{}", node.entity),
+        UiNodeKind::Selectable {
+            label: node.name.clone(),
+            icon: Some(UiIcon::Light),
+            selected: selection.contains(&node.entity),
+            action: UiActionId::new(format!("entity.select:{}", node.entity)),
+            tooltip: None,
+        },
     ).with_children(vec![
-        UiNode::new(
-            format!("entity.light.{}", node.entity),
-            UiNodeKind::Selectable {
-                label: node.name.clone(),
-                icon: Some(UiIcon::Light),
-                selected: selection.contains(&node.entity),
-                action: UiActionId::new(format!("entity.select:{}", node.entity)),
-                tooltip: None,
-            },
-        ),
         context_menu(
             &format!("entity.light-context.{}", node.entity),
             node.entity,
             true,
         ),
-        row_actions(node),
-    ])
+    ]);
+
+    UiNode::new(
+        format!("entity.light-row.{}", node.entity),
+        UiNodeKind::Row,
+    ).with_children(vec![selectable, row_actions(node)])
 }
 
 fn parse_entity(value: &str, prefix: &str) -> Option<EntityId> {
