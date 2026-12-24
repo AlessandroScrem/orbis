@@ -117,59 +117,64 @@ impl EguiBackend {
             ctx.global_style_mut(|style| style.wrap_mode = Some(egui::TextWrapMode::Wrap));
 
             let screen = Vec2::new(self.logical_size[0], self.logical_size[1]);
-            let margin = 8.0;
-            let top = 32.0;
-            let gap = 8.0;
-            let left_width = (screen.x * 0.27).clamp(280.0, 380.0).min(screen.x * 0.45);
-            let right_width = (screen.x * 0.27).clamp(280.0, 380.0).min(screen.x * 0.45);
-            let available_height = (screen.y - top - margin - gap).max(160.0);
-            let entries_height = (available_height * 0.42).max(150.0);
-            let properties_height = (available_height - entries_height - gap).max(150.0);
+            // let margin = 8.0;
+            // let top = 32.0;
+            // let gap = 8.0;
+            let panel_width = (screen.x * 0.27).clamp(280.0, 380.0).min(screen.x * 0.45);
+            let panel_size_range = panel_width..=(screen.x * 0.45);
+            // let available_height = (screen.y - top - margin - gap).max(160.0);
+            // let entries_height = (available_height * 0.42).max(150.0);
+            // let properties_height = (available_height - entries_height - gap).max(150.0);
 
+            let mut entities = None;
+            let mut properties = None;
+            let mut settings = None;
+            let mut menu_bars = Vec::new();
             let mut central_nodes = Vec::new();
+
             for node in &tree.roots {
                 match &node.kind {
-                    UiNodeKind::Panel { title, .. } => {
-                        let (position, panel_size) = match title.as_str() {
-                            "Entities" => (
-                                Pos2::new(margin, top),
-                                Vec2::new(left_width, entries_height),
-                            ),
-                            "Properties" => (
-                                Pos2::new(margin, top + entries_height + gap),
-                                Vec2::new(left_width, properties_height),
-                            ),
-                            "Settings" => (
-                                Pos2::new((screen.x - right_width - margin).max(margin), top),
-                                Vec2::new(right_width, available_height),
-                            ),
-                            _ => (
-                                Pos2::new(margin, top),
-                                Vec2::new(left_width, available_height),
-                            ),
-                        };
-                        egui::Window::new(title)
-                            .id(Id::new(node.id.as_str()))
-                            .default_pos(position)
-                            .default_size(panel_size)
-                            .vscroll(true)
-                            .hscroll(true)
-                            .show(&ctx, |ui| {
-                                render_children(
-                                    ui,
-                                    node,
-                                    textures,
-                                    &mut interactions,
-                                    region_start,
-                                    self.scale_factor,
-                                );
-                            });
-                    }
-                    UiNodeKind::MenuBar => {
-                        egui::Panel::top(format!("{}-menu", node.id.as_str())).show_inside(
+                    UiNodeKind::Panel { title, .. } => match title.as_str() {
+                        "Entities" => entities = Some(node),
+                        "Properties" => properties = Some(node),
+                        "Settings" => settings = Some(node),
+                        _ => central_nodes.push(node),
+                    },
+                    UiNodeKind::MenuBar => menu_bars.push(node),
+                    _ => central_nodes.push(node),
+                }
+            }
+            // Render MenuBar
+            for node in menu_bars {
+                egui::Panel::top(format!("{}-menu", node.id.as_str())).show_inside(ui, |ui| {
+                    egui::MenuBar::new().ui(ui, |ui| {
+                        render_children(
                             ui,
-                            |ui| {
-                                egui::MenuBar::new().ui(ui, |ui| {
+                            node,
+                            textures,
+                            &mut interactions,
+                            region_start,
+                            self.scale_factor,
+                        );
+                    });
+                });
+            }
+
+            // Render left panel: Entities + Properties
+            if entities.is_some() || properties.is_some() {
+                egui::Panel::left("orbis-left-panel")
+                    .default_size(panel_width)
+                    .size_range(&panel_size_range)
+                    .resizable(true)
+                    .show_inside(ui, |ui| {
+                        let available_height = ui.available_height();
+                        let entities_height = available_height * 0.42;
+
+                        if let Some(node) = entities {
+                            egui::ScrollArea::vertical()
+                                .id_salt("entities-scroll")
+                                .max_height(entities_height)
+                                .show(ui, |ui| {
                                     render_children(
                                         ui,
                                         node,
@@ -179,16 +184,52 @@ impl EguiBackend {
                                         self.scale_factor,
                                     );
                                 });
-                            },
-                        );
-                    }
-                    _ => central_nodes.push(node),
-                }
+                        }
+
+                        if entities.is_some() && properties.is_some() {
+                            ui.separator();
+                        }
+
+                        if let Some(node) = properties {
+                            egui::ScrollArea::both()
+                                .id_salt("properties-scroll")
+                                .show(ui, |ui| {
+                                    render_children(
+                                        ui,
+                                        node,
+                                        textures,
+                                        &mut interactions,
+                                        region_start,
+                                        self.scale_factor,
+                                    );
+                                });
+                        }
+                    });
             }
+
+            // Render right Panel
+            if let Some(node) = settings {
+                egui::Panel::right("orbis-settings-panel")
+                    .default_size(panel_width)
+                    .size_range(panel_size_range)
+                    .resizable(true)
+                    .show_inside(ui, |ui| {
+                        egui::ScrollArea::both()
+                            .id_salt("settings-scroll")
+                            .show(ui, |ui| {
+                                render_children(
+                                    ui,
+                                    node,
+                                    textures,
+                                    &mut interactions,
+                                    region_start,
+                                    self.scale_factor,
+                                );
+                            });
+                    });
+            }
+
             if !central_nodes.is_empty() {
-                // The Engine has already rendered the 3D scene into the surface.
-                // Keep the central viewport transparent so egui overlays controls
-                // without covering the scene with CentralPanel's default fill.
                 egui::CentralPanel::default()
                     .frame(egui::Frame::NONE)
                     .show_inside(ui, |ui| {
@@ -205,6 +246,7 @@ impl EguiBackend {
                     });
             }
         });
+
         self.pixels_per_point = output.pixels_per_point;
         self.physical_size = [
             (self.logical_size[0] * self.scale_factor).round().max(1.0) as u32,
