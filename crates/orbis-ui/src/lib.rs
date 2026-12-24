@@ -15,6 +15,7 @@ pub use backend::{UiBackend, UiFrameInfo};
 pub use draw::{UiColor, UiPainter, UiRect};
 pub use input::{UiEvent, UiInput, UiKey, UiModifiers, UiPointerButton};
 pub use ir::{UiActionId, UiAlignment, UiInteraction, UiIrBackend, UiNode, UiNodeKind, UiTree, UiValue, WidgetId};
+pub use ir::prelude;
 pub use layout::{ChildDesc, TabBarDesc, WindowDesc};
 pub use texture::{UiTextureId, UiTextureIdAllocator};
 pub use widgets::{DragConfig, MenuItemDesc, SliderConfig, TreeNodeDesc, UiIcon, UiStyleColor};
