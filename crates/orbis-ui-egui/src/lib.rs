@@ -120,7 +120,7 @@ impl EguiBackend {
             // let margin = 8.0;
             // let top = 32.0;
             // let gap = 8.0;
-            // let left_width = (screen.x * 0.27).clamp(280.0, 380.0).min(screen.x * 0.45);
+            let left_width = (screen.x * 0.27).clamp(280.0, 380.0).min(screen.x * 0.45);
             let right_width = (screen.x * 0.27).clamp(280.0, 380.0).min(screen.x * 0.45);
             // let available_height = (screen.y - top - margin - gap).max(160.0);
             // let entries_height = (available_height * 0.42).max(150.0);
@@ -146,7 +146,7 @@ impl EguiBackend {
             }
             // Render MenuBar
             for node in menu_bars {
-                egui::Panel::top(format!("{}-menu", node.id.as_str())).show_inside(ui, |ui| {
+                egui::Panel::top(format!("{}-menu", node.id.as_str())).show(&ctx, |ui| {
                     egui::MenuBar::new().ui(ui, |ui| {
                         render_children(
                             ui,
@@ -160,32 +160,58 @@ impl EguiBackend {
                 });
             }
 
-            // Render left Panel
-            if entities.is_some() && properties.is_some() {
-                ui.separator();
-            }
+            // Render left panel: Entities + Properties
+            if entities.is_some() || properties.is_some() {
+                egui::SidePanel::left("orbis-left-panel")
+                    .default_width(left_width)
+                    .resizable(true)
+                    .show(&ctx, |ui| {
+                        let available_height = ui.available_height();
+                        let entities_height = available_height * 0.42;
 
-            if let Some(node) = properties {
-                egui::ScrollArea::both()
-                    .id_salt("properties-scroll")
-                    .show(ui, |ui| {
-                        render_children(
-                            ui,
-                            node,
-                            textures,
-                            &mut interactions,
-                            region_start,
-                            self.scale_factor,
-                        );
+                        if let Some(node) = entities {
+                            egui::ScrollArea::vertical()
+                                .id_salt("entities-scroll")
+                                .max_height(entities_height)
+                                .show(ui, |ui| {
+                                    render_children(
+                                        ui,
+                                        node,
+                                        textures,
+                                        &mut interactions,
+                                        region_start,
+                                        self.scale_factor,
+                                    );
+                                });
+                        }
+
+                        if entities.is_some() && properties.is_some() {
+                            ui.separator();
+                        }
+
+                        if let Some(node) = properties {
+                            egui::ScrollArea::both()
+                                .id_salt("properties-scroll")
+                                .show(ui, |ui| {
+                                    render_children(
+                                        ui,
+                                        node,
+                                        textures,
+                                        &mut interactions,
+                                        region_start,
+                                        self.scale_factor,
+                                    );
+                                });
+                        }
                     });
-            };
+            }
 
             // Render right Panel
             if let Some(node) = settings {
                 egui::SidePanel::right("orbis-settings-panel")
                     .default_width(right_width)
                     .resizable(true)
-                    .show_inside(ui, |ui| {
+                    .show(&ctx, |ui| {
                         egui::ScrollArea::both()
                             .id_salt("settings-scroll")
                             .show(ui, |ui| {
@@ -202,12 +228,9 @@ impl EguiBackend {
             }
 
             if !central_nodes.is_empty() {
-                // The Engine has already rendered the 3D scene into the surface.
-                // Keep the central viewport transparent so egui overlays controls
-                // without covering the scene with CentralPanel's default fill.
                 egui::CentralPanel::default()
                     .frame(egui::Frame::NONE)
-                    .show_inside(ui, |ui| {
+                    .show(&ctx, |ui| {
                         for node in central_nodes {
                             render_node_in_ui(
                                 ui,
