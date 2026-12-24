@@ -5,7 +5,7 @@
 
 use std::sync::Arc;
 
-use orbis_ui::{UiBackend, UiInteraction, UiIrBackend, UiTextureId, UiTree};
+use orbis_ui::{UiBackend, UiIrBackend, UiTextureId};
 
 /// A UI backend that can render into an Engine-owned WGPU command encoder.
 ///
