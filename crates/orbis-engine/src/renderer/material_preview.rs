@@ -6,7 +6,6 @@ use cgmath::SquareMatrix;
 use wgpu::util::DeviceExt;
 
 struct MaterialPreviewTarget {
-    target: std::sync::Arc<wgpu::Texture>,
     #[allow(dead_code)]
     target_view: std::sync::Arc<wgpu::TextureView>,
     #[allow(dead_code)]
@@ -110,7 +109,6 @@ impl MaterialPreviewTarget {
         let depth_view = depth.create_view(&Default::default());
 
         Self {
-            target,
             target_view,
             entity_target,
             entity_view,
