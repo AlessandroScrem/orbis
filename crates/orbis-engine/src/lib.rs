@@ -19,7 +19,7 @@ pub use orbis_ui_wgpu::UiWgpuBackendFactory;
 pub use bounding_box::BoundingBox;
 
 pub(crate) mod prelude {
-    pub use log::{debug, error, info, trace, warn};
+    pub use log::{debug, info, trace, warn};
 }
 
 pub struct Engine<A: Application> {
