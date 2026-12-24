@@ -14,6 +14,7 @@ impl App {
             Query::Settings => QueryResult::Settings(self.editor_settings()),
             Query::SceneSettings => QueryResult::SceneSettings(self.scene_settings()),
             Query::Ibls => QueryResult::Ibls(self.ibl_data()),
+            Query::Textures => QueryResult::Textures(self.texture_data()),
         }
     }
 

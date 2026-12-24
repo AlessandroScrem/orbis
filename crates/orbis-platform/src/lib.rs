@@ -3,7 +3,7 @@ use std::sync::Arc;
 use orbis_engine::engine::PlatformEvent;
 use orbis_engine::input::{InputEvent, KeyButton, MouseButton};
 use orbis_engine::math::Vec2;
-use orbis_engine::{Application, Engine};
+use orbis_engine::{Application, Engine, UiFrameInfo};
 use winit::{
     application::ApplicationHandler,
     dpi::{PhysicalPosition, PhysicalSize},
@@ -15,35 +15,37 @@ use winit::{
     keyboard::{Key as WinitKey, NamedKey},
     window::{Window, WindowAttributes, WindowId},
 };
+use orbis_engine::{UiEvent, UiKey, UiModifiers, UiPointerButton, UiInteraction, UiTree};
+use std::time::Instant;
 
-/// Winit-specific half of an application UI frontend.
-pub trait PlatformUi: orbis_engine::UiFrontend {
-    fn handle_event(&mut self, window: &Window, event: &Event<()>);
-    fn want_capture_mouse(&self) -> bool;
+/// Application-owned UI composition built through the toolkit-independent UI contract.
+pub trait PlatformUi {
+    fn build(
+        &mut self,
+        snapshot: &orbis_engine::EngineUiSnapshot,
+    ) -> (Option<u32>, UiTree);
+
+    fn handle_interactions(&mut self, _interactions: &[UiInteraction]) {}
 }
 
-/// Creates the application UI after the engine has initialized its ImGui context.
-pub trait UiFrontendFactory {
-    fn create(
-        &mut self,
-        window: Arc<Window>,
-        context: imgui::Context,
-        adapter_string: String,
-    ) -> Box<dyn PlatformUi>;
+/// Creates the application UI without exposing a toolkit context to Platform.
+pub trait PlatformUiFactory {
+    fn create(&mut self, adapter_string: String) -> Box<dyn PlatformUi>;
 }
 
 struct PlatformApplication<A: Application> {
     engine: Engine<A>,
-    ui_factory: Box<dyn UiFrontendFactory>,
+    ui_factory: Box<dyn PlatformUiFactory>,
     ui_frontend: Option<Box<dyn PlatformUi>>,
     size: PhysicalSize<u32>,
     window: Option<Arc<Window>>,
+    last_frame: Instant,
 }
 
 impl<A: Application> PlatformApplication<A> {
     fn new(
         engine: Engine<A>,
-        ui_factory: Box<dyn UiFrontendFactory>,
+        ui_factory: Box<dyn PlatformUiFactory>,
         width: u32,
         height: u32,
     ) -> Self {
@@ -53,6 +55,7 @@ impl<A: Application> PlatformApplication<A> {
             ui_frontend: None,
             size: PhysicalSize::new(width, height),
             window: None,
+            last_frame: Instant::now(),
         }
     }
 
@@ -173,6 +176,107 @@ fn translate_input_event(event: &Event<()>) -> Option<InputEvent> {
     }
 }
 
+fn translate_ui_events(event: &Event<()>, window: &Window) -> Vec<UiEvent> {
+    let scale_factor = window.scale_factor() as f32;
+    let logical_size = || {
+        let size = window.inner_size();
+        [
+            size.width as f32 / scale_factor,
+            size.height as f32 / scale_factor,
+        ]
+    };
+
+    match event {
+        Event::WindowEvent { event, .. } => match event {
+            WindowEvent::CursorMoved { position, .. } => vec![UiEvent::PointerMoved {
+                position: [
+                    position.x as f32 / scale_factor,
+                    position.y as f32 / scale_factor,
+                ],
+            }],
+            WindowEvent::MouseInput { state, button, .. } => {
+                let button = match button {
+                    WinitMouseButton::Left => UiPointerButton::Primary,
+                    WinitMouseButton::Right => UiPointerButton::Secondary,
+                    WinitMouseButton::Middle => UiPointerButton::Middle,
+                    WinitMouseButton::Other(button) => UiPointerButton::Other(*button),
+                    _ => return Vec::new(),
+                };
+                vec![UiEvent::PointerButton {
+                    button,
+                    pressed: *state == ElementState::Pressed,
+                }]
+            }
+            WindowEvent::MouseWheel { delta, .. } => {
+                let delta = match delta {
+                    MouseScrollDelta::LineDelta(x, y) => [*x, *y],
+                    MouseScrollDelta::PixelDelta(position) => [
+                        position.x as f32 / scale_factor,
+                        position.y as f32 / scale_factor,
+                    ],
+                };
+                vec![UiEvent::PointerWheel { delta }]
+            }
+            WindowEvent::KeyboardInput { event, .. } => {
+                let mut events = Vec::new();
+                if let Some(key) = translate_ui_key(&event.logical_key) {
+                    events.push(UiEvent::Key {
+                        key,
+                        pressed: event.state == ElementState::Pressed,
+                    });
+                }
+                if event.state == ElementState::Pressed {
+                    if let Some(text) = event.text.as_ref() {
+                        if !text.is_empty() {
+                            events.push(UiEvent::Text(text.to_string()));
+                        }
+                    }
+                }
+                events
+            }
+            WindowEvent::ModifiersChanged(modifiers) => {
+                let state = modifiers.state();
+                vec![UiEvent::ModifiersChanged(UiModifiers {
+                    shift: state.shift_key(),
+                    control: state.control_key(),
+                    alt: state.alt_key(),
+                    super_key: state.super_key(),
+                })]
+            }
+            WindowEvent::Focused(focused) => vec![UiEvent::Focused(*focused)],
+            WindowEvent::Resized(_) | WindowEvent::ScaleFactorChanged { .. } => {
+                vec![UiEvent::Resized {
+                    size: logical_size().map(|value| value.max(0.0) as u32),
+                    scale_factor: window.scale_factor(),
+                }]
+            }
+            _ => Vec::new(),
+        },
+        _ => Vec::new(),
+    }
+}
+
+fn translate_ui_key(key: &WinitKey) -> Option<UiKey> {
+    match key {
+        WinitKey::Named(NamedKey::Tab) => Some(UiKey::Tab),
+        WinitKey::Named(NamedKey::Enter) => Some(UiKey::Enter),
+        WinitKey::Named(NamedKey::Escape) => Some(UiKey::Escape),
+        WinitKey::Named(NamedKey::Space) => Some(UiKey::Space),
+        WinitKey::Named(NamedKey::Backspace) => Some(UiKey::Backspace),
+        WinitKey::Named(NamedKey::Delete) => Some(UiKey::Delete),
+        WinitKey::Named(NamedKey::ArrowLeft) => Some(UiKey::ArrowLeft),
+        WinitKey::Named(NamedKey::ArrowRight) => Some(UiKey::ArrowRight),
+        WinitKey::Named(NamedKey::ArrowUp) => Some(UiKey::ArrowUp),
+        WinitKey::Named(NamedKey::ArrowDown) => Some(UiKey::ArrowDown),
+        WinitKey::Named(NamedKey::Home) => Some(UiKey::Home),
+        WinitKey::Named(NamedKey::End) => Some(UiKey::End),
+        WinitKey::Named(NamedKey::PageUp) => Some(UiKey::PageUp),
+        WinitKey::Named(NamedKey::PageDown) => Some(UiKey::PageDown),
+        WinitKey::Character(value) => value.chars().next().map(UiKey::Character),
+        _ => None,
+    }
+}
+
 fn is_minimized(window: &Window) -> bool {
     window.is_minimized().unwrap_or(false)
 }
@@ -189,18 +293,26 @@ impl<A: Application> ApplicationHandler for PlatformApplication<A> {
 
         let window = create_window(event_loop, self.size);
         let size = window.inner_size();
-        let Some((context, adapter_string)) = self.engine.resume(
+        let Some(adapter_string) = self.engine.resume(
             window.clone(),
             (size.width, size.height),
-            window.scale_factor(),
         ) else {
             return;
         };
         self.ui_frontend = Some(
             self.ui_factory
-                .create(window.clone(), context, adapter_string),
+                .create(adapter_string),
         );
         self.window = Some(window.clone());
+        self.last_frame = Instant::now();
+        let scale_factor = window.scale_factor();
+        self.engine.handle_ui_event(UiEvent::Resized {
+            size: [
+                (size.width as f64 / scale_factor).round() as u32,
+                (size.height as f64 / scale_factor).round() as u32,
+            ],
+            scale_factor,
+        });
         window.request_redraw();
     }
 
@@ -214,10 +326,13 @@ impl<A: Application> ApplicationHandler for PlatformApplication<A> {
             return;
         };
         let event: Event<()> = Event::DeviceEvent { device_id, event };
-        let capture_mouse = self.ui_frontend.as_mut().is_some_and(|ui| {
-            ui.handle_event(window.as_ref(), &event);
-            ui.want_capture_mouse()
-        });
+        for ui_event in translate_ui_events(&event, window.as_ref()) {
+            self.engine.handle_ui_event(ui_event);
+        }
+        let capture_mouse = self
+            .engine
+            .ui_input()
+            .is_some_and(|input| input.pointer_captured);
         if let Some(input_event) = translate_input_event(&event) {
             self.engine.handle_input_event(input_event, capture_mouse);
         }
@@ -254,10 +369,13 @@ impl<A: Application> ApplicationHandler for PlatformApplication<A> {
             window_id,
             event: event.clone(),
         };
-        let capture_mouse = self.ui_frontend.as_mut().is_some_and(|ui| {
-            ui.handle_event(window.as_ref(), &evt);
-            ui.want_capture_mouse()
-        });
+        for ui_event in translate_ui_events(&evt, window.as_ref()) {
+            self.engine.handle_ui_event(ui_event);
+        }
+        let capture_mouse = self
+            .engine
+            .ui_input()
+            .is_some_and(|input| input.pointer_captured);
         if let Some(input_event) = translate_input_event(&evt) {
             self.engine.handle_input_event(input_event, capture_mouse);
         }
@@ -274,10 +392,37 @@ impl<A: Application> ApplicationHandler for PlatformApplication<A> {
                 });
             }
             WindowEvent::RedrawRequested => {
-                if !is_minimized(window.as_ref())
-                    && let Some(ui) = self.ui_frontend.as_mut()
-                    && let Some(title) = self.engine.tick(false, ui.as_mut())
-                {
+                if is_minimized(window.as_ref()) {
+                    return;
+                }
+
+                let scale_factor = window.scale_factor() as f32;
+                let size = window.inner_size();
+                let frame = UiFrameInfo {
+                    delta_seconds: self.last_frame.elapsed().as_secs_f32(),
+                    logical_size: [
+                        size.width as f32 / scale_factor,
+                        size.height as f32 / scale_factor,
+                    ],
+                    scale_factor,
+                };
+                self.last_frame = Instant::now();
+
+                let mut interactions = Vec::new();
+                let title = self.ui_frontend.as_mut().and_then(|ui| {
+                    let (title, received) = self.engine.tick_ui_tree(
+                        false,
+                        frame,
+                        |snapshot| ui.build(snapshot),
+                    );
+                    interactions = received;
+                    title
+                });
+
+                if let Some(ui) = self.ui_frontend.as_mut() {
+                    ui.handle_interactions(&interactions);
+                }
+                if let Some(title) = title {
                     set_window_title(window.as_ref(), &title);
                 }
             }
@@ -293,7 +438,7 @@ impl<A: Application> ApplicationHandler for PlatformApplication<A> {
 /// Creates the native event loop and runs the supplied engine.
 pub fn run<A: Application>(
     engine: Engine<A>,
-    ui_factory: Box<dyn UiFrontendFactory>,
+    ui_factory: Box<dyn PlatformUiFactory>,
     width: u32,
     height: u32,
 ) -> Result<(), Box<dyn std::error::Error>> {

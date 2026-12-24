@@ -3,7 +3,8 @@ use crate::engine::Application;
 use crate::engine::{EngineRequest, PlatformEvent, RuntimeRequest};
 use crate::input::InputEvent;
 use crate::prelude::*;
-use crate::ui::UiFrontend;
+use orbis_ui_wgpu::UiWgpuBackendFactory;
+use orbis_ui::{UiEvent, UiFrameInfo, UiInput, UiTextureId};
 use raw_window_handle::{HasDisplayHandle, HasWindowHandle};
 use std::sync::Arc;
 
@@ -83,6 +84,7 @@ pub(crate) struct Engine<A: Application> {
     pub runtime: Option<Runtime>,
     requests: EngineRequestQueue,
     runtime_requests: Vec<RuntimeRequest>,
+    ui_backend_factory: Option<Box<dyn UiWgpuBackendFactory>>,
 }
 
 impl<A: Application> Engine<A> {
@@ -92,15 +94,63 @@ impl<A: Application> Engine<A> {
             runtime: None,
             requests: EngineRequestQueue::new(),
             runtime_requests: Vec::new(),
+            ui_backend_factory: None,
         }
+    }
+
+    pub(crate) fn new_with_ui_backend_factory(
+        app: A,
+        factory: Box<dyn UiWgpuBackendFactory>,
+    ) -> Self {
+        let mut engine = Self::new(app);
+        engine.ui_backend_factory = Some(factory);
+        engine
+    }
+
+    pub(crate) fn ui_input(&self) -> Option<UiInput> {
+        self.runtime.as_ref().and_then(Runtime::ui_input)
+    }
+
+    pub(crate) fn has_ui_backend(&self) -> bool {
+        self.ui_backend_factory.is_some()
+    }
+
+    pub(crate) fn handle_ui_event(&mut self, event: UiEvent) {
+        if let Some(runtime) = self.runtime.as_mut() {
+            runtime.handle_ui_event(event);
+        }
+    }
+
+    pub(crate) fn register_ui_texture(
+        &mut self,
+        texture: &std::sync::Arc<wgpu::Texture>,
+        view: &std::sync::Arc<wgpu::TextureView>,
+        extent: wgpu::Extent3d,
+    ) -> Option<UiTextureId> {
+        self.runtime.as_mut()?.register_ui_texture(texture, view, extent)
+    }
+
+    pub(crate) fn update_ui_texture(
+        &mut self,
+        id: UiTextureId,
+        texture: &std::sync::Arc<wgpu::Texture>,
+        view: &std::sync::Arc<wgpu::TextureView>,
+        extent: wgpu::Extent3d,
+    ) -> bool {
+        self.runtime.as_mut().is_some_and(|runtime| {
+            runtime.update_ui_texture(id, texture, view, extent)
+        })
+    }
+
+    pub(crate) fn unregister_ui_texture(&mut self, id: UiTextureId) -> bool {
+        self.runtime.as_mut().is_some_and(|runtime| runtime.unregister_ui_texture(id))
     }
 
     pub(crate) fn resume<W>(
         &mut self,
         window: Arc<W>,
         window_size: (u32, u32),
-        hidpi_factor: f64,
-    ) -> Option<(imgui::Context, String)>
+    ) -> Option<String>
     where
         W: HasWindowHandle + HasDisplayHandle + Send + Sync + 'static,
     {
@@ -110,10 +160,14 @@ impl<A: Application> Engine<A> {
 
         debug!("App resumed");
         self.app.init();
-        let (runtime, imgui_context) = Runtime::new(window, window_size, hidpi_factor);
+        let runtime = Runtime::new(
+            window,
+            window_size,
+            self.ui_backend_factory.as_deref(),
+        );
         let adapter_string = runtime.gpu_context.get_adapter_string();
         self.runtime = Some(runtime);
-        Some((imgui_context, adapter_string))
+        Some(adapter_string)
     }
 
     /// Dispatches platform lifecycle messages without routing them through the app command bus.
@@ -143,18 +197,43 @@ impl<A: Application> Engine<A> {
         }
     }
 
-    /// Runs one frame in this order:
-    /// 1. Collect input and process runtime events.
-    /// 2. If minimized, stop before application/GPU work.
-    /// 3. Update application state, synchronize GPU assets, update UI, and render.
-    ///
-    /// Window-system APIs are handled by `orbis-platform`; this method only coordinates
-    /// the engine and runtime layers.
-    pub(crate) fn tick<F: UiFrontend + ?Sized>(
+    pub(crate) fn tick_ui_tree<F>(
         &mut self,
         minimized: bool,
-        frontend: &mut F,
-    ) -> Option<String> {
+        frame: UiFrameInfo,
+        mut build: F,
+    ) -> (Option<String>, Vec<orbis_ui::UiInteraction>)
+    where
+        F: FnMut(&super::statistics::EngineUiSnapshot) -> (Option<u32>, orbis_ui::UiTree),
+    {
+        let Self { app, requests, runtime_requests, runtime, .. } = self;
+        let Some(runtime) = runtime else {
+            return (None, Vec::new());
+        };
+
+        let window_title = Self::process_frame_events(app, requests, runtime_requests, runtime);
+        if minimized {
+            return (window_title, Vec::new());
+        }
+
+        app.on_update(requests);
+        runtime.sync_gpu_assets(app.asset_store_mut(), runtime_requests);
+        let ui_snapshot = runtime.update_ui(app.asset_store());
+        app.on_events(requests);
+        let (material_preview, tree) = build(&ui_snapshot);
+        let interactions = runtime.build_ui_ir(frame, &tree);
+        runtime.set_material_preview(material_preview.map(crate::MaterialId::from_raw));
+        let render_input = app.render_data();
+        runtime.render(render_input, app.asset_store());
+        (window_title, interactions)
+    }
+
+    pub(crate) fn tick_ui_ir(
+        &mut self,
+        minimized: bool,
+        frame: UiFrameInfo,
+        tree: &orbis_ui::UiTree,
+    ) -> (Option<String>, Vec<orbis_ui::UiInteraction>) {
         let Self {
             app,
             requests,
@@ -163,16 +242,23 @@ impl<A: Application> Engine<A> {
             ..
         } = self;
         let Some(runtime) = runtime else {
-            return None;
+            return (None, Vec::new());
         };
 
         let window_title = Self::process_frame_events(app, requests, runtime_requests, runtime);
         if minimized {
-            return window_title;
+            return (window_title, Vec::new());
         }
 
-        Self::update_and_render_frame(app, requests, runtime_requests, runtime, frontend);
-        window_title
+        app.on_update(requests);
+        runtime.sync_gpu_assets(app.asset_store_mut(), runtime_requests);
+        runtime.update_ui(app.asset_store());
+        app.on_events(requests);
+        let interactions = runtime.build_ui_ir(frame, tree);
+        runtime.set_material_preview(None);
+        let render_input = app.render_data();
+        runtime.render(render_input, app.asset_store());
+        (window_title, interactions)
     }
 
     fn process_frame_events(
@@ -193,24 +279,7 @@ impl<A: Application> Engine<A> {
         batch.window_title
     }
 
-    fn update_and_render_frame<F: UiFrontend + ?Sized>(
-        app: &mut A,
-        requests: &mut EngineRequestQueue,
-        runtime_requests: &mut Vec<RuntimeRequest>,
-        runtime: &mut Runtime,
-        frontend: &mut F,
-    ) {
-        app.on_update(requests);
-        runtime.sync_gpu_assets(app.asset_store_mut(), runtime_requests);
-        let (statistics, resources) = runtime.update_ui(app.asset_store());
-        frontend.update_statistics(statistics, resources);
-        app.on_events(requests);
-        let textures = runtime.ui_textures();
-        let material_preview = frontend.build(&textures);
-        runtime.set_material_preview(material_preview);
-        let render_input = app.render_data();
-        runtime.render(render_input, app.asset_store(), frontend.draw_data());
-    }
+
 }
 
 #[cfg(test)]

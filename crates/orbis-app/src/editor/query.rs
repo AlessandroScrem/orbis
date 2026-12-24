@@ -1,6 +1,6 @@
 use super::{
     EditorSettingsData, EntityData, EntityId, HierarchyData, IblData, InspectorData,
-    SceneSettingsData,
+    SceneSettingsData, TextureData,
 };
 
 pub type QueryId = u64;
@@ -16,6 +16,7 @@ pub enum Query {
     Settings,
     SceneSettings,
     Ibls,
+    Textures,
 }
 
 #[derive(Clone, Debug)]
@@ -41,4 +42,5 @@ pub enum QueryResult {
     Settings(EditorSettingsData),
     SceneSettings(SceneSettingsData),
     Ibls(Vec<IblData>),
+    Textures(Vec<TextureData>),
 }

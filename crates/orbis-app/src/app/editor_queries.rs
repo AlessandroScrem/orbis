@@ -9,7 +9,10 @@ use crate::ecs::entity_id::EntityRawU64;
 use crate::editor::{
     BoundingBoxData, EditorSettingsData, EntityData, EntityId, HierarchyData, HierarchyNode,
     IblData, InspectorData, InspectorSection, LightData, MaterialDto, MeshData, SceneSettingsData,
-    TransformData,
+    TransformData, TextureData, MaterialDesc, MaterialId, TextureId, IblId,
+    MaterialTextureSlot as AppMaterialTextureSlot, TextureTransform as AppTextureTransform,
+    AlphaMode as AppAlphaMode, Transmission as AppTransmission, Volume as AppVolume,
+    Sheen as AppSheen,
 };
 
 impl App {
@@ -125,9 +128,9 @@ impl App {
                                 .materials
                                 .get(submesh.material)
                                 .map(|material| MaterialDto {
-                                    id: submesh.material,
+                                    id: MaterialId::from_raw(submesh.material.raw()),
                                     name: material.desc.name.clone(),
-                                    desc: material.desc.clone(),
+                                    desc: material_desc_from_engine(&material.desc),
                                 })
                         } else {
                             None
@@ -186,6 +189,37 @@ impl App {
         })
     }
 
+    pub(crate) fn texture_data(&self) -> Vec<TextureData> {
+        self.asset_store
+            .textures
+            .iter()
+            .map(|(id, asset)| {
+                let (name, engine_usage) = match &asset.desc {
+                    orbis_engine::assets::texture_asset::TextureDesc::File { path, usage, .. } => (
+                        path.file_name().and_then(|name| name.to_str()).unwrap_or("Texture").to_owned(),
+                        *usage,
+                    ),
+                    orbis_engine::assets::texture_asset::TextureDesc::Data { size, usage, .. } => (
+                        format!("Image {}x{}", size.0, size.1),
+                        *usage,
+                    ),
+                };
+                let usage = match engine_usage {
+                    orbis_engine::assets::texture_asset::TextureUsage::Albedo => crate::editor::TextureUsage::Albedo,
+                    orbis_engine::assets::texture_asset::TextureUsage::Normal => crate::editor::TextureUsage::Normal,
+                    orbis_engine::assets::texture_asset::TextureUsage::MetallicRoughness => crate::editor::TextureUsage::MetallicRoughness,
+                    orbis_engine::assets::texture_asset::TextureUsage::Emissive => crate::editor::TextureUsage::Emissive,
+                    orbis_engine::assets::texture_asset::TextureUsage::Occlusion => crate::editor::TextureUsage::Occlusion,
+                    orbis_engine::assets::texture_asset::TextureUsage::Transmission => crate::editor::TextureUsage::Transmission,
+                    orbis_engine::assets::texture_asset::TextureUsage::Volume => crate::editor::TextureUsage::Volume,
+                    orbis_engine::assets::texture_asset::TextureUsage::HDR16
+                    | orbis_engine::assets::texture_asset::TextureUsage::HDR32 => crate::editor::TextureUsage::Hdr,
+                };
+                TextureData { id: TextureId::from_raw(id.raw()), name, usage }
+            })
+            .collect()
+    }
+
     pub(crate) fn ibl_data(&self) -> Vec<IblData> {
         self.asset_store
             .ibls
@@ -198,8 +232,8 @@ impl App {
                     .unwrap_or("IBL")
                     .to_owned();
                 IblData {
-                    id,
-                    texture: asset.hrd_id,
+                    id: IblId::from_raw(id.raw()),
+                    texture: TextureId::from_raw(asset.hrd_id.raw()),
                     name,
                     selected: self.selected_ibl == Some(id),
                 }
@@ -239,4 +273,62 @@ impl App {
             .collect();
         SceneSettingsData { recent }
     }
+}
+
+fn material_desc_from_engine(
+    source: &orbis_engine::assets::material_desc::MaterialDesc,
+) -> MaterialDesc {
+    use AppMaterialTextureSlot as A;
+    use orbis_engine::assets::material_desc::MaterialTextureSlot as E;
+
+    let mut desc = MaterialDesc {
+        name: source.name.clone(),
+        alpha_mode: match source.alpha_mode {
+            orbis_engine::assets::material_desc::AlphaMode::Opaque => AppAlphaMode::Opaque,
+            orbis_engine::assets::material_desc::AlphaMode::Mask { alpha_cutoff } => AppAlphaMode::Mask { alpha_cutoff },
+            orbis_engine::assets::material_desc::AlphaMode::Blend => AppAlphaMode::Blend,
+        },
+        base_color_factor: source.base_color_factor.into(),
+        emissive_factor: source.emissive_factor.into(),
+        roughness_factor: source.roughness_factor,
+        metallic_factor: source.metallic_factor,
+        normal_scale: source.normal_scale,
+        occlusion_strength: source.occlusion_strength,
+        transmission: source.transmission.map(|value| AppTransmission { factor: value.factor }),
+        volume: source.volume.map(|value| AppVolume {
+            thickness_factor: value.thickness_factor,
+            attenuation_distance: value.attenuation_distance,
+            attenuation_color: value.attenuation_color,
+        }),
+        ior: source.ior,
+        sheen: source.sheen.map(|value| AppSheen {
+            color_factor: value.color_factor,
+            roughness_factor: value.roughness_factor,
+        }),
+        ..MaterialDesc::default()
+    };
+
+    for (app_slot, engine_slot) in [
+        (A::BaseColor, E::BaseColor), (A::Normal, E::Normal),
+        (A::MetallicRoughness, E::MetallicRoughness), (A::Emissive, E::Emissive),
+        (A::Occlusion, E::Occlusion), (A::Transmission, E::Transmission),
+        (A::Volume, E::Volume),
+    ] {
+        let texture = source
+            .texture(engine_slot)
+            .map(|texture| TextureId::from_raw(texture.raw()));
+        let transform = source.uvtransform(engine_slot).map(|value| AppTextureTransform {
+            offset: value.offset,
+            rotation: value.rotation,
+            scale: value.scale,
+        });
+        desc.set_texture(
+            texture,
+            app_slot,
+            source.texture_coord(engine_slot),
+            transform,
+        );
+        desc.slot_set(app_slot, source.slot_get(engine_slot));
+    }
+    desc
 }

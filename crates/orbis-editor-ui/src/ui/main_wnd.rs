@@ -1,57 +1,83 @@
-use orbis_app::editor::{EditorCommand, PickCommand};
-
-use super::ui_layer::{Layer, UiContext};
-
-use imgui::*;
+use orbis_app::editor::{EditorCommand, EditorCommandClient, PickCommand};
+use orbis_ui::{UiActionId, UiInteraction, UiNode, UiNodeKind};
 
 #[derive(Debug, Default, Clone)]
-pub struct ViewportUi {
-    click_pos: Option<[f32; 2]>,
+pub struct ViewportUi;
+
+impl ViewportUi {
+    pub(crate) fn build_ir(&self) -> UiNode {
+        UiNode::new(
+            "viewport.region_selection",
+            UiNodeKind::RegionSelection {
+                action: UiActionId::new("viewport.pick_region"),
+            },
+        )
+    }
+
+    pub(crate) fn handle_interactions(
+        &self,
+        interactions: &[UiInteraction],
+        commands: &EditorCommandClient,
+    ) {
+        for interaction in interactions {
+            if let UiInteraction::RegionSelected {
+                action,
+                origin,
+                size,
+                ..
+            } = interaction
+                && action.as_str() == "viewport.pick_region"
+            {
+                commands.send(EditorCommand::Pick(PickCommand::Region {
+                    origin: (origin[0], origin[1]),
+                    size: (size[0], size[1]),
+                }));
+            }
+        }
+    }
 }
 
-impl Layer for ViewportUi {
-    fn update(&mut self, _commands: &super::ui_commands::UiCommands) {}
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use orbis_app::editor::{EditorCommand, EditorConnection, PickCommand};
+    use orbis_ui::{UiActionId, UiInteraction, WidgetId};
 
-    fn build(&mut self, ui: &Ui, ctx: &mut UiContext) {
-        if ui.io().want_capture_mouse {
-            return;
-        }
+    #[test]
+    fn region_selection_routes_physical_rectangle_to_pick_command() {
+        let (connection, channels) = EditorConnection::new();
+        ViewportUi.handle_interactions(
+            &[UiInteraction::RegionSelected {
+                widget: WidgetId::new("viewport.region_selection"),
+                action: UiActionId::new("viewport.pick_region"),
+                origin: [120, 80],
+                size: [640, 360],
+            }],
+            &connection.commands,
+        );
 
-        match self.click_pos {
-            None => {
-                if ui.is_mouse_clicked(MouseButton::Left) && ui.is_key_down(Key::LeftCtrl) {
-                    self.click_pos = Some(ui.io().mouse_pos);
-                }
-            }
-            Some(start) => {
-                let current = ui.io().mouse_pos;
-                if ui.is_mouse_dragging(MouseButton::Left) && ui.is_key_down(Key::LeftCtrl) {
-                    ui.get_foreground_draw_list()
-                        .add_rect(start, current, [1.0, 0.0, 0.0, 1.0])
-                        .thickness(1.0)
-                        .build();
-                }
+        assert!(matches!(
+            channels.command_rx.try_recv(),
+            Ok(EditorCommand::Pick(PickCommand::Region {
+                origin: (120, 80),
+                size: (640, 360),
+            }))
+        ));
+    }
 
-                if ui.is_mouse_released(MouseButton::Left) {
-                    let scale = ui.io().display_framebuffer_scale;
-                    let start = [start[0] * scale[0], start[1] * scale[1]];
-                    let current = [current[0] * scale[0], current[1] * scale[1]];
+    #[test]
+    fn unrelated_region_action_is_ignored() {
+        let (connection, channels) = EditorConnection::new();
+        ViewportUi.handle_interactions(
+            &[UiInteraction::RegionSelected {
+                widget: WidgetId::new("other.region"),
+                action: UiActionId::new("other.action"),
+                origin: [1, 2],
+                size: [3, 4],
+            }],
+            &connection.commands,
+        );
 
-                    let pos = (
-                        start[0].min(current[0]) as u32,
-                        start[1].min(current[1]) as u32,
-                    );
-                    let width = (start[0] - current[0]).abs() as u32;
-                    let height = (start[1] - current[1]).abs() as u32;
-                    let size = (width, height);
-
-                    ctx.commands.send(EditorCommand::Pick(PickCommand::Region {
-                        origin: pos,
-                        size,
-                    }));
-                    self.click_pos = None;
-                }
-            }
-        }
+        assert!(channels.command_rx.try_recv().is_err());
     }
 }

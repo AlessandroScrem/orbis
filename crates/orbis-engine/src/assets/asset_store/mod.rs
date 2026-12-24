@@ -684,4 +684,38 @@ mod tests {
             event.id == material.into() && event.kind == super::AssetEventKind::Updated
         }));
     }
+
+    #[test]
+    fn clearing_material_texture_releases_dependency_and_preserves_uv_metadata() {
+        use crate::assets::material_desc::{MaterialDesc, MaterialTextureSlot, TextureTransform};
+
+        let mut store = AssetStore::default();
+        let texture_id = store.create_texture(texture("clear-me.png", TextureUsage::Albedo));
+
+        let mut desc = MaterialDesc::default();
+        desc.set_texture(
+            Some(texture_id),
+            MaterialTextureSlot::BaseColor,
+            1,
+            Some(TextureTransform::default()),
+        );
+        let material_id = store.create_material(MaterialAsset {
+            desc,
+            key: "clear-texture".into(),
+        });
+
+        store.release(texture_id.into());
+        assert!(store.textures.get(texture_id).is_some());
+
+        let mut updated = store.materials.get(material_id).unwrap().desc.clone();
+        updated.clear_texture(MaterialTextureSlot::BaseColor);
+        store.update_material(material_id, updated);
+
+        let updated = &store.materials.get(material_id).unwrap().desc;
+        assert_eq!(updated.texture(MaterialTextureSlot::BaseColor), None);
+        assert_eq!(updated.texture_coord(MaterialTextureSlot::BaseColor), 1);
+        assert!(updated.uvtransform(MaterialTextureSlot::BaseColor).is_some());
+        assert!(store.textures.get(texture_id).is_none());
+    }
+
 }

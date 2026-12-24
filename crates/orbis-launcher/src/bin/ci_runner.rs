@@ -1,5 +1,7 @@
 use orbis_app::{App, EditorConnection};
-use orbis_editor_ui::EditorUiFactory;
+#[path = "../editor_ui.rs"]
+mod editor_ui;
+use editor_ui::EditorUiFactory;
 use orbis_engine::Engine;
 
 use std::thread;

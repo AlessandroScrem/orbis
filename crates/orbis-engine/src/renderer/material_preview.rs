@@ -1,9 +1,7 @@
-use crate::assets::texture_asset::ColorSpace;
 use crate::assets::{MaterialId, VertexInstance};
 use crate::gpu::pipeline_manager::{PipelineKind, PipelineManager};
 use crate::gpu::{BindgroupKind, BindgroupLayoutKind, GpuCache, GpuContext, GpuManager, GpuMesh};
 use crate::math::{Deg, Mat4, Point3f, Vec3, perspective};
-use crate::ui::UiTextureKey;
 use cgmath::SquareMatrix;
 use wgpu::util::DeviceExt;
 
@@ -17,12 +15,15 @@ struct MaterialPreviewTarget {
     #[allow(dead_code)]
     depth: wgpu::Texture,
     depth_view: wgpu::TextureView,
+    display_target: std::sync::Arc<wgpu::Texture>,
+    display_view: std::sync::Arc<wgpu::TextureView>,
+    display_bind_group: wgpu::BindGroup,
 }
 
 impl MaterialPreviewTarget {
     const SIZE: u32 = 256;
 
-    fn new(device: &wgpu::Device) -> Self {
+    fn new(device: &wgpu::Device, display_layout: &wgpu::BindGroupLayout) -> Self {
         let target = std::sync::Arc::new(device.create_texture(&wgpu::TextureDescriptor {
             label: Some("Material Preview HDR"),
             size: wgpu::Extent3d {
@@ -38,6 +39,43 @@ impl MaterialPreviewTarget {
             view_formats: &[],
         }));
         let target_view = std::sync::Arc::new(target.create_view(&Default::default()));
+
+        let display_target = std::sync::Arc::new(device.create_texture(&wgpu::TextureDescriptor {
+            label: Some("Material Preview UI Display"),
+            size: wgpu::Extent3d {
+                width: Self::SIZE,
+                height: Self::SIZE,
+                depth_or_array_layers: 1,
+            },
+            mip_level_count: 1,
+            sample_count: 1,
+            dimension: wgpu::TextureDimension::D2,
+            format: wgpu::TextureFormat::Rgba8Unorm,
+            usage: wgpu::TextureUsages::RENDER_ATTACHMENT | wgpu::TextureUsages::TEXTURE_BINDING,
+            view_formats: &[],
+        }));
+        let display_view = std::sync::Arc::new(display_target.create_view(&Default::default()));
+        let display_sampler = device.create_sampler(&wgpu::SamplerDescriptor {
+            address_mode_u: wgpu::AddressMode::ClampToEdge,
+            address_mode_v: wgpu::AddressMode::ClampToEdge,
+            mag_filter: wgpu::FilterMode::Linear,
+            min_filter: wgpu::FilterMode::Linear,
+            ..Default::default()
+        });
+        let display_bind_group = device.create_bind_group(&wgpu::BindGroupDescriptor {
+            label: Some("Material Preview UI Display Bind Group"),
+            layout: display_layout,
+            entries: &[
+                wgpu::BindGroupEntry {
+                    binding: 0,
+                    resource: wgpu::BindingResource::Sampler(&display_sampler),
+                },
+                wgpu::BindGroupEntry {
+                    binding: 1,
+                    resource: wgpu::BindingResource::TextureView(&target_view),
+                },
+            ],
+        });
 
         let entity_target = device.create_texture(&wgpu::TextureDescriptor {
             label: Some("Material Preview Entity"),
@@ -78,33 +116,12 @@ impl MaterialPreviewTarget {
             entity_view,
             depth,
             depth_view,
+            display_target,
+            display_view,
+            display_bind_group,
         }
     }
 
-    fn texture(&self, device: &wgpu::Device) -> crate::gpu::GpuTexture {
-        let sampler = device.create_sampler(&wgpu::SamplerDescriptor {
-            address_mode_u: wgpu::AddressMode::ClampToEdge,
-            address_mode_v: wgpu::AddressMode::ClampToEdge,
-            address_mode_w: wgpu::AddressMode::ClampToEdge,
-            mag_filter: wgpu::FilterMode::Linear,
-            min_filter: wgpu::FilterMode::Linear,
-            mipmap_filter: wgpu::MipmapFilterMode::Linear,
-            ..Default::default()
-        });
-        crate::gpu::GpuTexture {
-            inner: self.target.clone(),
-            view: self.target_view.clone(),
-            view_mips: self.target_view.clone(),
-            extent: wgpu::Extent3d {
-                width: Self::SIZE,
-                height: Self::SIZE,
-                depth_or_array_layers: 1,
-            },
-            sampler,
-            estimated_size: (Self::SIZE * Self::SIZE * 8) as usize,
-            format: ColorSpace::Rgbaf16,
-        }
-    }
 }
 
 struct CachedMaterialPreview {
@@ -114,7 +131,6 @@ struct CachedMaterialPreview {
 }
 
 pub struct MaterialPreviewRenderer {
-    texture_key: UiTextureKey,
     cache: std::collections::HashMap<MaterialId, CachedMaterialPreview>,
     sphere: GpuMesh,
     index_count: u32,
@@ -126,6 +142,7 @@ pub struct MaterialPreviewRenderer {
     lights_buffer: wgpu::Buffer,
     instance_buffer: wgpu::Buffer,
     perframe_bind_group: Option<wgpu::BindGroup>,
+    display_pipeline: wgpu::RenderPipeline,
 }
 
 fn create_preview_sphere(
@@ -201,8 +218,60 @@ impl MaterialPreviewRenderer {
             usage: wgpu::BufferUsages::VERTEX | wgpu::BufferUsages::COPY_DST,
         });
 
+        let display_layout = device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
+            label: Some("Material Preview UI Display Layout"),
+            entries: &[
+                wgpu::BindGroupLayoutEntry {
+                    binding: 0,
+                    visibility: wgpu::ShaderStages::FRAGMENT,
+                    ty: wgpu::BindingType::Sampler(wgpu::SamplerBindingType::Filtering),
+                    count: None,
+                },
+                wgpu::BindGroupLayoutEntry {
+                    binding: 1,
+                    visibility: wgpu::ShaderStages::FRAGMENT,
+                    ty: wgpu::BindingType::Texture {
+                        sample_type: wgpu::TextureSampleType::Float { filterable: true },
+                        view_dimension: wgpu::TextureViewDimension::D2,
+                        multisampled: false,
+                    },
+                    count: None,
+                },
+            ],
+        });
+        let display_pipeline_layout = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
+            label: Some("Material Preview UI Display Pipeline Layout"),
+            bind_group_layouts: &[Some(&display_layout)],
+            immediate_size: 0,
+        });
+        let display_shader = device.create_shader_module(wgpu::include_wgsl!("../gpu/shaders/ui_preview.wgsl"));
+        let display_pipeline = device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
+            label: Some("Material Preview UI Display Pipeline"),
+            layout: Some(&display_pipeline_layout),
+            vertex: wgpu::VertexState {
+                module: &display_shader,
+                entry_point: Some("vs_main"),
+                buffers: &[],
+                compilation_options: Default::default(),
+            },
+            fragment: Some(wgpu::FragmentState {
+                module: &display_shader,
+                entry_point: Some("fs_main"),
+                targets: &[Some(wgpu::ColorTargetState {
+                    format: wgpu::TextureFormat::Rgba8Unorm,
+                    blend: None,
+                    write_mask: wgpu::ColorWrites::ALL,
+                })],
+                compilation_options: Default::default(),
+            }),
+            primitive: wgpu::PrimitiveState::default(),
+            depth_stencil: None,
+            multisample: wgpu::MultisampleState::default(),
+            multiview_mask: None,
+            cache: None,
+        });
+
         Self {
-            texture_key: UiTextureKey::MaterialPreview,
             cache: std::collections::HashMap::new(),
             sphere,
             index_count,
@@ -214,11 +283,28 @@ impl MaterialPreviewRenderer {
             lights_buffer,
             instance_buffer,
             perframe_bind_group: None,
+            display_pipeline,
         }
     }
 
-    pub fn texture_key(&self) -> UiTextureKey {
-        self.texture_key
+    pub(crate) fn ui_texture(
+        &self,
+    ) -> Option<(std::sync::Arc<wgpu::Texture>, std::sync::Arc<wgpu::TextureView>, wgpu::Extent3d)> {
+        let material = self.displayed_material?;
+        if self.active_material != Some(material) {
+            return None;
+        }
+
+        let target = &self.cache.get(&material)?.target;
+        Some((
+            target.display_target.clone(),
+            target.display_view.clone(),
+            wgpu::Extent3d {
+                width: MaterialPreviewTarget::SIZE,
+                height: MaterialPreviewTarget::SIZE,
+                depth_or_array_layers: 1,
+            },
+        ))
     }
 
     pub fn invalidate_environment(&mut self) {
@@ -236,14 +322,14 @@ impl MaterialPreviewRenderer {
         gpu_manager: &GpuManager,
         gpu_cache: &GpuCache,
         pipeline_manager: &PipelineManager,
-    ) -> Option<crate::gpu::GpuTexture> {
+    ) {
         let Some(material) = self.active_material else {
             self.active_material = None;
-            return None;
+            return;
         };
         let Some(gpu_material) = gpu_cache.material.get(&material) else {
             self.active_material = None;
-            return None;
+            return;
         };
 
         let revision = gpu_material.revision();
@@ -251,18 +337,18 @@ impl MaterialPreviewRenderer {
             && preview.material_revision == revision
             && preview.environment_revision == self.environment_revision
         {
-            if publish_cached_preview(&mut self.displayed_material, material) {
-                return Some(preview.target.texture(&gpu_context.device));
-            }
-            return None;
+            publish_cached_preview(&mut self.displayed_material, material);
+            return;
         }
 
         let target = self
             .cache
             .remove(&material)
             .map(|preview| preview.target)
-            .unwrap_or_else(|| MaterialPreviewTarget::new(&gpu_context.device));
-        let material_bg = gpu_material.bind_group.as_ref()?;
+            .unwrap_or_else(|| MaterialPreviewTarget::new(&gpu_context.device, &self.display_pipeline.get_bind_group_layout(0)));
+        let Some(material_bg) = gpu_material.bind_group.as_ref() else {
+            return;
+        };
 
         let view = Mat4::look_at_rh(
             Point3f::new(0.0, 0.0, 3.4),
@@ -388,7 +474,25 @@ impl MaterialPreviewRenderer {
 
         drop(pass);
 
-        let preview = target.texture(&gpu_context.device);
+        let mut display_pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
+            label: Some("Material Preview UI Display Pass"),
+            color_attachments: &[Some(wgpu::RenderPassColorAttachment {
+                view: &target.display_view,
+                resolve_target: None,
+                ops: wgpu::Operations {
+                    load: wgpu::LoadOp::Clear(wgpu::Color::BLACK),
+                    store: wgpu::StoreOp::Store,
+                },
+                depth_slice: None,
+            })],
+            depth_stencil_attachment: None,
+            ..Default::default()
+        });
+        display_pass.set_pipeline(&self.display_pipeline);
+        display_pass.set_bind_group(0, &target.display_bind_group, &[]);
+        display_pass.draw(0..3, 0..1);
+        drop(display_pass);
+
         self.cache.insert(
             material,
             CachedMaterialPreview {
@@ -399,7 +503,6 @@ impl MaterialPreviewRenderer {
         );
         self.active_material = Some(material);
         self.displayed_material = Some(material);
-        Some(preview)
     }
 }
 
@@ -425,6 +528,60 @@ fn create_preview_buffer(device: &wgpu::Device, size: usize, label: &str) -> wgp
 mod tests {
     use super::publish_cached_preview;
     use crate::assets::MaterialId;
+
+    #[test]
+    fn material_preview_keeps_hdr_source_and_exposes_rgba8_display_target() {
+        let gpu = crate::test_utils::get_gpu_context_test();
+        let display_layout = gpu.device.create_bind_group_layout(
+            &wgpu::BindGroupLayoutDescriptor {
+                label: Some("Material Preview UI Display Test Layout"),
+                entries: &[
+                    wgpu::BindGroupLayoutEntry {
+                        binding: 0,
+                        visibility: wgpu::ShaderStages::FRAGMENT,
+                        ty: wgpu::BindingType::Sampler(wgpu::SamplerBindingType::Filtering),
+                        count: None,
+                    },
+                    wgpu::BindGroupLayoutEntry {
+                        binding: 1,
+                        visibility: wgpu::ShaderStages::FRAGMENT,
+                        ty: wgpu::BindingType::Texture {
+                            sample_type: wgpu::TextureSampleType::Float { filterable: true },
+                            view_dimension: wgpu::TextureViewDimension::D2,
+                            multisampled: false,
+                        },
+                        count: None,
+                    },
+                ],
+            },
+        );
+
+        let target = super::MaterialPreviewTarget::new(gpu.device, &display_layout);
+
+        assert_eq!(target.target.format(), wgpu::TextureFormat::Rgba16Float);
+        assert_eq!(
+            target.display_target.format(),
+            wgpu::TextureFormat::Rgba8Unorm
+        );
+        assert!(
+            target
+                .display_target
+                .usage()
+                .contains(wgpu::TextureUsages::RENDER_ATTACHMENT)
+        );
+        assert!(
+            target
+                .display_target
+                .usage()
+                .contains(wgpu::TextureUsages::TEXTURE_BINDING)
+        );
+    }
+
+    #[test]
+    fn material_preview_renderer_builds_hdr_and_display_pipelines() {
+        let gpu = crate::test_utils::get_gpu_context_test();
+        let _renderer = super::MaterialPreviewRenderer::new(gpu.device);
+    }
 
     #[test]
     fn cached_preview_is_published_when_selection_changes() {
