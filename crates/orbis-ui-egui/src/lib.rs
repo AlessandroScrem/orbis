@@ -145,7 +145,7 @@ impl EguiBackend {
             }
             // Render MenuBar
             for node in menu_bars {
-                egui::Panel::top(format!("{}-menu", node.id.as_str())).show(&ctx, |ui| {
+                egui::Panel::top(format!("{}-menu", node.id.as_str())).show_inside(ui, |ui| {
                     egui::MenuBar::new().ui(ui, |ui| {
                         render_children(
                             ui,
@@ -161,10 +161,10 @@ impl EguiBackend {
 
             // Render left panel: Entities + Properties
             if entities.is_some() || properties.is_some() {
-                egui::SidePanel::left("orbis-left-panel")
-                    .default_width(panel_width)
+                egui::Panel::left("orbis-left-panel")
+                    .default_size(panel_width)
                     .resizable(true)
-                    .show(&ctx, |ui| {
+                    .show_inside(ui, |ui| {
                         let available_height = ui.available_height();
                         let entities_height = available_height * 0.42;
 
@@ -207,10 +207,10 @@ impl EguiBackend {
 
             // Render right Panel
             if let Some(node) = settings {
-                egui::SidePanel::right("orbis-settings-panel")
-                    .default_width(panel_width)
+                egui::Panel::right("orbis-settings-panel")
+                    .default_size(panel_width)
                     .resizable(true)
-                    .show(&ctx, |ui| {
+                    .show_inside(ui, |ui| {
                         egui::ScrollArea::both()
                             .id_salt("settings-scroll")
                             .show(ui, |ui| {
@@ -229,7 +229,7 @@ impl EguiBackend {
             if !central_nodes.is_empty() {
                 egui::CentralPanel::default()
                     .frame(egui::Frame::NONE)
-                    .show(&ctx, |ui| {
+                    .show_inside(ui, |ui| {
                         for node in central_nodes {
                             render_node_in_ui(
                                 ui,
