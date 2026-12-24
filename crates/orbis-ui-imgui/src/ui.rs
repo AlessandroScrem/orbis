@@ -1,9 +1,8 @@
 use std::collections::HashMap;
 
 use orbis_ui::{
-    ChildDesc, DragConfig, MenuItemDesc, SliderConfig, TabBarDesc, TreeNodeDesc,
-    UiColor, UiInput, UiKey, UiPainter, UiPointerButton, UiRect,
-    UiStyleColor, UiIcon, UiTextureId, WindowDesc,
+    DragConfig, MenuItemDesc, SliderConfig, TreeNodeDesc, UiColor, UiIcon,
+    UiInput, UiPainter, UiPointerButton, UiRect, UiTextureId, WindowDesc,
 };
 
 /// Toolkit-independent operations used to compose ORBIS application UI.
@@ -13,14 +12,10 @@ use orbis_ui::{
 /// same contract without leaking their native UI types.
 pub(super) trait Ui {
     fn window(&mut self, desc: &WindowDesc, content: &mut dyn FnMut(&mut dyn Ui));
-    fn child(&mut self, desc: &ChildDesc, content: &mut dyn FnMut(&mut dyn Ui));
     fn horizontal(&mut self, content: &mut dyn FnMut(&mut dyn Ui));
     fn group(&mut self, content: &mut dyn FnMut(&mut dyn Ui));
     fn main_menu_bar(&mut self, content: &mut dyn FnMut(&mut dyn Ui));
     fn menu(&mut self, label: &str, content: &mut dyn FnMut(&mut dyn Ui));
-    fn tab_bar(&mut self, desc: &TabBarDesc, content: &mut dyn FnMut(&mut dyn Ui));
-    fn tab(&mut self, label: &str, content: &mut dyn FnMut(&mut dyn Ui));
-    fn tree_node(&mut self, desc: &TreeNodeDesc, content: &mut dyn FnMut(&mut dyn Ui));
     /// Draws a tree row beside its disclosure control, then draws children only when open.
     fn tree_node_row(
         &mut self,
@@ -28,22 +23,16 @@ pub(super) trait Ui {
         content: &mut dyn FnMut(&mut dyn Ui, bool),
     ) -> bool;
 
-    fn open_popup(&mut self, id: &str);
-    fn popup(&mut self, id: &str, content: &mut dyn FnMut(&mut dyn Ui));
     fn context_menu(&mut self, id: &str, content: &mut dyn FnMut(&mut dyn Ui));
-    fn tooltip(&mut self, content: &mut dyn FnMut(&mut dyn Ui));
+
     fn disabled(&mut self, content: &mut dyn FnMut(&mut dyn Ui));
     fn with_id(&mut self, id: &str, content: &mut dyn FnMut(&mut dyn Ui));
-    fn with_style_color(&mut self, slot: UiStyleColor, color: UiColor, content: &mut dyn FnMut(&mut dyn Ui));
-
     fn text(&mut self, text: &str);
-    fn text_disabled(&mut self, text: &str);
     fn tooltip_text(&mut self, text: &str);
     fn separator(&mut self);
     fn same_line(&mut self);
     fn same_line_at(&mut self, x: f32);
     fn button(&mut self, label: &str) -> bool;
-    fn small_button(&mut self, label: &str) -> bool;
     fn checkbox(&mut self, label: &str, value: &mut bool) -> bool;
     fn input_text(&mut self, label: &str, value: &mut String) -> bool;
     fn drag_f32(&mut self, label: &str, value: &mut f32, config: DragConfig) -> bool;
@@ -57,28 +46,18 @@ pub(super) trait Ui {
     fn selectable_icon(&mut self, icon: UiIcon, label: &str, selected: &mut bool) -> bool;
     fn icon_button(&mut self, icon: UiIcon, id: &str) -> bool;
     fn menu_item(&mut self, desc: &MenuItemDesc) -> bool;
-    fn collapsing_header(&mut self, label: &str, default_open: bool) -> bool;
     fn image(&mut self, texture: UiTextureId, size: [f32; 2]);
-    /// Displays an image as a button. `id` must be stable and unique among
-    /// sibling widgets, independently of the texture being displayed.
-    fn image_button(&mut self, id: &str, texture: UiTextureId, size: [f32; 2]) -> bool;
-
     /// Immediate-mode interaction state for the most recently submitted item.
     fn is_item_hovered(&self) -> bool;
-    fn is_item_clicked(&self, button: UiPointerButton) -> bool;
     fn is_item_activated(&self) -> bool;
     fn is_item_deactivated_after_edit(&self) -> bool;
-    fn is_item_toggled_open(&self) -> bool;
     fn is_any_item_hovered(&self) -> bool;
     fn is_window_hovered(&self) -> bool;
     fn window_content_region_max(&self) -> [f32; 2];
-    fn calc_text_size(&self, text: &str) -> [f32; 2];
-
     /// Pointer and keyboard state used by viewport tools and shortcuts.
     fn is_mouse_clicked(&self, button: UiPointerButton) -> bool;
     fn is_mouse_dragging(&self, button: UiPointerButton) -> bool;
     fn is_mouse_released(&self, button: UiPointerButton) -> bool;
-    fn is_key_down(&self, key: UiKey) -> bool;
 
     /// Emits custom overlay drawing through the backend-provided painter.
     fn paint(&mut self, content: &mut dyn FnMut(&mut dyn UiPainter));
@@ -138,14 +117,6 @@ impl Ui for ImguiUi<'_> {
         window.build(|| self.nested(content));
     }
 
-    fn child(&mut self, desc: &ChildDesc, content: &mut dyn FnMut(&mut dyn Ui)) {
-        let mut child = self.ui.child_window(&desc.id);
-        if let Some(size) = desc.size {
-            child = child.size(size);
-        }
-        child.build(|| self.nested(content));
-    }
-
     fn horizontal(&mut self, content: &mut dyn FnMut(&mut dyn Ui)) {
         self.ui.group(|| {
             let mut nested = Self::new(self.ui, self.textures, self.input, self.codicon_font);
@@ -164,29 +135,6 @@ impl Ui for ImguiUi<'_> {
 
     fn menu(&mut self, label: &str, content: &mut dyn FnMut(&mut dyn Ui)) {
         self.ui.menu(label, || self.nested(content));
-    }
-
-    fn tab_bar(&mut self, desc: &TabBarDesc, content: &mut dyn FnMut(&mut dyn Ui)) {
-        if let Some(_tab_bar) = self.ui.tab_bar(&desc.id) {
-            self.nested(content);
-        }
-    }
-
-    fn tab(&mut self, label: &str, content: &mut dyn FnMut(&mut dyn Ui)) {
-        if let Some(_tab) = self.ui.tab_item(label) {
-            self.nested(content);
-        }
-    }
-
-    fn tree_node(&mut self, desc: &TreeNodeDesc, content: &mut dyn FnMut(&mut dyn Ui)) {
-        let _id = self.ui.push_id(&desc.id);
-        self.ui.tree_node_config(&desc.label)
-            .selected(desc.selected)
-            .default_open(desc.default_open)
-            .leaf(desc.leaf)
-            .open_on_arrow(desc.open_on_arrow)
-            .open_on_double_click(desc.open_on_double_click)
-            .build(|| self.nested(content));
     }
 
     fn tree_node_row(
@@ -213,22 +161,10 @@ impl Ui for ImguiUi<'_> {
         clicked
     }
 
-    fn open_popup(&mut self, id: &str) {
-        self.ui.open_popup(id);
-    }
-
-    fn popup(&mut self, id: &str, content: &mut dyn FnMut(&mut dyn Ui)) {
-        self.ui.popup(id, || self.nested(content));
-    }
-
     fn context_menu(&mut self, id: &str, content: &mut dyn FnMut(&mut dyn Ui)) {
         if let Some(_popup) = self.ui.begin_popup_context_with_label(id) {
             self.nested(content);
         }
-    }
-
-    fn tooltip(&mut self, content: &mut dyn FnMut(&mut dyn Ui)) {
-        self.ui.tooltip(|| self.nested(content));
     }
 
     fn disabled(&mut self, content: &mut dyn FnMut(&mut dyn Ui)) {
@@ -244,30 +180,9 @@ impl Ui for ImguiUi<'_> {
         self.has_item = nested.has_item;
     }
 
-    fn with_style_color(
-        &mut self,
-        slot: UiStyleColor,
-        color: UiColor,
-        content: &mut dyn FnMut(&mut dyn Ui),
-    ) {
-        let slot = match slot {
-            UiStyleColor::Text => imgui::StyleColor::Text,
-            UiStyleColor::Button => imgui::StyleColor::Button,
-            UiStyleColor::ButtonHovered => imgui::StyleColor::ButtonHovered,
-            UiStyleColor::ButtonActive => imgui::StyleColor::ButtonActive,
-        };
-        let _color = self.ui.push_style_color(slot, color.0);
-        self.nested(content);
-    }
-
     fn text(&mut self, text: &str) {
         self.before_widget();
         self.ui.text(text);
-    }
-
-    fn text_disabled(&mut self, text: &str) {
-        self.before_widget();
-        self.ui.text_disabled(text);
     }
 
     fn tooltip_text(&mut self, text: &str) {
@@ -290,11 +205,6 @@ impl Ui for ImguiUi<'_> {
     fn button(&mut self, label: &str) -> bool {
         self.before_widget();
         self.ui.button(label)
-    }
-
-    fn small_button(&mut self, label: &str) -> bool {
-        self.before_widget();
-        self.ui.small_button(label)
     }
 
     fn checkbox(&mut self, label: &str, value: &mut bool) -> bool {
@@ -405,16 +315,6 @@ impl Ui for ImguiUi<'_> {
             .build()
     }
 
-    fn collapsing_header(&mut self, label: &str, default_open: bool) -> bool {
-        self.before_widget();
-        let flags = if default_open {
-            imgui::TreeNodeFlags::DEFAULT_OPEN
-        } else {
-            imgui::TreeNodeFlags::empty()
-        };
-        self.ui.collapsing_header(label, flags)
-    }
-
     fn image(&mut self, texture: UiTextureId, size: [f32; 2]) {
         self.before_widget();
         if let Some(texture) = self.texture(texture) {
@@ -422,20 +322,8 @@ impl Ui for ImguiUi<'_> {
         }
     }
 
-    fn image_button(&mut self, id: &str, texture: UiTextureId, size: [f32; 2]) -> bool {
-        self.before_widget();
-        let Some(texture) = self.texture(texture) else {
-            return false;
-        };
-        self.ui.image_button_config(id, texture, size).build()
-    }
-
     fn is_item_hovered(&self) -> bool {
         self.ui.is_item_hovered()
-    }
-
-    fn is_item_clicked(&self, button: UiPointerButton) -> bool {
-        mouse_button(button).is_some_and(|button| self.ui.is_item_clicked_with_button(button))
     }
 
     fn is_item_activated(&self) -> bool {
@@ -444,10 +332,6 @@ impl Ui for ImguiUi<'_> {
 
     fn is_item_deactivated_after_edit(&self) -> bool {
         self.ui.is_item_deactivated_after_edit()
-    }
-
-    fn is_item_toggled_open(&self) -> bool {
-        self.ui.is_item_toggled_open()
     }
 
     fn is_any_item_hovered(&self) -> bool {
@@ -462,10 +346,6 @@ impl Ui for ImguiUi<'_> {
         self.ui.window_content_region_max()
     }
 
-    fn calc_text_size(&self, text: &str) -> [f32; 2] {
-        self.ui.calc_text_size(text)
-    }
-
     fn is_mouse_clicked(&self, button: UiPointerButton) -> bool {
         mouse_button(button).is_some_and(|button| self.ui.is_mouse_clicked(button))
     }
@@ -476,10 +356,6 @@ impl Ui for ImguiUi<'_> {
 
     fn is_mouse_released(&self, button: UiPointerButton) -> bool {
         mouse_button(button).is_some_and(|button| self.ui.is_mouse_released(button))
-    }
-
-    fn is_key_down(&self, key: UiKey) -> bool {
-        key_code(key).is_some_and(|key| self.ui.is_key_down(key))
     }
 
     fn paint(&mut self, content: &mut dyn FnMut(&mut dyn UiPainter)) {
@@ -564,27 +440,6 @@ fn mouse_button(button: UiPointerButton) -> Option<imgui::MouseButton> {
         UiPointerButton::Other(_) => None,
     }
 }
-
-fn key_code(key: UiKey) -> Option<imgui::Key> {
-    match key {
-        UiKey::Tab => Some(imgui::Key::Tab),
-        UiKey::Enter => Some(imgui::Key::Enter),
-        UiKey::Escape => Some(imgui::Key::Escape),
-        UiKey::Space => Some(imgui::Key::Space),
-        UiKey::Backspace => Some(imgui::Key::Backspace),
-        UiKey::Delete => Some(imgui::Key::Delete),
-        UiKey::ArrowLeft => Some(imgui::Key::LeftArrow),
-        UiKey::ArrowRight => Some(imgui::Key::RightArrow),
-        UiKey::ArrowUp => Some(imgui::Key::UpArrow),
-        UiKey::ArrowDown => Some(imgui::Key::DownArrow),
-        UiKey::Home => Some(imgui::Key::Home),
-        UiKey::End => Some(imgui::Key::End),
-        UiKey::PageUp => Some(imgui::Key::PageUp),
-        UiKey::PageDown => Some(imgui::Key::PageDown),
-        UiKey::Character(_) | UiKey::Other(_) => None,
-    }
-}
-
 
 /// Interprets semantic IR nodes using the existing toolkit adapter.
 ///
