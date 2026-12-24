@@ -482,7 +482,7 @@ impl Ui for ImguiUi<'_> {
     }
 
     fn is_key_down(&self, key: UiKey) -> bool {
-        key_code(key).is_some_and(|key| self.ui.is_key_down(key))
+        super::backend::key_code(key).is_some_and(|key| self.ui.is_key_down(key))
     }
 
     fn paint(&mut self, content: &mut dyn FnMut(&mut dyn UiPainter)) {
