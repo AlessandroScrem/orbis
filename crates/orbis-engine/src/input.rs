@@ -56,6 +56,12 @@ pub struct Input {
     pub mouse_wheel_movement: Option<Vec2>,
 }
 
+impl Default for Input {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 impl Input {
     pub fn new() -> Self {
         Self {

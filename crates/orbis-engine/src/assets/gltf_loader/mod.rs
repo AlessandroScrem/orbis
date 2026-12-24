@@ -29,9 +29,10 @@ impl From<gltf::Error> for ImportError {
 
 // Public wrapper keeps importer errors at the file-loading boundary.
 pub fn load_gltf<P: AsRef<Path>>(path: P) -> Option<LoadedScene> {
-    let mut scene = LoadedScene::default();
-
-    scene.name = path.as_ref().to_string_lossy().into_owned();
+    let mut scene = LoadedScene {
+        name: path.as_ref().to_string_lossy().into_owned(),
+        ..Default::default()
+    };
 
     match load_gltf_internal(&path, &mut scene) {
         Ok(()) => Some(scene),

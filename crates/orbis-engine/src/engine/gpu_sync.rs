@@ -15,6 +15,7 @@ use std::collections::{HashMap, HashSet};
 use std::sync::mpsc::{self, Receiver, Sender};
 
 type DecodedTexture = (TextureId, u64, Result<TextureData, Option<Vec<u8>>>);
+type ReadyTexture = (TextureId, Result<TextureData, Option<Vec<u8>>>);
 
 pub(crate) struct TextureLoadService {
     sender: Sender<Vec<DecodedTexture>>,
@@ -22,6 +23,7 @@ pub(crate) struct TextureLoadService {
     generations: HashMap<TextureId, u64>,
     next_generation: u64,
 }
+
 
 impl TextureLoadService {
     pub(crate) fn new() -> Self {
@@ -72,7 +74,7 @@ impl TextureLoadService {
         self.generations.get(&id) == Some(&generation)
     }
 
-    fn poll(&mut self) -> Vec<(TextureId, Result<TextureData, Option<Vec<u8>>>)> {
+    fn poll(&mut self) -> Vec<ReadyTexture> {
         let mut ready = Vec::new();
         while let Ok(batch) = self.receiver.try_recv() {
             for (id, generation, result) in batch {

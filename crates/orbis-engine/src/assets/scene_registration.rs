@@ -119,41 +119,43 @@ fn register_materials(
     let mut material_roots = Vec::<MaterialId>::with_capacity(materials.len());
 
     for (material_index, material) in materials.into_iter().enumerate() {
-        let mut desc = MaterialDesc::default();
-        desc.name = material.name;
-        desc.base_color_factor = crate::math::Vec4::new(
-            material.base_color_factor[0],
-            material.base_color_factor[1],
-            material.base_color_factor[2],
-            material.base_color_factor[3],
-        );
-        desc.emissive_factor = crate::math::Vec4::new(
-            material.emissive_factor[0],
-            material.emissive_factor[1],
-            material.emissive_factor[2],
-            0.0,
-        );
-        desc.roughness_factor = material.roughness_factor;
-        desc.metallic_factor = material.metallic_factor;
-        desc.ior = material.ior.unwrap_or(IOR);
-        desc.alpha_mode = match material.alpha_mode {
-            LoadedAlphaMode::Opaque => AlphaMode::Opaque,
-            LoadedAlphaMode::Blend => AlphaMode::Blend,
-            LoadedAlphaMode::Mask { alpha_cutoff } => AlphaMode::Mask { alpha_cutoff },
+        let mut desc = MaterialDesc {
+            name: material.name,
+            base_color_factor: crate::math::Vec4::new(
+                material.base_color_factor[0],
+                material.base_color_factor[1],
+                material.base_color_factor[2],
+                material.base_color_factor[3],
+            ),
+            emissive_factor: crate::math::Vec4::new(
+                material.emissive_factor[0],
+                material.emissive_factor[1],
+                material.emissive_factor[2],
+                0.0,
+            ),
+            roughness_factor: material.roughness_factor,
+            metallic_factor: material.metallic_factor,
+            ior: material.ior.unwrap_or(IOR),
+            alpha_mode: match material.alpha_mode {
+                LoadedAlphaMode::Opaque => AlphaMode::Opaque,
+                LoadedAlphaMode::Blend => AlphaMode::Blend,
+                LoadedAlphaMode::Mask { alpha_cutoff } => AlphaMode::Mask { alpha_cutoff },
+            },
+            sheen: material.sheen.map(|sheen| Sheen {
+                color_factor: sheen.color_factor.unwrap_or([0.0; 3]),
+                roughness_factor: sheen.roughness_factor.unwrap_or(0.0),
+            }),
+            transmission: material.transmission.as_ref().map(|value| Transmission {
+                factor: value.factor,
+            }),
+            volume: material.volume.as_ref().map(|value| Volume {
+                thickness_factor: value.thickness_factor,
+                attenuation_distance: value.attenuation_distance,
+                attenuation_color: value.attenuation_color,
+            }),
+            ..Default::default()
         };
-        desc.sheen = material.sheen.map(|sheen| Sheen {
-            color_factor: sheen.color_factor.unwrap_or([0.0; 3]),
-            roughness_factor: sheen.roughness_factor.unwrap_or(0.0),
-        });
-        desc.transmission = material.transmission.as_ref().map(|value| Transmission {
-            factor: value.factor,
-        });
-        desc.volume = material.volume.as_ref().map(|value| Volume {
-            thickness_factor: value.thickness_factor,
-            attenuation_distance: value.attenuation_distance,
-            attenuation_color: value.attenuation_color,
-        });
-
+        
         if let Some((_, scale)) = material.normal_texture.as_ref() {
             desc.normal_scale = *scale;
         }
