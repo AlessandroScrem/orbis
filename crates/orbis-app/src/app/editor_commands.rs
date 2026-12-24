@@ -10,16 +10,15 @@ use crate::ecs::components::{LightComponent, TagComponent, TransformComponent};
 use crate::ecs::entity_id::EntityRawU64;
 use crate::editor::{
     AlphaMode as AppAlphaMode, EditorCommand, EditorEvent, EntityCommand, MaterialCommand,
-    MaterialDesc as AppMaterialDesc, MaterialTextureSlot as AppMaterialTextureSlot,
-    PickCommand, TransformData,
+    MaterialDesc as AppMaterialDesc, MaterialTextureSlot as AppMaterialTextureSlot, PickCommand,
+    TransformData,
 };
-use orbis_engine::engine::application::EngineRequestSink;
+use orbis_engine::assets::TextureId as EngineTextureId;
 use orbis_engine::assets::material_desc::{
     AlphaMode as EngineAlphaMode, MaterialTextureSlot as EngineMaterialTextureSlot,
     TextureTransform as EngineTextureTransform,
 };
-use orbis_engine::assets::TextureId as EngineTextureId;
-
+use orbis_engine::engine::application::EngineRequestSink;
 
 impl App {
     pub(crate) fn dispatch_editor_command(
@@ -197,10 +196,7 @@ impl App {
     fn material_command(&mut self, command: MaterialCommand) {
         match command {
             MaterialCommand::Update { id, desc } => {
-                self.send_domain_event(DomainEvent::Assets(AssetEvent::UpdateMaterial(
-                    id,
-                    desc,
-                )));
+                self.send_domain_event(DomainEvent::Assets(AssetEvent::UpdateMaterial(id, desc)));
             }
         }
     }
@@ -271,45 +267,64 @@ impl App {
     }
 }
 
-pub(crate) fn material_desc_to_engine(desc: AppMaterialDesc) -> orbis_engine::assets::material_desc::MaterialDesc {
+pub(crate) fn material_desc_to_engine(
+    desc: AppMaterialDesc,
+) -> orbis_engine::assets::material_desc::MaterialDesc {
     use AppMaterialTextureSlot as A;
     use EngineMaterialTextureSlot as E;
 
-    let mut engine = orbis_engine::assets::material_desc::MaterialDesc::default();
-    engine.name = desc.name.clone();
-    engine.alpha_mode = match desc.alpha_mode {
-        AppAlphaMode::Opaque => EngineAlphaMode::Opaque,
-        AppAlphaMode::Mask { alpha_cutoff } => EngineAlphaMode::Mask { alpha_cutoff },
-        AppAlphaMode::Blend => EngineAlphaMode::Blend,
+    let mut engine = orbis_engine::assets::material_desc::MaterialDesc {
+        name: desc.name.clone(),
+        alpha_mode: match desc.alpha_mode {
+            AppAlphaMode::Opaque => EngineAlphaMode::Opaque,
+            AppAlphaMode::Mask { alpha_cutoff } => EngineAlphaMode::Mask { alpha_cutoff },
+            AppAlphaMode::Blend => EngineAlphaMode::Blend,
+        },
+        base_color_factor: desc.base_color_factor.into(),
+        emissive_factor: desc.emissive_factor.into(),
+        roughness_factor: desc.roughness_factor,
+        metallic_factor: desc.metallic_factor,
+        normal_scale: desc.normal_scale,
+        occlusion_strength: desc.occlusion_strength,
+        transmission: desc.transmission.map(|value| {
+            orbis_engine::assets::material_desc::Transmission {
+                factor: value.factor,
+            }
+        }),
+        volume: desc
+            .volume
+            .map(|value| orbis_engine::assets::material_desc::Volume {
+                thickness_factor: value.thickness_factor,
+                attenuation_distance: value.attenuation_distance,
+                attenuation_color: value.attenuation_color,
+            }),
+        ior: desc.ior,
+        sheen: desc
+            .sheen
+            .map(|value| orbis_engine::assets::material_desc::Sheen {
+                color_factor: value.color_factor,
+                roughness_factor: value.roughness_factor,
+            }),
+        ..Default::default()
     };
-    engine.base_color_factor = desc.base_color_factor.into();
-    engine.emissive_factor = desc.emissive_factor.into();
-    engine.roughness_factor = desc.roughness_factor;
-    engine.metallic_factor = desc.metallic_factor;
-    engine.normal_scale = desc.normal_scale;
-    engine.occlusion_strength = desc.occlusion_strength;
-    engine.transmission = desc.transmission.map(|value| orbis_engine::assets::material_desc::Transmission { factor: value.factor });
-    engine.volume = desc.volume.map(|value| orbis_engine::assets::material_desc::Volume {
-        thickness_factor: value.thickness_factor,
-        attenuation_distance: value.attenuation_distance,
-        attenuation_color: value.attenuation_color,
-    });
-    engine.ior = desc.ior;
-    engine.sheen = desc.sheen.map(|value| orbis_engine::assets::material_desc::Sheen {
-        color_factor: value.color_factor,
-        roughness_factor: value.roughness_factor,
-    });
 
     for (app_slot, engine_slot) in [
-        (A::BaseColor, E::BaseColor), (A::Normal, E::Normal),
-        (A::MetallicRoughness, E::MetallicRoughness), (A::Emissive, E::Emissive),
-        (A::Occlusion, E::Occlusion), (A::Transmission, E::Transmission),
+        (A::BaseColor, E::BaseColor),
+        (A::Normal, E::Normal),
+        (A::MetallicRoughness, E::MetallicRoughness),
+        (A::Emissive, E::Emissive),
+        (A::Occlusion, E::Occlusion),
+        (A::Transmission, E::Transmission),
         (A::Volume, E::Volume),
     ] {
         if let Some(texture) = desc.texture(app_slot) {
-            let transform = desc.uvtransform(app_slot).map(|value| EngineTextureTransform {
-                offset: value.offset, rotation: value.rotation, scale: value.scale,
-            });
+            let transform = desc
+                .uvtransform(app_slot)
+                .map(|value| EngineTextureTransform {
+                    offset: value.offset,
+                    rotation: value.rotation,
+                    scale: value.scale,
+                });
             engine.set_texture(
                 Some(EngineTextureId::from_raw(texture.raw())),
                 engine_slot,
@@ -320,9 +335,12 @@ pub(crate) fn material_desc_to_engine(desc: AppMaterialDesc) -> orbis_engine::as
             engine.set_texture_metadata(
                 engine_slot,
                 desc.texture_coord(app_slot),
-                desc.uvtransform(app_slot).map(|value| EngineTextureTransform {
-                    offset: value.offset, rotation: value.rotation, scale: value.scale,
-                }),
+                desc.uvtransform(app_slot)
+                    .map(|value| EngineTextureTransform {
+                        offset: value.offset,
+                        rotation: value.rotation,
+                        scale: value.scale,
+                    }),
             );
             engine.clear_texture(engine_slot);
         }

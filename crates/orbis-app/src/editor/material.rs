@@ -2,24 +2,36 @@
 pub struct MaterialId(u32);
 
 impl MaterialId {
-    pub const fn from_raw(value: u32) -> Self { Self(value) }
-    pub const fn raw(self) -> u32 { self.0 }
+    pub const fn from_raw(value: u32) -> Self {
+        Self(value)
+    }
+    pub const fn raw(self) -> u32 {
+        self.0
+    }
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
 pub struct TextureId(u32);
 
 impl TextureId {
-    pub const fn from_raw(value: u32) -> Self { Self(value) }
-    pub const fn raw(self) -> u32 { self.0 }
+    pub const fn from_raw(value: u32) -> Self {
+        Self(value)
+    }
+    pub const fn raw(self) -> u32 {
+        self.0
+    }
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
 pub struct IblId(u32);
 
 impl IblId {
-    pub const fn from_raw(value: u32) -> Self { Self(value) }
-    pub const fn raw(self) -> u32 { self.0 }
+    pub const fn from_raw(value: u32) -> Self {
+        Self(value)
+    }
+    pub const fn raw(self) -> u32 {
+        self.0
+    }
 }
 
 pub const MATERIAL_TEXTURE_COUNT: usize = 7;
@@ -37,8 +49,13 @@ pub enum MaterialTextureSlot {
 
 impl MaterialTextureSlot {
     pub const ALL: [Self; MATERIAL_TEXTURE_COUNT] = [
-        Self::BaseColor, Self::Normal, Self::MetallicRoughness, Self::Emissive,
-        Self::Occlusion, Self::Transmission, Self::Volume,
+        Self::BaseColor,
+        Self::Normal,
+        Self::MetallicRoughness,
+        Self::Emissive,
+        Self::Occlusion,
+        Self::Transmission,
+        Self::Volume,
     ];
 
     pub const fn as_str(self) -> &'static str {
@@ -63,7 +80,11 @@ pub struct TextureTransform {
 
 impl Default for TextureTransform {
     fn default() -> Self {
-        Self { offset: [0.0; 2], rotation: 0.0, scale: [1.0; 2] }
+        Self {
+            offset: [0.0; 2],
+            rotation: 0.0,
+            scale: [1.0; 2],
+        }
     }
 }
 
@@ -77,7 +98,17 @@ pub struct MaterialTexture {
 
 impl Default for MaterialTexture {
     fn default() -> Self {
-        Self { texture: None, coord: 0, transform: None, enabled: false }
+        MaterialTexture::new()
+    }
+}
+impl MaterialTexture {
+    fn new() -> Self {
+        Self {
+            texture: None,
+            coord: 0,
+            transform: None,
+            enabled: false,
+        }
     }
 }
 
@@ -100,7 +131,9 @@ impl TextureSet {
 pub enum AlphaMode {
     #[default]
     Opaque,
-    Mask { alpha_cutoff: f32 },
+    Mask {
+        alpha_cutoff: f32,
+    },
     Blend,
 }
 
@@ -205,6 +238,10 @@ impl MaterialDesc {
     }
 
     pub fn get_textures(&self) -> Vec<TextureId> {
-        self.texture_set.slots.iter().filter_map(|slot| slot.texture).collect()
+        self.texture_set
+            .slots
+            .iter()
+            .filter_map(|slot| slot.texture)
+            .collect()
     }
 }
