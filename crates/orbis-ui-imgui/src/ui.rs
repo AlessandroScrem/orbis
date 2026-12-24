@@ -58,7 +58,6 @@ pub(super) trait Ui {
     fn is_mouse_clicked(&self, button: UiPointerButton) -> bool;
     fn is_mouse_dragging(&self, button: UiPointerButton) -> bool;
     fn is_mouse_released(&self, button: UiPointerButton) -> bool;
-    fn is_key_down(&self, key: UiKey) -> bool;
 
     /// Emits custom overlay drawing through the backend-provided painter.
     fn paint(&mut self, content: &mut dyn FnMut(&mut dyn UiPainter));
@@ -357,10 +356,6 @@ impl Ui for ImguiUi<'_> {
 
     fn is_mouse_released(&self, button: UiPointerButton) -> bool {
         mouse_button(button).is_some_and(|button| self.ui.is_mouse_released(button))
-    }
-
-    fn is_key_down(&self, key: UiKey) -> bool {
-        super::backend::key_code(key).is_some_and(|key| self.ui.is_key_down(key))
     }
 
     fn paint(&mut self, content: &mut dyn FnMut(&mut dyn UiPainter)) {
