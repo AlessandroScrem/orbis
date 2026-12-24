@@ -29,7 +29,7 @@ pub struct EditorUiComposition {
 impl EditorUiComposition {
     pub fn new(adapter_string: String) -> Self {
         Self {
-            viewport: ViewportUi::default(),
+            viewport: ViewportUi,
             menu_bar: MenuBarUi::default(),
             entity_list: EntityListUi::default(),
             properties: PropertyUi::default(),
@@ -58,10 +58,10 @@ impl EditorUiComposition {
             textures,
         );
         let mut tree = UiTree::default();
-        tree.roots.extend(menu_tree.roots.drain(..));
+        tree.roots.append(&mut menu_tree.roots);
         tree.roots.extend(properties_tree.roots);
         tree.roots.push(self.viewport.build_ir());
-        tree.roots.extend(settings_tree.roots.drain(..));
+        tree.roots.append(&mut settings_tree.roots);
         tree.roots.extend(self.entity_list.build_ir().roots);
         (material_preview, tree)
     }

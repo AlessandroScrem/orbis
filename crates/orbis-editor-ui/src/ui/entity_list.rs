@@ -1,11 +1,9 @@
-use crate::ui::menu_bar::{file_open, FileFilter};
+use crate::ui::menu_bar::{FileFilter, file_open};
 use orbis_app::editor::{
-    AssetCommand, EditorCommand, EditorCommandClient, EntityCommand, EntityId,
-    HierarchyData, HierarchyNode, SelectionCommand,
+    AssetCommand, EditorCommand, EditorCommandClient, EntityCommand, EntityId, HierarchyData,
+    HierarchyNode, SelectionCommand,
 };
-use orbis_ui::{
-    UiActionId, UiAlignment, UiIcon, UiInteraction, UiNode, UiNodeKind, UiTree,
-};
+use orbis_ui::{UiActionId, UiAlignment, UiIcon, UiInteraction, UiNode, UiNodeKind, UiTree};
 use std::collections::{HashMap, HashSet};
 
 #[derive(Default)]
@@ -25,12 +23,29 @@ impl EntityListUi {
         let mut children = vec![
             UiNode::new(
                 "entity-list.toolbar",
-                UiNodeKind::Toolbar { alignment: UiAlignment::Start },
+                UiNodeKind::Toolbar {
+                    alignment: UiAlignment::Start,
+                },
             )
             .with_children(vec![
-                icon_button("entity-list.load-gltf", UiIcon::Folder, "entity_list.load_gltf", "Load glTF / GLB"),
-                icon_button("entity-list.add-light", UiIcon::Light, "entity_list.add_light", "Add light"),
-                icon_button("entity-list.clear-selection", UiIcon::Clear, "entity_list.clear_selection", "Clear selection"),
+                icon_button(
+                    "entity-list.load-gltf",
+                    UiIcon::Folder,
+                    "entity_list.load_gltf",
+                    "Load glTF / GLB",
+                ),
+                icon_button(
+                    "entity-list.add-light",
+                    UiIcon::Light,
+                    "entity_list.add_light",
+                    "Add light",
+                ),
+                icon_button(
+                    "entity-list.clear-selection",
+                    UiIcon::Clear,
+                    "entity_list.clear_selection",
+                    "Clear selection",
+                ),
             ]),
             UiNode::new("entity-list.separator.top", UiNodeKind::Separator),
         ];
@@ -38,21 +53,40 @@ impl EntityListUi {
         let Some(hierarchy) = self.hierarchy.as_ref() else {
             children.push(label("entity-list.loading", "Loading hierarchy..."));
             return UiTree::new(vec![
-                UiNode::new("entity-list.panel", UiNodeKind::Panel { title: "Entities".into(), size: Some([340.0, 420.0]) })
-                    .with_children(children),
+                UiNode::new(
+                    "entity-list.panel",
+                    UiNodeKind::Panel {
+                        title: "Entities".into(),
+                        size: Some([340.0, 420.0]),
+                    },
+                )
+                .with_children(children),
             ]);
         };
 
         let selected: HashSet<EntityId> = self.selection.iter().copied().collect();
         children.push(label("entity-list.meshes", "Meshes"));
-        children.push(UiNode::new("entity-list.separator.meshes", UiNodeKind::Separator));
-        for node in hierarchy.nodes.iter().filter(|node| node.parent.is_none() && !node.is_light) {
+        children.push(UiNode::new(
+            "entity-list.separator.meshes",
+            UiNodeKind::Separator,
+        ));
+        for node in hierarchy
+            .nodes
+            .iter()
+            .filter(|node| node.parent.is_none() && !node.is_light)
+        {
             children.push(mesh_node(node, hierarchy, &selected, &self.expanded));
         }
 
-        children.push(UiNode::new("entity-list.separator.lights", UiNodeKind::Separator));
+        children.push(UiNode::new(
+            "entity-list.separator.lights",
+            UiNodeKind::Separator,
+        ));
         children.push(label("entity-list.lights", "Lights"));
-        children.push(UiNode::new("entity-list.separator.lights.rows", UiNodeKind::Separator));
+        children.push(UiNode::new(
+            "entity-list.separator.lights.rows",
+            UiNodeKind::Separator,
+        ));
         for node in hierarchy.nodes.iter().filter(|node| node.is_light) {
             children.push(light_row(node, &selected));
         }
@@ -64,8 +98,14 @@ impl EntityListUi {
             },
         ));
         UiTree::new(vec![
-            UiNode::new("entity-list.panel", UiNodeKind::Panel { title: "Entities".into(), size: Some([340.0, 420.0]) })
-                .with_children(children),
+            UiNode::new(
+                "entity-list.panel",
+                UiNodeKind::Panel {
+                    title: "Entities".into(),
+                    size: Some([340.0, 420.0]),
+                },
+            )
+            .with_children(children),
         ])
     }
 
@@ -76,9 +116,9 @@ impl EntityListUi {
     ) {
         for interaction in interactions {
             match interaction {
-                UiInteraction::Selection { action, additive, .. }
-                    if action.as_str().starts_with("entity.select:") =>
-                {
+                UiInteraction::Selection {
+                    action, additive, ..
+                } if action.as_str().starts_with("entity.select:") => {
                     let Some(entity) = parse_entity(action.as_str(), "entity.select:") else {
                         continue;
                     };
@@ -97,7 +137,9 @@ impl EntityListUi {
                     }));
                 }
                 UiInteraction::TreeExpanded { widget, expanded } => {
-                    if let Some(entity) = widget.as_str().strip_prefix("entity.tree.")
+                    if let Some(entity) = widget
+                        .as_str()
+                        .strip_prefix("entity.tree.")
                         .and_then(|value| value.parse::<EntityId>().ok())
                     {
                         self.expanded.insert(entity, *expanded);
@@ -121,26 +163,31 @@ impl EntityListUi {
                             }));
                         }
                         _ if value.starts_with("entity.visibility:") => {
-                            if let Some(entity) = parse_entity(value, "entity.visibility:") {
-                                if let Some(node) = self.hierarchy.as_ref()
-                                    .and_then(|hierarchy| hierarchy.nodes.iter().find(|node| node.entity == entity))
-                                {
-                                    commands.send(EditorCommand::Entity(EntityCommand::SetEnabled {
-                                        entity,
-                                        enabled: !node.visible,
-                                    }));
-                                }
+                            if let Some(entity) = parse_entity(value, "entity.visibility:")
+                                && let Some(node) = self.hierarchy.as_ref().and_then(|hierarchy| {
+                                    hierarchy.nodes.iter().find(|node| node.entity == entity)
+                                })
+                            {
+                                commands.send(EditorCommand::Entity(EntityCommand::SetEnabled {
+                                    entity,
+                                    enabled: !node.visible,
+                                }));
                             }
                         }
                         _ if value.starts_with("entity.add:") => {
                             if let Some(entity) = parse_entity(value, "entity.add:") {
-                                let is_light = self.hierarchy.as_ref()
-                                    .and_then(|hierarchy| hierarchy.nodes.iter().find(|node| node.entity == entity))
+                                let is_light = self
+                                    .hierarchy
+                                    .as_ref()
+                                    .and_then(|hierarchy| {
+                                        hierarchy.nodes.iter().find(|node| node.entity == entity)
+                                    })
                                     .is_some_and(|node| node.is_light);
                                 if is_light {
                                     commands.send(EditorCommand::Entity(EntityCommand::AddLight));
                                 } else if let Some(path) = file_open(FileFilter::Gltf) {
-                                    commands.send(EditorCommand::Asset(AssetCommand::LoadGltf(path)));
+                                    commands
+                                        .send(EditorCommand::Asset(AssetCommand::LoadGltf(path)));
                                 }
                             }
                         }
@@ -161,7 +208,9 @@ impl EntityListUi {
                         }
                         _ if value.starts_with("entity.add_parent:") => {
                             if let Some(entity) = parse_entity(value, "entity.add_parent:") {
-                                commands.send(EditorCommand::Entity(EntityCommand::AddParent { entity }));
+                                commands.send(EditorCommand::Entity(EntityCommand::AddParent {
+                                    entity,
+                                }));
                             }
                         }
                         _ => {}
@@ -178,20 +227,26 @@ fn label(id: &str, text: &str) -> UiNode {
 }
 
 fn icon_button(id: &str, icon: UiIcon, action: &str, tooltip: &str) -> UiNode {
-    UiNode::new(id, UiNodeKind::IconButton {
-        icon,
-        action: UiActionId::new(action),
-        tooltip: Some(tooltip.into()),
-        enabled: true,
-    })
+    UiNode::new(
+        id,
+        UiNodeKind::IconButton {
+            icon,
+            action: UiActionId::new(action),
+            tooltip: Some(tooltip.into()),
+            enabled: true,
+        },
+    )
 }
 
 fn menu_item(id: &str, label: &str, action: &str) -> UiNode {
-    UiNode::new(id, UiNodeKind::MenuItem {
-        label: label.into(),
-        action: UiActionId::new(action),
-        enabled: true,
-    })
+    UiNode::new(
+        id,
+        UiNodeKind::MenuItem {
+            label: label.into(),
+            action: UiActionId::new(action),
+            enabled: true,
+        },
+    )
 }
 
 fn context_menu(id: &str, entity: EntityId, is_light: bool) -> UiNode {
@@ -207,18 +262,18 @@ fn context_menu(id: &str, entity: EntityId, is_light: bool) -> UiNode {
             &format!("entity.add_parent:{entity}"),
         ));
     }
-    UiNode::new(
-        id,
-        UiNodeKind::ContextMenu,
-    ).with_children(items)
+    UiNode::new(id, UiNodeKind::ContextMenu).with_children(items)
 }
 
 fn row_actions(node: &HierarchyNode) -> UiNode {
     let entity = node.entity;
     UiNode::new(
         format!("entity.toolbar.{entity}"),
-        UiNodeKind::Toolbar { alignment: UiAlignment::End },
-    ).with_children(vec![
+        UiNodeKind::Toolbar {
+            alignment: UiAlignment::End,
+        },
+    )
+    .with_children(vec![
         icon_button(
             &format!("entity.visibility.{entity}"),
             UiIcon::Visibility,
@@ -229,7 +284,11 @@ fn row_actions(node: &HierarchyNode) -> UiNode {
             &format!("entity.add.{entity}"),
             UiIcon::Add,
             &format!("entity.add:{entity}"),
-            if node.is_light { "Add Light" } else { "Load glTF / GLB" },
+            if node.is_light {
+                "Add Light"
+            } else {
+                "Load glTF / GLB"
+            },
         ),
         icon_button(
             &format!("entity.delete.{entity}"),
@@ -252,7 +311,9 @@ fn mesh_node(
     selection: &HashSet<EntityId>,
     expanded: &HashMap<EntityId, bool>,
 ) -> UiNode {
-    let children: Vec<UiNode> = hierarchy.nodes.iter()
+    let children: Vec<UiNode> = hierarchy
+        .nodes
+        .iter()
         .filter(|child| child.parent == Some(node.entity) && !child.is_light)
         .map(|child| mesh_node(child, hierarchy, selection, expanded))
         .collect();
@@ -283,7 +344,8 @@ fn mesh_node(
                 false,
             )],
         },
-    ).with_children(children)
+    )
+    .with_children(children)
 }
 
 fn light_row(node: &HierarchyNode, selection: &HashSet<EntityId>) -> UiNode {
@@ -296,18 +358,15 @@ fn light_row(node: &HierarchyNode, selection: &HashSet<EntityId>) -> UiNode {
             action: UiActionId::new(format!("entity.select:{}", node.entity)),
             tooltip: None,
         },
-    ).with_children(vec![
-        context_menu(
-            &format!("entity.light-context.{}", node.entity),
-            node.entity,
-            true,
-        ),
-    ]);
+    )
+    .with_children(vec![context_menu(
+        &format!("entity.light-context.{}", node.entity),
+        node.entity,
+        true,
+    )]);
 
-    UiNode::new(
-        format!("entity.light-row.{}", node.entity),
-        UiNodeKind::Row,
-    ).with_children(vec![selectable, row_actions(node)])
+    UiNode::new(format!("entity.light-row.{}", node.entity), UiNodeKind::Row)
+        .with_children(vec![selectable, row_actions(node)])
 }
 
 fn parse_entity(value: &str, prefix: &str) -> Option<EntityId> {
