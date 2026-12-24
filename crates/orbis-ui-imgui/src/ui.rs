@@ -2,7 +2,7 @@ use std::collections::HashMap;
 
 use orbis_ui::{
     DragConfig, MenuItemDesc, SliderConfig, TreeNodeDesc, UiColor, UiIcon,
-    UiInput, UiKey, UiPainter, UiPointerButton, UiRect, UiTextureId, WindowDesc,
+    UiInput, UiPainter, UiPointerButton, UiRect, UiTextureId, WindowDesc,
 };
 
 /// Toolkit-independent operations used to compose ORBIS application UI.
