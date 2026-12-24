@@ -4,6 +4,8 @@ use orbis_engine::engine::PlatformEvent;
 use orbis_engine::input::{InputEvent, KeyButton, MouseButton};
 use orbis_engine::math::Vec2;
 use orbis_engine::{Application, Engine, UiFrameInfo};
+use orbis_engine::{UiEvent, UiInteraction, UiKey, UiModifiers, UiPointerButton, UiTree};
+use std::time::Instant;
 use winit::{
     application::ApplicationHandler,
     dpi::{PhysicalPosition, PhysicalSize},
@@ -15,15 +17,10 @@ use winit::{
     keyboard::{Key as WinitKey, NamedKey},
     window::{Window, WindowAttributes, WindowId},
 };
-use orbis_engine::{UiEvent, UiKey, UiModifiers, UiPointerButton, UiInteraction, UiTree};
-use std::time::Instant;
 
 /// Application-owned UI composition built through the toolkit-independent UI contract.
 pub trait PlatformUi {
-    fn build(
-        &mut self,
-        snapshot: &orbis_engine::EngineUiSnapshot,
-    ) -> (Option<u32>, UiTree);
+    fn build(&mut self, snapshot: &orbis_engine::EngineUiSnapshot) -> (Option<u32>, UiTree);
 
     fn handle_interactions(&mut self, _interactions: &[UiInteraction]) {}
 }
@@ -225,12 +222,11 @@ fn translate_ui_events(event: &Event<()>, window: &Window) -> Vec<UiEvent> {
                         pressed: event.state == ElementState::Pressed,
                     });
                 }
-                if event.state == ElementState::Pressed {
-                    if let Some(text) = event.text.as_ref() {
-                        if !text.is_empty() {
-                            events.push(UiEvent::Text(text.to_string()));
-                        }
-                    }
+                if event.state == ElementState::Pressed
+                    && let Some(text) = event.text.as_ref()
+                    && !text.is_empty()
+                {
+                    events.push(UiEvent::Text(text.to_string()));
                 }
                 events
             }
@@ -293,16 +289,13 @@ impl<A: Application> ApplicationHandler for PlatformApplication<A> {
 
         let window = create_window(event_loop, self.size);
         let size = window.inner_size();
-        let Some(adapter_string) = self.engine.resume(
-            window.clone(),
-            (size.width, size.height),
-        ) else {
+        let Some(adapter_string) = self
+            .engine
+            .resume(window.clone(), (size.width, size.height))
+        else {
             return;
         };
-        self.ui_frontend = Some(
-            self.ui_factory
-                .create(adapter_string),
-        );
+        self.ui_frontend = Some(self.ui_factory.create(adapter_string));
         self.window = Some(window.clone());
         self.last_frame = Instant::now();
         let scale_factor = window.scale_factor();
@@ -410,11 +403,9 @@ impl<A: Application> ApplicationHandler for PlatformApplication<A> {
 
                 let mut interactions = Vec::new();
                 let title = self.ui_frontend.as_mut().and_then(|ui| {
-                    let (title, received) = self.engine.tick_ui_tree(
-                        false,
-                        frame,
-                        |snapshot| ui.build(snapshot),
-                    );
+                    let (title, received) = self
+                        .engine
+                        .tick_ui_tree(false, frame, |snapshot| ui.build(snapshot));
                     interactions = received;
                     title
                 });
