@@ -12,8 +12,9 @@ use orbis_ui_wgpu::{UiWgpuBackend, UiWgpuBackendFactory};
 
 struct RegisteredTexture {
     native_id: TextureId,
-    texture: Arc<wgpu::Texture>,
-    view: Arc<wgpu::TextureView>,
+    // Keep the source handles alive for as long as egui has the native texture registered.
+    _texture: Arc<wgpu::Texture>,
+    _view: Arc<wgpu::TextureView>,
 }
 
 pub struct EguiBackend {
@@ -76,8 +77,8 @@ impl EguiBackend {
         );
         self.textures.insert(id, RegisteredTexture {
             native_id,
-            texture: texture.clone(),
-            view: view.clone(),
+            _texture: texture.clone(),
+            _view: view.clone(),
         });
         true
     }
@@ -106,9 +107,10 @@ impl EguiBackend {
         let mut interactions = Vec::new();
         let region_start = &mut self.region_start;
         let textures = &self.textures;
-        let output = self.context.run(raw_input, |ctx| {
+        let output = self.context.run_ui(raw_input, |ui| {
+            let ctx = ui.ctx().clone();
             // Keep text readable when a panel is narrower than its content.
-            ctx.style_mut(|style| style.wrap_mode = Some(egui::TextWrapMode::Wrap));
+            ctx.global_style_mut(|style| style.wrap_mode = Some(egui::TextWrapMode::Wrap));
 
             let screen = Vec2::new(self.logical_size[0], self.logical_size[1]);
             let margin = 8.0;
@@ -150,7 +152,7 @@ impl EguiBackend {
                             });
                     }
                     UiNodeKind::MenuBar => {
-                        egui::TopBottomPanel::top(format!("{}-menu", node.id.as_str())).show(ctx, |ui| {
+                        egui::Panel::top(format!("{}-menu", node.id.as_str())).show_inside(ui, |ui| {
                             egui::MenuBar::new().ui(ui, |ui| {
                                 render_children(ui, node, textures, &mut interactions, region_start, self.scale_factor);
                             });
@@ -165,7 +167,7 @@ impl EguiBackend {
                 // without covering the scene with CentralPanel's default fill.
                 egui::CentralPanel::default()
                     .frame(egui::Frame::NONE)
-                    .show(ctx, |ui| {
+                    .show_inside(ui, |ui| {
                         for node in central_nodes {
                             render_node_in_ui(ui, node, textures, &mut interactions, region_start, self.scale_factor);
                         }
@@ -183,7 +185,7 @@ impl EguiBackend {
         // full allocation here would make the next partial atlas update panic in egui-wgpu.
         self.texture_delta.append(output.textures_delta);
         self.input.pointer_captured = self.context.egui_is_using_pointer();
-        self.input.keyboard_captured = self.context.wants_keyboard_input();
+        self.input.keyboard_captured = self.context.egui_wants_keyboard_input();
         interactions
     }
 }
@@ -754,8 +756,8 @@ mod tests {
         let textures = HashMap::new();
         let mut interactions = Vec::new();
         let mut region_start = None;
-        let _ = context.run(RawInput::default(), |ctx| {
-            egui::CentralPanel::default().show(ctx, |ui| {
+        let _ = context.run_ui(RawInput::default(), |ui| {
+            egui::CentralPanel::default().show_inside(ui, |ui| {
                 for node in &tree.roots {
                     render_node_in_ui(
                         ui,
