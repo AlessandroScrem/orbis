@@ -757,14 +757,14 @@ fn render_ir_nodes(
                         } else {
                             ui.selectable(label, &mut selected_value)
                         };
-                        if clicked {
-                            if let Some(action) = action {
+                        if clicked 
+                            && let Some(action) = action {
                                 interactions.push(orbis_ui::UiInteraction::Selection {
                                     widget: node.id.clone(),
                                     action: action.clone(),
                                     additive: ui.input().modifiers.control,
                                 });
-                            }
+                            
                         }
                         emit_ir_hover(ui, node, None, interactions);
                         for menu in context_menu {
