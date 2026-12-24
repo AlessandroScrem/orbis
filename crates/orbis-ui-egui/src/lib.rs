@@ -421,7 +421,7 @@ fn render_node_in_ui(
             // as a sibling creates a second click target over the row and
             // prevents the selectable from receiving its primary click.
             for child in &node.children {
-                if matches!(child.kind, UiNodeKind::ContextMenu) {
+                if matches!(&child.kind, UiNodeKind::ContextMenu) {
                     response.context_menu(|ui| {
                         render_children(ui, child, textures, interactions, region_start, scale_factor);
                     });
