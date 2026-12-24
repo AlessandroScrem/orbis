@@ -121,6 +121,7 @@ impl EguiBackend {
             // let top = 32.0;
             // let gap = 8.0;
             let panel_width = (screen.x * 0.27).clamp(280.0, 380.0).min(screen.x * 0.45);
+            let panel_size_range = panel_width..=(screen.x * 0.45);
             // let available_height = (screen.y - top - margin - gap).max(160.0);
             // let entries_height = (available_height * 0.42).max(150.0);
             // let properties_height = (available_height - entries_height - gap).max(150.0);
@@ -163,6 +164,7 @@ impl EguiBackend {
             if entities.is_some() || properties.is_some() {
                 egui::Panel::left("orbis-left-panel")
                     .default_size(panel_width)
+                    .size_range(&panel_size_range)
                     .resizable(true)
                     .show_inside(ui, |ui| {
                         let available_height = ui.available_height();
@@ -209,6 +211,7 @@ impl EguiBackend {
             if let Some(node) = settings {
                 egui::Panel::right("orbis-settings-panel")
                     .default_size(panel_width)
+                    .size_range(panel_size_range)
                     .resizable(true)
                     .show_inside(ui, |ui| {
                         egui::ScrollArea::both()
