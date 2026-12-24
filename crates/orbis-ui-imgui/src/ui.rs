@@ -11,6 +11,9 @@ use orbis_ui::{
 /// Container methods accept closures rather than exposing begin/end pairs.
 /// This allows immediate-mode and closure-based toolkits to implement the
 /// same contract without leaking their native UI types.
+// The private ImGui adapter intentionally keeps the full low-level widget vocabulary;
+// the current semantic IR interpreter only needs a subset of these operations.
+#[allow(dead_code)]
 pub(super) trait Ui {
     fn window(&mut self, desc: &WindowDesc, content: &mut dyn FnMut(&mut dyn Ui));
     fn child(&mut self, desc: &ChildDesc, content: &mut dyn FnMut(&mut dyn Ui));
@@ -564,27 +567,6 @@ fn mouse_button(button: UiPointerButton) -> Option<imgui::MouseButton> {
         UiPointerButton::Other(_) => None,
     }
 }
-
-fn key_code(key: UiKey) -> Option<imgui::Key> {
-    match key {
-        UiKey::Tab => Some(imgui::Key::Tab),
-        UiKey::Enter => Some(imgui::Key::Enter),
-        UiKey::Escape => Some(imgui::Key::Escape),
-        UiKey::Space => Some(imgui::Key::Space),
-        UiKey::Backspace => Some(imgui::Key::Backspace),
-        UiKey::Delete => Some(imgui::Key::Delete),
-        UiKey::ArrowLeft => Some(imgui::Key::LeftArrow),
-        UiKey::ArrowRight => Some(imgui::Key::RightArrow),
-        UiKey::ArrowUp => Some(imgui::Key::UpArrow),
-        UiKey::ArrowDown => Some(imgui::Key::DownArrow),
-        UiKey::Home => Some(imgui::Key::Home),
-        UiKey::End => Some(imgui::Key::End),
-        UiKey::PageUp => Some(imgui::Key::PageUp),
-        UiKey::PageDown => Some(imgui::Key::PageDown),
-        UiKey::Character(_) | UiKey::Other(_) => None,
-    }
-}
-
 
 /// Interprets semantic IR nodes using the existing toolkit adapter.
 ///
