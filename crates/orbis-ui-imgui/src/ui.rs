@@ -23,6 +23,8 @@ pub(super) trait Ui {
         content: &mut dyn FnMut(&mut dyn Ui, bool),
     ) -> bool;
 
+    fn context_menu(&mut self, id: &str, content: &mut dyn FnMut(&mut dyn Ui));
+
     fn disabled(&mut self, content: &mut dyn FnMut(&mut dyn Ui));
     fn with_id(&mut self, id: &str, content: &mut dyn FnMut(&mut dyn Ui));
     fn text(&mut self, text: &str);
@@ -158,6 +160,12 @@ impl Ui for ImguiUi<'_> {
             content(&mut nested, false);
         }
         clicked
+    }
+
+    fn context_menu(&mut self, id: &str, content: &mut dyn FnMut(&mut dyn Ui)) {
+        if let Some(_popup) = self.ui.begin_popup_context_with_label(id) {
+            self.nested(content);
+        }
     }
 
     fn disabled(&mut self, content: &mut dyn FnMut(&mut dyn Ui)) {
