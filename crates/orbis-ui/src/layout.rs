@@ -31,7 +31,10 @@ pub struct ChildDesc {
 
 impl ChildDesc {
     pub fn new(id: impl Into<String>) -> Self {
-        Self { id: id.into(), size: None }
+        Self {
+            id: id.into(),
+            size: None,
+        }
     }
 }
 

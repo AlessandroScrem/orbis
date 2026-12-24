@@ -146,11 +146,7 @@ pub(super) struct ImguiBackend {
 }
 
 impl ImguiBackend {
-    pub(super) fn new(
-        device: &Device,
-        queue: &Queue,
-        texture_format: TextureFormat,
-    ) -> Self {
+    pub(super) fn new(device: &Device, queue: &Queue, texture_format: TextureFormat) -> Self {
         let mut context = imgui::Context::create();
         context.io_mut().config_flags |=
             imgui::ConfigFlags::DOCKING_ENABLE | imgui::ConfigFlags::VIEWPORTS_ENABLE;
@@ -215,16 +211,9 @@ impl ImguiBackend {
     }
 
     /// Starts a frame with host-provided timing and logical dimensions.
-    fn begin_frame(
-        &mut self,
-        delta_seconds: f32,
-        logical_size: [f32; 2],
-        scale_factor: f32,
-    ) {
+    fn begin_frame(&mut self, delta_seconds: f32, logical_size: [f32; 2], scale_factor: f32) {
         let io = self.context.io_mut();
-        io.update_delta_time(Duration::from_secs_f32(
-            delta_seconds.max(1.0 / 1000.0),
-        ));
+        io.update_delta_time(Duration::from_secs_f32(delta_seconds.max(1.0 / 1000.0)));
         io.display_size = logical_size;
         io.display_framebuffer_scale = [scale_factor, scale_factor];
         self.input.scale_factor = scale_factor;
@@ -261,7 +250,8 @@ impl ImguiBackend {
         view: &Arc<TextureView>,
         extent: Extent3d,
     ) -> Option<UiTextureId> {
-        self.renderer.register_texture(device, texture, view, extent)
+        self.renderer
+            .register_texture(device, texture, view, extent)
     }
 
     fn update_texture(
@@ -374,7 +364,6 @@ fn set_modifiers(io: &mut imgui::Io, modifiers: UiModifiers) {
     io.add_key_event(imgui::Key::ModSuper, modifiers.super_key);
 }
 
-
 impl orbis_ui::UiBackend for ImguiBackend {
     fn handle_event(&mut self, event: UiEvent) {
         ImguiBackend::handle_event(self, event);
@@ -396,7 +385,13 @@ impl orbis_ui::UiBackend for ImguiBackend {
 
 impl orbis_ui::UiIrBackend for ImguiBackend {
     fn render(&mut self, tree: &orbis_ui::UiTree) -> Vec<orbis_ui::UiInteraction> {
-        let ImguiBackend { context, renderer, input, codicon_font, region_selection_start } = self;
+        let ImguiBackend {
+            context,
+            renderer,
+            input,
+            codicon_font,
+            region_selection_start,
+        } = self;
         let input = orbis_ui::UiInput {
             pointer_captured: context.io().want_capture_mouse,
             keyboard_captured: context.io().want_capture_keyboard,

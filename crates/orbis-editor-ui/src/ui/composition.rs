@@ -1,12 +1,12 @@
 use super::entity_list::EntityListUi;
-use super::menu_bar::MenuBarUi;
 use super::main_wnd::ViewportUi;
+use super::menu_bar::MenuBarUi;
 use super::properties::PropertyUi;
 use super::settings::SettingsUi;
 use super::ui_commands::UiCommands;
 use orbis_app::editor::{EditorCommandClient, MaterialId};
-use std::collections::HashMap;
 use orbis_ui::{UiInteraction, UiTextureId, UiTree};
+use std::collections::HashMap;
 
 #[derive(Clone, Debug, Default)]
 pub struct EditorUiSnapshot {
@@ -52,11 +52,9 @@ impl EditorUiComposition {
     ) -> (Option<MaterialId>, UiTree) {
         let mut menu_tree = self.menu_bar.build_ir();
         let mut settings_tree = self.settings.build_ir(snapshot);
-        let (material_preview, properties_tree) = self.properties.build_ir(
-            snapshot.shadow_map,
-            snapshot.material_preview,
-            textures,
-        );
+        let (material_preview, properties_tree) =
+            self.properties
+                .build_ir(snapshot.shadow_map, snapshot.material_preview, textures);
         let mut tree = UiTree::default();
         tree.roots.append(&mut menu_tree.roots);
         tree.roots.extend(properties_tree.roots);

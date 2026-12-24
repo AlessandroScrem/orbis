@@ -1,6 +1,6 @@
 use crate::ecs::components::*;
-use orbis_engine::assets::LoadedScene;
 use crate::editor::{IblId, MaterialDesc, MaterialId};
+use orbis_engine::assets::LoadedScene;
 use std::path::PathBuf;
 
 use legion::Entity;

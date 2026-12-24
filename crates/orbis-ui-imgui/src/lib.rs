@@ -20,4 +20,3 @@ impl orbis_ui_wgpu::UiWgpuBackendFactory for ImguiBackendFactory {
         Box::new(backend::ImguiBackend::new(device, queue, target_format))
     }
 }
-

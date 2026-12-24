@@ -3,8 +3,8 @@ use crate::engine::Application;
 use crate::engine::{EngineRequest, PlatformEvent, RuntimeRequest};
 use crate::input::InputEvent;
 use crate::prelude::*;
-use orbis_ui_wgpu::UiWgpuBackendFactory;
 use orbis_ui::{UiEvent, UiFrameInfo, UiInput, UiTextureId};
+use orbis_ui_wgpu::UiWgpuBackendFactory;
 use raw_window_handle::{HasDisplayHandle, HasWindowHandle};
 use std::sync::Arc;
 
@@ -127,7 +127,9 @@ impl<A: Application> Engine<A> {
         view: &std::sync::Arc<wgpu::TextureView>,
         extent: wgpu::Extent3d,
     ) -> Option<UiTextureId> {
-        self.runtime.as_mut()?.register_ui_texture(texture, view, extent)
+        self.runtime
+            .as_mut()?
+            .register_ui_texture(texture, view, extent)
     }
 
     pub(crate) fn update_ui_texture(
@@ -137,20 +139,18 @@ impl<A: Application> Engine<A> {
         view: &std::sync::Arc<wgpu::TextureView>,
         extent: wgpu::Extent3d,
     ) -> bool {
-        self.runtime.as_mut().is_some_and(|runtime| {
-            runtime.update_ui_texture(id, texture, view, extent)
-        })
+        self.runtime
+            .as_mut()
+            .is_some_and(|runtime| runtime.update_ui_texture(id, texture, view, extent))
     }
 
     pub(crate) fn unregister_ui_texture(&mut self, id: UiTextureId) -> bool {
-        self.runtime.as_mut().is_some_and(|runtime| runtime.unregister_ui_texture(id))
+        self.runtime
+            .as_mut()
+            .is_some_and(|runtime| runtime.unregister_ui_texture(id))
     }
 
-    pub(crate) fn resume<W>(
-        &mut self,
-        window: Arc<W>,
-        window_size: (u32, u32),
-    ) -> Option<String>
+    pub(crate) fn resume<W>(&mut self, window: Arc<W>, window_size: (u32, u32)) -> Option<String>
     where
         W: HasWindowHandle + HasDisplayHandle + Send + Sync + 'static,
     {
@@ -160,11 +160,7 @@ impl<A: Application> Engine<A> {
 
         debug!("App resumed");
         self.app.init();
-        let runtime = Runtime::new(
-            window,
-            window_size,
-            self.ui_backend_factory.as_deref(),
-        );
+        let runtime = Runtime::new(window, window_size, self.ui_backend_factory.as_deref());
         let adapter_string = runtime.gpu_context.get_adapter_string();
         self.runtime = Some(runtime);
         Some(adapter_string)
@@ -206,7 +202,13 @@ impl<A: Application> Engine<A> {
     where
         F: FnMut(&super::statistics::EngineUiSnapshot) -> (Option<u32>, orbis_ui::UiTree),
     {
-        let Self { app, requests, runtime_requests, runtime, .. } = self;
+        let Self {
+            app,
+            requests,
+            runtime_requests,
+            runtime,
+            ..
+        } = self;
         let Some(runtime) = runtime else {
             return (None, Vec::new());
         };
@@ -278,8 +280,6 @@ impl<A: Application> Engine<A> {
         runtime.handle_runtime_requests(runtime_requests.drain(..));
         batch.window_title
     }
-
-
 }
 
 #[cfg(test)]

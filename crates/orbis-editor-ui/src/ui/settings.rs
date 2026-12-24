@@ -30,12 +30,12 @@ impl SettingsUi {
         self.ibls = commands.ibls().to_vec();
     }
 
-    pub(crate) fn build_ir(
-        &self,
-        snapshot: &super::composition::EditorUiSnapshot,
-    ) -> UiTree {
+    pub(crate) fn build_ir(&self, snapshot: &super::composition::EditorUiSnapshot) -> UiTree {
         let Some(settings) = self.settings.as_ref() else {
-            return UiTree::new(vec![panel(vec![label("settings.loading", "Loading settings...")])]);
+            return UiTree::new(vec![panel(vec![label(
+                "settings.loading",
+                "Loading settings...",
+            )])]);
         };
 
         let mut sections = Vec::new();
@@ -43,27 +43,69 @@ impl SettingsUi {
         if let Some(stats) = self.resource_stats.as_ref() {
             resource_nodes.extend([
                 resource_stat("settings.resources.textures", "Textures", &stats.textures),
-                resource_stat("settings.resources.materials", "Materials", &stats.materials),
+                resource_stat(
+                    "settings.resources.materials",
+                    "Materials",
+                    &stats.materials,
+                ),
                 resource_stat("settings.resources.meshes", "Meshes", &stats.meshes),
                 resource_stat("settings.resources.ibl", "IBL", &stats.ibl),
                 UiNode::new("settings.resources.separator", UiNodeKind::Separator),
-                resource_stat("settings.resources.gpu_textures", "GPU Textures", &stats.gpu_textures),
-                resource_stat("settings.resources.gpu_materials", "GPU Materials", &stats.gpu_materials),
-                resource_stat("settings.resources.gpu_meshes", "GPU Meshes", &stats.gpu_meshes),
-                resource_stat("settings.resources.gpu_shadows", "GPU Shadows", &stats.gpu_shadows),
+                resource_stat(
+                    "settings.resources.gpu_textures",
+                    "GPU Textures",
+                    &stats.gpu_textures,
+                ),
+                resource_stat(
+                    "settings.resources.gpu_materials",
+                    "GPU Materials",
+                    &stats.gpu_materials,
+                ),
+                resource_stat(
+                    "settings.resources.gpu_meshes",
+                    "GPU Meshes",
+                    &stats.gpu_meshes,
+                ),
+                resource_stat(
+                    "settings.resources.gpu_shadows",
+                    "GPU Shadows",
+                    &stats.gpu_shadows,
+                ),
                 resource_stat("settings.resources.gpu_ibl", "GPU IBL", &stats.gpu_ibl),
             ]);
         }
-        sections.push(section("settings.resources", "Resource Stats", resource_nodes));
+        sections.push(section(
+            "settings.resources",
+            "Resource Stats",
+            resource_nodes,
+        ));
 
         let mut statistics = Vec::new();
         if let Some(stats) = self.statistics.as_ref() {
             statistics.extend([
                 label("settings.stats.fps", format!("FPS: {:.1}", stats.fps)),
-                label("settings.stats.frametime", format!("Frametime: {:.2} ms", stats.frametime * 1000.0)),
-                label("settings.stats.opaque", format!("Opaque: {} calls | {} instances", stats.opaque_draw_calls, stats.opaque_instances)),
-                label("settings.stats.transmission", format!("Transmission: {} calls | {} instances", stats.transmission_draw_calls, stats.transmission_instances)),
-                label("settings.stats.adapter", format!("Adapter: {}", self.adapter_string)),
+                label(
+                    "settings.stats.frametime",
+                    format!("Frametime: {:.2} ms", stats.frametime * 1000.0),
+                ),
+                label(
+                    "settings.stats.opaque",
+                    format!(
+                        "Opaque: {} calls | {} instances",
+                        stats.opaque_draw_calls, stats.opaque_instances
+                    ),
+                ),
+                label(
+                    "settings.stats.transmission",
+                    format!(
+                        "Transmission: {} calls | {} instances",
+                        stats.transmission_draw_calls, stats.transmission_instances
+                    ),
+                ),
+                label(
+                    "settings.stats.adapter",
+                    format!("Adapter: {}", self.adapter_string),
+                ),
             ]);
         } else {
             statistics.push(label("settings.stats.loading", "Collecting statistics..."));
@@ -75,32 +117,91 @@ impl SettingsUi {
             checkbox("settings.toggle.light", "Light", settings.light_enable),
             checkbox("settings.toggle.ibl", "IBL", settings.ibl_enable),
             checkbox("settings.toggle.skybox", "Skybox", settings.skybox_enable),
-            checkbox("settings.toggle.skybox_blur", "Skybox blur", settings.skybox_enable_blur),
+            checkbox(
+                "settings.toggle.skybox_blur",
+                "Skybox blur",
+                settings.skybox_enable_blur,
+            ),
             checkbox("settings.toggle.axis", "Axis", settings.axis_enable),
             checkbox("settings.toggle.bbox", "Bounding box", settings.bbox_enable),
         ];
         let mut toggles = toggles;
         if settings.bbox_enable {
-            toggles.push(checkbox("settings.toggle.bbox_aligned", "Box aligned", settings.bbox_axis_aligned));
+            toggles.push(checkbox(
+                "settings.toggle.bbox_aligned",
+                "Box aligned",
+                settings.bbox_axis_aligned,
+            ));
         }
         toggles.extend([
-            slider("settings.exposure", "Scene Exposure", settings.exposure, 0.001, 64.0, true),
-            slider("settings.ibl_intensity", "IBL Intensity", settings.ibl_intensity, 0.01, 10_000.0, true),
-            slider("settings.env_rotation", "Env rotation", settings.env_rotation, 0.0, 360.0, false),
+            slider(
+                "settings.exposure",
+                "Scene Exposure",
+                settings.exposure,
+                0.001,
+                64.0,
+                true,
+            ),
+            slider(
+                "settings.ibl_intensity",
+                "IBL Intensity",
+                settings.ibl_intensity,
+                0.01,
+                10_000.0,
+                true,
+            ),
+            slider(
+                "settings.env_rotation",
+                "Env rotation",
+                settings.env_rotation,
+                0.0,
+                360.0,
+                false,
+            ),
         ]);
         const DEBUG: [&str; 18] = [
-            "None", "TextureCoords0", "TextureCoords1", "Base Color",
-            "Normal Texture", "Geometry Normal", "Geometry Tangent",
-            "Geometry Bitangent", "Geometry Tangent W", "ShadingNormal",
-            "Metallic", "Roughness", "Emissive", "Occlusion", "Transmission",
-            "VolumeThickness", "SheenColor", "SheenRoughness",
+            "None",
+            "TextureCoords0",
+            "TextureCoords1",
+            "Base Color",
+            "Normal Texture",
+            "Geometry Normal",
+            "Geometry Tangent",
+            "Geometry Bitangent",
+            "Geometry Tangent W",
+            "ShadingNormal",
+            "Metallic",
+            "Roughness",
+            "Emissive",
+            "Occlusion",
+            "Transmission",
+            "VolumeThickness",
+            "SheenColor",
+            "SheenRoughness",
         ];
-        toggles.push(combo("settings.debug", "Debug Mode", &DEBUG, settings.debug_code as usize));
+        toggles.push(combo(
+            "settings.debug",
+            "Debug Mode",
+            &DEBUG,
+            settings.debug_code as usize,
+        ));
         const TONEMAP: [&str; 9] = [
-            "Khronos PBR Neutral", "ACES", "Filmic", "Lottes", "Reinhard",
-            "Reinhard2", "Uchimura", "Uncharted2", "Exponential",
+            "Khronos PBR Neutral",
+            "ACES",
+            "Filmic",
+            "Lottes",
+            "Reinhard",
+            "Reinhard2",
+            "Uchimura",
+            "Uncharted2",
+            "Exponential",
         ];
-        toggles.push(combo("settings.tonemap", "Tonemap", &TONEMAP, settings.tonemap_filter as usize));
+        toggles.push(combo(
+            "settings.tonemap",
+            "Tonemap",
+            &TONEMAP,
+            settings.tonemap_filter as usize,
+        ));
         sections.push(section("settings.toggles", "Toggles", toggles));
 
         let mut ibl_nodes = Vec::new();
@@ -118,13 +219,19 @@ impl SettingsUi {
             if let Some(texture) = snapshot.textures.get(&ibl.texture.raw()) {
                 row.push(UiNode::new(
                     format!("settings.ibl.image.{}", ibl.id.raw()),
-                    UiNodeKind::Image { texture: *texture, size: [60.0, 60.0] },
+                    UiNodeKind::Image {
+                        texture: *texture,
+                        size: [60.0, 60.0],
+                    },
                 ));
             }
-            ibl_nodes.push(UiNode::new(
-                format!("settings.ibl.row.{}", ibl.id.raw()),
-                UiNodeKind::Row,
-            ).with_children(row));
+            ibl_nodes.push(
+                UiNode::new(
+                    format!("settings.ibl.row.{}", ibl.id.raw()),
+                    UiNodeKind::Row,
+                )
+                .with_children(row),
+            );
         }
         if ibl_nodes.is_empty() {
             ibl_nodes.push(label("settings.ibl.empty", "No IBL loaded"));
@@ -132,14 +239,53 @@ impl SettingsUi {
         ibl_nodes.push(button("settings.ibl.add", "Add IBL", "settings.ibl.add"));
         sections.push(section("settings.ibl", "IBL", ibl_nodes));
 
-        sections.push(section("settings.camera", "Camera", vec![
-            label("settings.camera.fov_value", format!("FOV: {:.1}", settings.camera_fov)),
-            button("settings.camera.recenter", "Recenter", "settings.camera.recenter"),
-            drag("settings.camera.fov", "FOV", settings.camera_fov, 1.0, Some(1.0), Some(179.0)),
-            drag("settings.camera.distance", "Distance", settings.camera_distance, 1.0, Some(0.0), None),
-            drag("settings.camera.near", "Near", settings.camera_near, 0.1, Some(0.01), None),
-            drag("settings.camera.far", "Far", settings.camera_far, 1.0, Some(0.1), None),
-        ]));
+        sections.push(section(
+            "settings.camera",
+            "Camera",
+            vec![
+                label(
+                    "settings.camera.fov_value",
+                    format!("FOV: {:.1}", settings.camera_fov),
+                ),
+                button(
+                    "settings.camera.recenter",
+                    "Recenter",
+                    "settings.camera.recenter",
+                ),
+                drag(
+                    "settings.camera.fov",
+                    "FOV",
+                    settings.camera_fov,
+                    1.0,
+                    Some(1.0),
+                    Some(179.0),
+                ),
+                drag(
+                    "settings.camera.distance",
+                    "Distance",
+                    settings.camera_distance,
+                    1.0,
+                    Some(0.0),
+                    None,
+                ),
+                drag(
+                    "settings.camera.near",
+                    "Near",
+                    settings.camera_near,
+                    0.1,
+                    Some(0.01),
+                    None,
+                ),
+                drag(
+                    "settings.camera.far",
+                    "Far",
+                    settings.camera_far,
+                    1.0,
+                    Some(0.1),
+                    None,
+                ),
+            ],
+        ));
 
         UiTree::new(vec![panel(sections)])
     }
@@ -155,19 +301,45 @@ impl SettingsUi {
             match interaction {
                 UiInteraction::ValueChanged { widget, value } => {
                     let command = match (widget.as_str(), value) {
-                        ("settings.toggle.mips", UiValue::Bool(v)) => Some(GlobalCommand::SetMipsWithCompute(*v)),
-                        ("settings.toggle.light", UiValue::Bool(v)) => Some(GlobalCommand::SetLightEnable(*v)),
-                        ("settings.toggle.ibl", UiValue::Bool(v)) => Some(GlobalCommand::SetIblEnable(*v)),
-                        ("settings.toggle.skybox", UiValue::Bool(v)) => Some(GlobalCommand::SetSkyboxEnable(*v)),
-                        ("settings.toggle.skybox_blur", UiValue::Bool(v)) => Some(GlobalCommand::SetSkyboxBlur(*v)),
-                        ("settings.toggle.axis", UiValue::Bool(v)) => Some(GlobalCommand::SetAxisEnable(*v)),
-                        ("settings.toggle.bbox", UiValue::Bool(v)) => Some(GlobalCommand::SetBoundingBoxEnable(*v)),
-                        ("settings.toggle.bbox_aligned", UiValue::Bool(v)) => Some(GlobalCommand::SetBoundingBoxAxisAligned(*v)),
-                        ("settings.exposure", UiValue::F32(v)) => Some(GlobalCommand::SetExposure(*v)),
-                        ("settings.ibl_intensity", UiValue::F32(v)) => Some(GlobalCommand::SetIblIntensity(*v)),
-                        ("settings.env_rotation", UiValue::F32(v)) => Some(GlobalCommand::SetEnvironmentRotation(*v)),
-                        ("settings.debug", UiValue::Index(v)) => Some(GlobalCommand::SetDebugCode(*v as u32)),
-                        ("settings.tonemap", UiValue::Index(v)) => Some(GlobalCommand::SetTonemap(*v as u32)),
+                        ("settings.toggle.mips", UiValue::Bool(v)) => {
+                            Some(GlobalCommand::SetMipsWithCompute(*v))
+                        }
+                        ("settings.toggle.light", UiValue::Bool(v)) => {
+                            Some(GlobalCommand::SetLightEnable(*v))
+                        }
+                        ("settings.toggle.ibl", UiValue::Bool(v)) => {
+                            Some(GlobalCommand::SetIblEnable(*v))
+                        }
+                        ("settings.toggle.skybox", UiValue::Bool(v)) => {
+                            Some(GlobalCommand::SetSkyboxEnable(*v))
+                        }
+                        ("settings.toggle.skybox_blur", UiValue::Bool(v)) => {
+                            Some(GlobalCommand::SetSkyboxBlur(*v))
+                        }
+                        ("settings.toggle.axis", UiValue::Bool(v)) => {
+                            Some(GlobalCommand::SetAxisEnable(*v))
+                        }
+                        ("settings.toggle.bbox", UiValue::Bool(v)) => {
+                            Some(GlobalCommand::SetBoundingBoxEnable(*v))
+                        }
+                        ("settings.toggle.bbox_aligned", UiValue::Bool(v)) => {
+                            Some(GlobalCommand::SetBoundingBoxAxisAligned(*v))
+                        }
+                        ("settings.exposure", UiValue::F32(v)) => {
+                            Some(GlobalCommand::SetExposure(*v))
+                        }
+                        ("settings.ibl_intensity", UiValue::F32(v)) => {
+                            Some(GlobalCommand::SetIblIntensity(*v))
+                        }
+                        ("settings.env_rotation", UiValue::F32(v)) => {
+                            Some(GlobalCommand::SetEnvironmentRotation(*v))
+                        }
+                        ("settings.debug", UiValue::Index(v)) => {
+                            Some(GlobalCommand::SetDebugCode(*v as u32))
+                        }
+                        ("settings.tonemap", UiValue::Index(v)) => {
+                            Some(GlobalCommand::SetTonemap(*v as u32))
+                        }
                         ("settings.camera.fov", UiValue::F32(v)) => {
                             commands.send(CameraCommand::SetFov(*v));
                             None
@@ -177,7 +349,10 @@ impl SettingsUi {
                             None
                         }
                         ("settings.camera.near", UiValue::F32(v)) => {
-                            let far = self.settings.as_ref().map_or(100.0, |settings| settings.camera_far);
+                            let far = self
+                                .settings
+                                .as_ref()
+                                .map_or(100.0, |settings| settings.camera_far);
                             if let Some(settings) = self.settings.as_mut() {
                                 settings.camera_near = *v;
                             }
@@ -185,7 +360,10 @@ impl SettingsUi {
                             None
                         }
                         ("settings.camera.far", UiValue::F32(v)) => {
-                            let near = self.settings.as_ref().map_or(0.1, |settings| settings.camera_near);
+                            let near = self
+                                .settings
+                                .as_ref()
+                                .map_or(0.1, |settings| settings.camera_near);
                             if let Some(settings) = self.settings.as_mut() {
                                 settings.camera_far = *v;
                             }
@@ -213,7 +391,8 @@ impl SettingsUi {
                 UiInteraction::Selection { action, .. }
                     if action.as_str().starts_with("settings.ibl.select:") =>
                 {
-                    if let Ok(raw) = action.as_str()
+                    if let Ok(raw) = action
+                        .as_str()
                         .trim_start_matches("settings.ibl.select:")
                         .parse::<u32>()
                         && let Some(ibl) = self.ibls.iter().find(|ibl| ibl.id.raw() == raw)
@@ -228,17 +407,30 @@ impl SettingsUi {
 }
 
 fn panel(children: Vec<UiNode>) -> UiNode {
-    UiNode::new("settings.panel", UiNodeKind::Panel {
-        title: "Settings".into(),
-        size: Some([320.0, 500.0]),
-    }).with_children(children)
+    UiNode::new(
+        "settings.panel",
+        UiNodeKind::Panel {
+            title: "Settings".into(),
+            size: Some([320.0, 500.0]),
+        },
+    )
+    .with_children(children)
 }
 
 fn section(id: &str, title: &str, children: Vec<UiNode>) -> UiNode {
-    UiNode::new(id, UiNodeKind::TreeNode {
-        label: title.into(), icon: None, selected: false, expanded: true,
-        action: None, row_actions: Vec::new(), context_menu: Vec::new(),
-    }).with_children(children)
+    UiNode::new(
+        id,
+        UiNodeKind::TreeNode {
+            label: title.into(),
+            icon: None,
+            selected: false,
+            expanded: true,
+            action: None,
+            row_actions: Vec::new(),
+            context_menu: Vec::new(),
+        },
+    )
+    .with_children(children)
 }
 
 fn label(id: &str, text: impl Into<String>) -> UiNode {
@@ -246,45 +438,82 @@ fn label(id: &str, text: impl Into<String>) -> UiNode {
 }
 
 fn checkbox(id: &str, label: &str, checked: bool) -> UiNode {
-    UiNode::new(id, UiNodeKind::Checkbox {
-        label: label.into(), checked,
-        action: UiActionId::new(format!("{id}.changed")), enabled: true,
-    })
+    UiNode::new(
+        id,
+        UiNodeKind::Checkbox {
+            label: label.into(),
+            checked,
+            action: UiActionId::new(format!("{id}.changed")),
+            enabled: true,
+        },
+    )
 }
 
 fn slider(id: &str, label: &str, value: f32, min: f32, max: f32, logarithmic: bool) -> UiNode {
-    UiNode::new(id, UiNodeKind::SliderF32 {
-        label: label.into(), value, min, max, logarithmic,
-    })
+    UiNode::new(
+        id,
+        UiNodeKind::SliderF32 {
+            label: label.into(),
+            value,
+            min,
+            max,
+            logarithmic,
+        },
+    )
 }
 
-fn drag(id: &str, label: &str, value: f32, speed: f32, min: Option<f32>, max: Option<f32>) -> UiNode {
-    UiNode::new(id, UiNodeKind::DragF32 {
-        label: label.into(), value, speed, min, max,
-    })
+fn drag(
+    id: &str,
+    label: &str,
+    value: f32,
+    speed: f32,
+    min: Option<f32>,
+    max: Option<f32>,
+) -> UiNode {
+    UiNode::new(
+        id,
+        UiNodeKind::DragF32 {
+            label: label.into(),
+            value,
+            speed,
+            min,
+            max,
+        },
+    )
 }
 
 fn combo(id: &str, label: &str, options: &[&str], selected: usize) -> UiNode {
-    UiNode::new(id, UiNodeKind::Combo {
-        label: label.into(),
-        options: options.iter().map(|option| (*option).to_owned()).collect(),
-        selected: selected.min(options.len().saturating_sub(1)),
-    })
+    UiNode::new(
+        id,
+        UiNodeKind::Combo {
+            label: label.into(),
+            options: options.iter().map(|option| (*option).to_owned()).collect(),
+            selected: selected.min(options.len().saturating_sub(1)),
+        },
+    )
 }
 
 fn button(id: &str, label: &str, action: &str) -> UiNode {
-    UiNode::new(id, UiNodeKind::Button {
-        label: label.into(), action: UiActionId::new(action),
-        tooltip: None, enabled: true,
-    })
+    UiNode::new(
+        id,
+        UiNodeKind::Button {
+            label: label.into(),
+            action: UiActionId::new(action),
+            tooltip: None,
+            enabled: true,
+        },
+    )
 }
 
-fn resource_stat(
-    id: &str,
-    label: &str,
-    stats: &orbis_app::editor::ResourceStatsData,
-) -> UiNode {
-    label_node(id, format!("{label}: {} ({})", stats.count, format_bytes(stats.estimated_bytes)))
+fn resource_stat(id: &str, label: &str, stats: &orbis_app::editor::ResourceStatsData) -> UiNode {
+    label_node(
+        id,
+        format!(
+            "{label}: {} ({})",
+            stats.count,
+            format_bytes(stats.estimated_bytes)
+        ),
+    )
 }
 
 fn label_node(id: &str, text: String) -> UiNode {
@@ -372,7 +601,6 @@ mod tests {
     }
 }
 
-
 #[cfg(test)]
 mod interaction_tests {
     use super::*;
@@ -380,12 +608,23 @@ mod interaction_tests {
 
     fn test_settings() -> EditorSettingsData {
         EditorSettingsData {
-            light_enable: true, ibl_enable: true, skybox_enable: true,
-            skybox_enable_blur: false, axis_enable: true, bbox_enable: true,
-            bbox_axis_aligned: false, mips_cp: true, env_rotation: 0.0,
-            debug_code: 0, exposure: 1.0, ibl_intensity: 1.0,
-            tonemap_filter: 0, camera_fov: 60.0, camera_distance: 10.0,
-            camera_near: 0.1, camera_far: 100.0,
+            light_enable: true,
+            ibl_enable: true,
+            skybox_enable: true,
+            skybox_enable_blur: false,
+            axis_enable: true,
+            bbox_enable: true,
+            bbox_axis_aligned: false,
+            mips_cp: true,
+            env_rotation: 0.0,
+            debug_code: 0,
+            exposure: 1.0,
+            ibl_intensity: 1.0,
+            tonemap_filter: 0,
+            camera_fov: 60.0,
+            camera_distance: 10.0,
+            camera_near: 0.1,
+            camera_far: 100.0,
         }
     }
 

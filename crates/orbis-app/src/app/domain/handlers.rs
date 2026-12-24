@@ -1,6 +1,7 @@
 use std::collections::HashSet;
 
 use crate::app::domain::events::*;
+use crate::app::editor_commands::material_desc_to_engine;
 use crate::app::*;
 use crate::ecs::components::light;
 use crate::ecs::components::*;
@@ -8,7 +9,6 @@ use crate::ecs::entity_id::EntityRawU64;
 use crate::prelude::*;
 use crate::scene;
 use orbis_engine::assets::IblAsset;
-use crate::app::editor_commands::material_desc_to_engine;
 use orbis_engine::engine::application::EngineRequestSink;
 
 impl App {

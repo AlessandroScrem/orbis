@@ -29,17 +29,12 @@ impl EditorUiSession {
     pub fn build(&mut self, snapshot: &EditorUiSnapshot) -> (Option<u32>, UiTree) {
         self.commands.process();
         self.composition.update(&self.commands);
-        let (material_preview, tree) = self.composition.build(
-            snapshot,
-            self.commands.textures(),
-        );
+        let (material_preview, tree) = self.composition.build(snapshot, self.commands.textures());
         (material_preview.map(|material| material.raw()), tree)
     }
 
     pub fn handle_interactions(&mut self, interactions: &[UiInteraction]) {
-        self.composition.handle_interactions(
-            interactions,
-            self.commands.command_client(),
-        );
+        self.composition
+            .handle_interactions(interactions, self.commands.command_client());
     }
 }

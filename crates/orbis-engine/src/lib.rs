@@ -11,9 +11,12 @@ mod timer;
 mod timestep;
 
 pub use assets::{AssetStore, MaterialId, TextureId};
-pub use engine::{Application, EngineRequestSink};
 pub use engine::statistics::EngineUiSnapshot;
-pub use orbis_ui::{UiEvent, UiFrameInfo, UiInput, UiInteraction, UiKey, UiModifiers, UiPointerButton, UiTextureId, UiTree};
+pub use engine::{Application, EngineRequestSink};
+pub use orbis_ui::{
+    UiEvent, UiFrameInfo, UiInput, UiInteraction, UiKey, UiModifiers, UiPointerButton, UiTextureId,
+    UiTree,
+};
 pub use orbis_ui_wgpu::UiWgpuBackendFactory;
 
 pub use bounding_box::BoundingBox;
@@ -35,10 +38,7 @@ impl<A: Application> Engine<A> {
 
     /// Creates an Engine that owns a toolkit-specific UI backend supplied by
     /// the platform/application integration layer.
-    pub fn new_with_ui_backend_factory(
-        app: A,
-        factory: Box<dyn UiWgpuBackendFactory>,
-    ) -> Self {
+    pub fn new_with_ui_backend_factory(app: A, factory: Box<dyn UiWgpuBackendFactory>) -> Self {
         Self {
             inner: engine::core::Engine::new_with_ui_backend_factory(app, factory),
         }

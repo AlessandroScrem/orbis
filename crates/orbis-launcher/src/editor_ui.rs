@@ -11,7 +11,9 @@ pub struct EditorUiFactory {
 
 impl EditorUiFactory {
     pub fn new(connection: EditorConnection) -> Self {
-        Self { connection: Some(connection) }
+        Self {
+            connection: Some(connection),
+        }
     }
 }
 
@@ -29,7 +31,9 @@ impl EditorUiFrontend {
 
 impl PlatformUiFactory for EditorUiFactory {
     fn create(&mut self, adapter_string: String) -> Box<dyn PlatformUi> {
-        let connection = self.connection.take()
+        let connection = self
+            .connection
+            .take()
             .expect("editor UI factory can only create one frontend");
         Box::new(EditorUiFrontend::new(connection, adapter_string))
     }
@@ -42,12 +46,11 @@ impl PlatformUi for EditorUiFrontend {
     ) -> (Option<u32>, orbis_engine::UiTree) {
         let frame = &snapshot.frame;
         let resources = &snapshot.resources;
-        let to_editor = |value: &orbis_engine::engine::statistics::ResourceUsage| {
-            ResourceStatsData {
+        let to_editor =
+            |value: &orbis_engine::engine::statistics::ResourceUsage| ResourceStatsData {
                 count: value.count,
                 estimated_bytes: value.estimated_bytes,
-            }
-        };
+            };
         self.session.update_statistics(
             EditorStatisticsData {
                 fps: frame.fps,

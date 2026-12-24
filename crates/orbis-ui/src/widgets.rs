@@ -8,7 +8,11 @@ pub struct DragConfig {
 
 impl Default for DragConfig {
     fn default() -> Self {
-        Self { speed: 1.0, min: None, max: None }
+        Self {
+            speed: 1.0,
+            min: None,
+            max: None,
+        }
     }
 }
 
@@ -30,7 +34,11 @@ pub struct MenuItemDesc {
 
 impl MenuItemDesc {
     pub fn new(label: impl Into<String>) -> Self {
-        Self { label: label.into(), enabled: true, selected: false }
+        Self {
+            label: label.into(),
+            enabled: true,
+            selected: false,
+        }
     }
 }
 

@@ -7,12 +7,12 @@ use crate::ecs::components::{
 };
 use crate::ecs::entity_id::EntityRawU64;
 use crate::editor::{
-    BoundingBoxData, EditorSettingsData, EntityData, EntityId, HierarchyData, HierarchyNode,
-    IblData, InspectorData, InspectorSection, LightData, MaterialDto, MeshData, SceneSettingsData,
-    TransformData, TextureData, MaterialDesc, MaterialId, TextureId, IblId,
-    MaterialTextureSlot as AppMaterialTextureSlot, TextureTransform as AppTextureTransform,
-    AlphaMode as AppAlphaMode, Transmission as AppTransmission, Volume as AppVolume,
-    Sheen as AppSheen,
+    AlphaMode as AppAlphaMode, BoundingBoxData, EditorSettingsData, EntityData, EntityId,
+    HierarchyData, HierarchyNode, IblData, IblId, InspectorData, InspectorSection, LightData,
+    MaterialDesc, MaterialDto, MaterialId, MaterialTextureSlot as AppMaterialTextureSlot, MeshData,
+    SceneSettingsData, Sheen as AppSheen, TextureData, TextureId,
+    TextureTransform as AppTextureTransform, TransformData, Transmission as AppTransmission,
+    Volume as AppVolume,
 };
 
 impl App {
@@ -195,27 +195,51 @@ impl App {
             .iter()
             .map(|(id, asset)| {
                 let (name, engine_usage) = match &asset.desc {
-                    orbis_engine::assets::texture_asset::TextureDesc::File { path, usage, .. } => (
-                        path.file_name().and_then(|name| name.to_str()).unwrap_or("Texture").to_owned(),
+                    orbis_engine::assets::texture_asset::TextureDesc::File {
+                        path, usage, ..
+                    } => (
+                        path.file_name()
+                            .and_then(|name| name.to_str())
+                            .unwrap_or("Texture")
+                            .to_owned(),
                         *usage,
                     ),
-                    orbis_engine::assets::texture_asset::TextureDesc::Data { size, usage, .. } => (
-                        format!("Image {}x{}", size.0, size.1),
-                        *usage,
-                    ),
+                    orbis_engine::assets::texture_asset::TextureDesc::Data {
+                        size, usage, ..
+                    } => (format!("Image {}x{}", size.0, size.1), *usage),
                 };
                 let usage = match engine_usage {
-                    orbis_engine::assets::texture_asset::TextureUsage::Albedo => crate::editor::TextureUsage::Albedo,
-                    orbis_engine::assets::texture_asset::TextureUsage::Normal => crate::editor::TextureUsage::Normal,
-                    orbis_engine::assets::texture_asset::TextureUsage::MetallicRoughness => crate::editor::TextureUsage::MetallicRoughness,
-                    orbis_engine::assets::texture_asset::TextureUsage::Emissive => crate::editor::TextureUsage::Emissive,
-                    orbis_engine::assets::texture_asset::TextureUsage::Occlusion => crate::editor::TextureUsage::Occlusion,
-                    orbis_engine::assets::texture_asset::TextureUsage::Transmission => crate::editor::TextureUsage::Transmission,
-                    orbis_engine::assets::texture_asset::TextureUsage::Volume => crate::editor::TextureUsage::Volume,
+                    orbis_engine::assets::texture_asset::TextureUsage::Albedo => {
+                        crate::editor::TextureUsage::Albedo
+                    }
+                    orbis_engine::assets::texture_asset::TextureUsage::Normal => {
+                        crate::editor::TextureUsage::Normal
+                    }
+                    orbis_engine::assets::texture_asset::TextureUsage::MetallicRoughness => {
+                        crate::editor::TextureUsage::MetallicRoughness
+                    }
+                    orbis_engine::assets::texture_asset::TextureUsage::Emissive => {
+                        crate::editor::TextureUsage::Emissive
+                    }
+                    orbis_engine::assets::texture_asset::TextureUsage::Occlusion => {
+                        crate::editor::TextureUsage::Occlusion
+                    }
+                    orbis_engine::assets::texture_asset::TextureUsage::Transmission => {
+                        crate::editor::TextureUsage::Transmission
+                    }
+                    orbis_engine::assets::texture_asset::TextureUsage::Volume => {
+                        crate::editor::TextureUsage::Volume
+                    }
                     orbis_engine::assets::texture_asset::TextureUsage::HDR16
-                    | orbis_engine::assets::texture_asset::TextureUsage::HDR32 => crate::editor::TextureUsage::Hdr,
+                    | orbis_engine::assets::texture_asset::TextureUsage::HDR32 => {
+                        crate::editor::TextureUsage::Hdr
+                    }
                 };
-                TextureData { id: TextureId::from_raw(id.raw()), name, usage }
+                TextureData {
+                    id: TextureId::from_raw(id.raw()),
+                    name,
+                    usage,
+                }
             })
             .collect()
     }
@@ -285,7 +309,9 @@ fn material_desc_from_engine(
         name: source.name.clone(),
         alpha_mode: match source.alpha_mode {
             orbis_engine::assets::material_desc::AlphaMode::Opaque => AppAlphaMode::Opaque,
-            orbis_engine::assets::material_desc::AlphaMode::Mask { alpha_cutoff } => AppAlphaMode::Mask { alpha_cutoff },
+            orbis_engine::assets::material_desc::AlphaMode::Mask { alpha_cutoff } => {
+                AppAlphaMode::Mask { alpha_cutoff }
+            }
             orbis_engine::assets::material_desc::AlphaMode::Blend => AppAlphaMode::Blend,
         },
         base_color_factor: source.base_color_factor.into(),
@@ -294,7 +320,9 @@ fn material_desc_from_engine(
         metallic_factor: source.metallic_factor,
         normal_scale: source.normal_scale,
         occlusion_strength: source.occlusion_strength,
-        transmission: source.transmission.map(|value| AppTransmission { factor: value.factor }),
+        transmission: source.transmission.map(|value| AppTransmission {
+            factor: value.factor,
+        }),
         volume: source.volume.map(|value| AppVolume {
             thickness_factor: value.thickness_factor,
             attenuation_distance: value.attenuation_distance,
@@ -309,19 +337,24 @@ fn material_desc_from_engine(
     };
 
     for (app_slot, engine_slot) in [
-        (A::BaseColor, E::BaseColor), (A::Normal, E::Normal),
-        (A::MetallicRoughness, E::MetallicRoughness), (A::Emissive, E::Emissive),
-        (A::Occlusion, E::Occlusion), (A::Transmission, E::Transmission),
+        (A::BaseColor, E::BaseColor),
+        (A::Normal, E::Normal),
+        (A::MetallicRoughness, E::MetallicRoughness),
+        (A::Emissive, E::Emissive),
+        (A::Occlusion, E::Occlusion),
+        (A::Transmission, E::Transmission),
         (A::Volume, E::Volume),
     ] {
         let texture = source
             .texture(engine_slot)
             .map(|texture| TextureId::from_raw(texture.raw()));
-        let transform = source.uvtransform(engine_slot).map(|value| AppTextureTransform {
-            offset: value.offset,
-            rotation: value.rotation,
-            scale: value.scale,
-        });
+        let transform = source
+            .uvtransform(engine_slot)
+            .map(|value| AppTextureTransform {
+                offset: value.offset,
+                rotation: value.rotation,
+                scale: value.scale,
+            });
         desc.set_texture(
             texture,
             app_slot,

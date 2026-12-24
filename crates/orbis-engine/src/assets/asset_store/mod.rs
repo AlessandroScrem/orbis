@@ -714,8 +714,11 @@ mod tests {
         let updated = &store.materials.get(material_id).unwrap().desc;
         assert_eq!(updated.texture(MaterialTextureSlot::BaseColor), None);
         assert_eq!(updated.texture_coord(MaterialTextureSlot::BaseColor), 1);
-        assert!(updated.uvtransform(MaterialTextureSlot::BaseColor).is_some());
+        assert!(
+            updated
+                .uvtransform(MaterialTextureSlot::BaseColor)
+                .is_some()
+        );
         assert!(store.textures.get(texture_id).is_none());
     }
-
 }

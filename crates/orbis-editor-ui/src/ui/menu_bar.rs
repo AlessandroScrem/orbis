@@ -28,13 +28,19 @@ impl MenuBarUi {
             UiNode::new("file.separator.3", UiNodeKind::Separator),
         ];
 
-        let recent = self.scene_settings.recent.iter().enumerate().map(|(index, (name, _))| {
-            menu_item(
-                format!("file.recent.{index}"),
-                name,
-                format!("file.recent.{index}"),
-            )
-        }).collect::<Vec<_>>();
+        let recent = self
+            .scene_settings
+            .recent
+            .iter()
+            .enumerate()
+            .map(|(index, (name, _))| {
+                menu_item(
+                    format!("file.recent.{index}"),
+                    name,
+                    format!("file.recent.{index}"),
+                )
+            })
+            .collect::<Vec<_>>();
         let recent = if recent.is_empty() {
             vec![UiNode::new(
                 "file.recent.empty",
@@ -47,10 +53,15 @@ impl MenuBarUi {
         } else {
             recent
         };
-        file.push(UiNode::new(
-            "file.recent",
-            UiNodeKind::Menu { label: "Recent Files".into() },
-        ).with_children(recent));
+        file.push(
+            UiNode::new(
+                "file.recent",
+                UiNodeKind::Menu {
+                    label: "Recent Files".into(),
+                },
+            )
+            .with_children(recent),
+        );
 
         let edit = vec![
             disabled_menu_item("edit.undo", "Undo", "edit.undo"),
@@ -60,12 +71,27 @@ impl MenuBarUi {
 
         UiTree::new(vec![
             UiNode::new("editor.menu_bar", UiNodeKind::MenuBar).with_children(vec![
-                UiNode::new("menu.file", UiNodeKind::Menu { label: "File".into() })
-                    .with_children(file),
-                UiNode::new("menu.edit", UiNodeKind::Menu { label: "Edit".into() })
-                    .with_children(edit),
-                UiNode::new("menu.view", UiNodeKind::Menu { label: "View".into() })
-                    .with_children(view),
+                UiNode::new(
+                    "menu.file",
+                    UiNodeKind::Menu {
+                        label: "File".into(),
+                    },
+                )
+                .with_children(file),
+                UiNode::new(
+                    "menu.edit",
+                    UiNodeKind::Menu {
+                        label: "Edit".into(),
+                    },
+                )
+                .with_children(edit),
+                UiNode::new(
+                    "menu.view",
+                    UiNodeKind::Menu {
+                        label: "View".into(),
+                    },
+                )
+                .with_children(view),
             ]),
         ])
     }
@@ -109,7 +135,9 @@ impl MenuBarUi {
                 }
                 "file.exit" => commands.send(EditorCommand::Exit),
                 action if action.starts_with("file.recent.") => {
-                    if let Some(index) = action.strip_prefix("file.recent.").and_then(|value| value.parse::<usize>().ok())
+                    if let Some(index) = action
+                        .strip_prefix("file.recent.")
+                        .and_then(|value| value.parse::<usize>().ok())
                         && let Some((_, path)) = self.scene_settings.recent.get(index)
                     {
                         commands.send(EditorCommand::Scene(SceneCommand::Open(path.into())));
@@ -121,20 +149,30 @@ impl MenuBarUi {
     }
 }
 
-fn disabled_menu_item(id: impl Into<String>, label: impl Into<String>, action: impl Into<String>) -> UiNode {
-    UiNode::new(id, UiNodeKind::MenuItem {
-        label: label.into(),
-        action: UiActionId::new(action),
-        enabled: false,
-    })
+fn disabled_menu_item(
+    id: impl Into<String>,
+    label: impl Into<String>,
+    action: impl Into<String>,
+) -> UiNode {
+    UiNode::new(
+        id,
+        UiNodeKind::MenuItem {
+            label: label.into(),
+            action: UiActionId::new(action),
+            enabled: false,
+        },
+    )
 }
 
 fn menu_item(id: impl Into<String>, label: impl Into<String>, action: impl Into<String>) -> UiNode {
-    UiNode::new(id, UiNodeKind::MenuItem {
-        label: label.into(),
-        action: UiActionId::new(action),
-        enabled: true,
-    })
+    UiNode::new(
+        id,
+        UiNodeKind::MenuItem {
+            label: label.into(),
+            action: UiActionId::new(action),
+            enabled: true,
+        },
+    )
 }
 
 pub enum FileFilter {
@@ -235,16 +273,20 @@ mod tests {
     #[test]
     fn menu_bar_is_described_as_nested_semantic_menus() {
         let mut menu = MenuBarUi::default();
-        menu.scene_settings.recent = vec![
-            ("scene.json".into(), "/tmp/scene.json".into()),
-        ];
+        menu.scene_settings.recent = vec![("scene.json".into(), "/tmp/scene.json".into())];
 
         let tree = menu.build_ir();
         let file = &tree.roots[0].children[0];
         assert!(matches!(&file.kind, UiNodeKind::Menu { label } if label == "File"));
-        let recent = file.children.iter().find(|node| node.id.as_str() == "file.recent").unwrap();
+        let recent = file
+            .children
+            .iter()
+            .find(|node| node.id.as_str() == "file.recent")
+            .unwrap();
         assert_eq!(recent.children[0].id.as_str(), "file.recent.0");
-        assert!(matches!(&recent.children[0].kind, UiNodeKind::MenuItem { label, .. } if label == "scene.json"));
+        assert!(
+            matches!(&recent.children[0].kind, UiNodeKind::MenuItem { label, .. } if label == "scene.json")
+        );
     }
 
     #[test]
@@ -256,12 +298,22 @@ mod tests {
             ("menu.edit", "edit.redo"),
             ("menu.view", "view.stats"),
         ] {
-            let menu = nodes.iter().find(|node| node.id.as_str() == menu_id).unwrap();
-            let item = menu.children.iter().find(|node| match &node.kind {
-                UiNodeKind::MenuItem { action, .. } => action.as_str() == action_id,
-                _ => false,
-            }).unwrap();
-            assert!(matches!(&item.kind, UiNodeKind::MenuItem { enabled: false, .. }));
+            let menu = nodes
+                .iter()
+                .find(|node| node.id.as_str() == menu_id)
+                .unwrap();
+            let item = menu
+                .children
+                .iter()
+                .find(|node| match &node.kind {
+                    UiNodeKind::MenuItem { action, .. } => action.as_str() == action_id,
+                    _ => false,
+                })
+                .unwrap();
+            assert!(matches!(
+                &item.kind,
+                UiNodeKind::MenuItem { enabled: false, .. }
+            ));
         }
     }
 
@@ -269,7 +321,14 @@ mod tests {
     fn empty_recent_menu_is_disabled_instead_of_emitting_an_action() {
         let tree = MenuBarUi::default().build_ir();
         let file = &tree.roots[0].children[0];
-        let recent = file.children.iter().find(|node| node.id.as_str() == "file.recent").unwrap();
-        assert!(matches!(&recent.children[0].kind, UiNodeKind::MenuItem { enabled: false, .. }));
+        let recent = file
+            .children
+            .iter()
+            .find(|node| node.id.as_str() == "file.recent")
+            .unwrap();
+        assert!(matches!(
+            &recent.children[0].kind,
+            UiNodeKind::MenuItem { enabled: false, .. }
+        ));
     }
 }

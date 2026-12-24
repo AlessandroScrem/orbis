@@ -1,12 +1,15 @@
 use std::collections::HashMap;
 use std::sync::Arc;
 
-use egui::{Color32, Context, Event, Id, Key, Modifiers, PointerButton, Pos2, RawInput, Rect, Sense, TextureId, Vec2};
+use egui::{
+    Color32, Context, Event, Id, Key, Modifiers, PointerButton, Pos2, RawInput, Rect, Sense,
+    TextureId, Vec2,
+};
 use egui_wgpu::{Renderer, RendererOptions, ScreenDescriptor};
 use orbis_ui::{
-    UiActionId, UiBackend, UiEvent, UiFrameInfo, UiInput, UiInteraction, UiIrBackend,
-    UiKey, UiModifiers, UiNode, UiNodeKind, UiPointerButton, UiTextureId,
-    UiTextureIdAllocator, UiTree, UiValue,
+    UiActionId, UiBackend, UiEvent, UiFrameInfo, UiInput, UiInteraction, UiIrBackend, UiKey,
+    UiModifiers, UiNode, UiNodeKind, UiPointerButton, UiTextureId, UiTextureIdAllocator, UiTree,
+    UiValue,
 };
 use orbis_ui_wgpu::{UiWgpuBackend, UiWgpuBackendFactory};
 
@@ -70,16 +73,17 @@ impl EguiBackend {
         }
         // This is a new registration, not an update: egui-wgpu only accepts
         // update_egui_texture_from_wgpu_texture for IDs already in its texture map.
-        let native_id = self.renderer.register_native_texture(
-            device,
-            view,
-            wgpu::FilterMode::Linear,
+        let native_id =
+            self.renderer
+                .register_native_texture(device, view, wgpu::FilterMode::Linear);
+        self.textures.insert(
+            id,
+            RegisteredTexture {
+                native_id,
+                _texture: texture.clone(),
+                _view: view.clone(),
+            },
         );
-        self.textures.insert(id, RegisteredTexture {
-            native_id,
-            _texture: texture.clone(),
-            _view: view.clone(),
-        });
         true
     }
 
@@ -139,7 +143,10 @@ impl EguiBackend {
                                 Pos2::new((screen.x - right_width - margin).max(margin), top),
                                 Vec2::new(right_width, available_height),
                             ),
-                            _ => (Pos2::new(margin, top), Vec2::new(left_width, available_height)),
+                            _ => (
+                                Pos2::new(margin, top),
+                                Vec2::new(left_width, available_height),
+                            ),
                         };
                         egui::Window::new(title)
                             .id(Id::new(node.id.as_str()))
@@ -148,15 +155,32 @@ impl EguiBackend {
                             .vscroll(true)
                             .hscroll(true)
                             .show(&ctx, |ui| {
-                                render_children(ui, node, textures, &mut interactions, region_start, self.scale_factor);
+                                render_children(
+                                    ui,
+                                    node,
+                                    textures,
+                                    &mut interactions,
+                                    region_start,
+                                    self.scale_factor,
+                                );
                             });
                     }
                     UiNodeKind::MenuBar => {
-                        egui::Panel::top(format!("{}-menu", node.id.as_str())).show_inside(ui, |ui| {
-                            egui::MenuBar::new().ui(ui, |ui| {
-                                render_children(ui, node, textures, &mut interactions, region_start, self.scale_factor);
-                            });
-                        });
+                        egui::Panel::top(format!("{}-menu", node.id.as_str())).show_inside(
+                            ui,
+                            |ui| {
+                                egui::MenuBar::new().ui(ui, |ui| {
+                                    render_children(
+                                        ui,
+                                        node,
+                                        textures,
+                                        &mut interactions,
+                                        region_start,
+                                        self.scale_factor,
+                                    );
+                                });
+                            },
+                        );
                     }
                     _ => central_nodes.push(node),
                 }
@@ -169,7 +193,14 @@ impl EguiBackend {
                     .frame(egui::Frame::NONE)
                     .show_inside(ui, |ui| {
                         for node in central_nodes {
-                            render_node_in_ui(ui, node, textures, &mut interactions, region_start, self.scale_factor);
+                            render_node_in_ui(
+                                ui,
+                                node,
+                                textures,
+                                &mut interactions,
+                                region_start,
+                                self.scale_factor,
+                            );
                         }
                     });
             }
@@ -179,7 +210,9 @@ impl EguiBackend {
             (self.logical_size[0] * self.scale_factor).round().max(1.0) as u32,
             (self.logical_size[1] * self.scale_factor).round().max(1.0) as u32,
         ];
-        self.paint_jobs = self.context.tessellate(output.shapes, output.pixels_per_point);
+        self.paint_jobs = self
+            .context
+            .tessellate(output.shapes, output.pixels_per_point);
         // Keep texture changes until a surface frame is actually rendered. The surface can
         // temporarily fail to provide a frame (e.g. during startup or resize); dropping a
         // full allocation here would make the next partial atlas update panic in egui-wgpu.
@@ -194,16 +227,24 @@ impl UiBackend for EguiBackend {
     fn handle_event(&mut self, event: UiEvent) {
         match event {
             UiEvent::PointerMoved { position } => {
-                self.events.push(Event::PointerMoved(Pos2::new(position[0], position[1])));
+                self.events
+                    .push(Event::PointerMoved(Pos2::new(position[0], position[1])));
                 self.input.pointer_position = Some(position);
             }
             UiEvent::PointerButton { button, pressed } => {
-                let Some(button) = egui_pointer_button(button) else { return; };
-                let pos = self.input.pointer_position
+                let Some(button) = egui_pointer_button(button) else {
+                    return;
+                };
+                let pos = self
+                    .input
+                    .pointer_position
                     .map(|p| Pos2::new(p[0], p[1]))
                     .unwrap_or(Pos2::ZERO);
                 self.events.push(Event::PointerButton {
-                    pos, button, pressed, modifiers: egui_modifiers(self.input.modifiers),
+                    pos,
+                    button,
+                    pressed,
+                    modifiers: egui_modifiers(self.input.modifiers),
                 });
                 match button {
                     PointerButton::Primary => self.input.primary_down = pressed,
@@ -223,7 +264,10 @@ impl UiBackend for EguiBackend {
             UiEvent::Key { key, pressed } => {
                 if let Some(key) = egui_key(key) {
                     self.events.push(Event::Key {
-                        key, physical_key: None, pressed, repeat: false,
+                        key,
+                        physical_key: None,
+                        pressed,
+                        repeat: false,
                         modifiers: egui_modifiers(self.input.modifiers),
                     });
                 }
@@ -234,7 +278,10 @@ impl UiBackend for EguiBackend {
             }
             UiEvent::Focused(focused) => self.input.focused = focused,
             UiEvent::Resized { size, scale_factor } => {
-                self.logical_size = [size[0] as f32 / scale_factor as f32, size[1] as f32 / scale_factor as f32];
+                self.logical_size = [
+                    size[0] as f32 / scale_factor as f32,
+                    size[1] as f32 / scale_factor as f32,
+                ];
                 self.scale_factor = scale_factor as f32;
                 self.input.scale_factor = self.scale_factor;
             }
@@ -274,9 +321,9 @@ impl UiWgpuBackend for EguiBackend {
             size_in_pixels: self.physical_size,
             pixels_per_point: self.pixels_per_point,
         };
-        let _callback_commands = self.renderer.update_buffers(
-            device, queue, encoder, &self.paint_jobs, &screen,
-        );
+        let _callback_commands =
+            self.renderer
+                .update_buffers(device, queue, encoder, &self.paint_jobs, &screen);
         let pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
             label: Some("ORBIS egui UI"),
             color_attachments: &[Some(wgpu::RenderPassColorAttachment {
@@ -308,7 +355,8 @@ impl UiWgpuBackend for EguiBackend {
         _extent: wgpu::Extent3d,
     ) -> Option<UiTextureId> {
         let id = self.texture_ids.allocate()?;
-        self.register_texture_inner(device, id, texture, view).then_some(id)
+        self.register_texture_inner(device, id, texture, view)
+            .then_some(id)
     }
 
     fn update_texture(
@@ -319,13 +367,17 @@ impl UiWgpuBackend for EguiBackend {
         view: &Arc<wgpu::TextureView>,
         _extent: wgpu::Extent3d,
     ) -> bool {
-        let Some(existing) = self.textures.remove(&id) else { return false; };
+        let Some(existing) = self.textures.remove(&id) else {
+            return false;
+        };
         self.renderer.free_texture(&existing.native_id);
         self.register_texture_inner(device, id, texture, view)
     }
 
     fn unregister_texture(&mut self, id: UiTextureId) -> bool {
-        let Some(existing) = self.textures.remove(&id) else { return false; };
+        let Some(existing) = self.textures.remove(&id) else {
+            return false;
+        };
         self.renderer.free_texture(&existing.native_id);
         true
     }
@@ -344,7 +396,6 @@ impl UiWgpuBackendFactory for EguiBackendFactory {
     }
 }
 
-
 fn render_children(
     ui: &mut egui::Ui,
     node: &UiNode,
@@ -354,7 +405,14 @@ fn render_children(
     scale_factor: f32,
 ) {
     for child in &node.children {
-        render_node_in_ui(ui, child, textures, interactions, region_start, scale_factor);
+        render_node_in_ui(
+            ui,
+            child,
+            textures,
+            interactions,
+            region_start,
+            scale_factor,
+        );
     }
 }
 
@@ -370,52 +428,105 @@ fn render_node_in_ui(
         UiNodeKind::Panel { title, size } => {
             ui.group(|ui| {
                 ui.heading(title);
-                if let Some(size) = size { ui.set_min_size(Vec2::new(size[0], size[1])); }
+                if let Some(size) = size {
+                    ui.set_min_size(Vec2::new(size[0], size[1]));
+                }
                 render_children(ui, node, textures, interactions, region_start, scale_factor);
             });
         }
-        UiNodeKind::Row | UiNodeKind::Toolbar { alignment: orbis_ui::UiAlignment::Start } => {
-            ui.horizontal(|ui| render_children(ui, node, textures, interactions, region_start, scale_factor));
+        UiNodeKind::Row
+        | UiNodeKind::Toolbar {
+            alignment: orbis_ui::UiAlignment::Start,
+        } => {
+            ui.horizontal(|ui| {
+                render_children(ui, node, textures, interactions, region_start, scale_factor)
+            });
         }
-        UiNodeKind::Toolbar { alignment: orbis_ui::UiAlignment::End } => {
+        UiNodeKind::Toolbar {
+            alignment: orbis_ui::UiAlignment::End,
+        } => {
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                 for child in node.children.iter().rev() {
-                    render_node_in_ui(ui, child, textures, interactions, region_start, scale_factor);
+                    render_node_in_ui(
+                        ui,
+                        child,
+                        textures,
+                        interactions,
+                        region_start,
+                        scale_factor,
+                    );
                 }
             });
         }
         UiNodeKind::Column => {
-            ui.vertical(|ui| render_children(ui, node, textures, interactions, region_start, scale_factor));
+            ui.vertical(|ui| {
+                render_children(ui, node, textures, interactions, region_start, scale_factor)
+            });
         }
-        UiNodeKind::Separator => { ui.separator(); }
-        UiNodeKind::Label { text } => { ui.label(text); }
-        UiNodeKind::Button { label, action, tooltip, enabled } => {
+        UiNodeKind::Separator => {
+            ui.separator();
+        }
+        UiNodeKind::Label { text } => {
+            ui.label(text);
+        }
+        UiNodeKind::Button {
+            label,
+            action,
+            tooltip,
+            enabled,
+        } => {
             let response = ui.add_enabled(*enabled, egui::Button::new(label));
             emit_response(&response, node, tooltip.as_deref(), interactions);
-            if response.clicked() { emit_action(node, action, interactions); }
+            if response.clicked() {
+                emit_action(node, action, interactions);
+            }
         }
-        UiNodeKind::IconButton { icon, action, tooltip, enabled } => {
+        UiNodeKind::IconButton {
+            icon,
+            action,
+            tooltip,
+            enabled,
+        } => {
             let response = ui.add_enabled(*enabled, egui::Button::new(icon_text(*icon)));
             emit_response(&response, node, tooltip.as_deref(), interactions);
-            if response.clicked() { emit_action(node, action, interactions); }
+            if response.clicked() {
+                emit_action(node, action, interactions);
+            }
         }
-        UiNodeKind::Checkbox { label, checked, action, enabled } => {
+        UiNodeKind::Checkbox {
+            label,
+            checked,
+            action,
+            enabled,
+        } => {
             let mut value = *checked;
             let response = ui.add_enabled(*enabled, egui::Checkbox::new(&mut value, label));
             emit_response(&response, node, None, interactions);
             if response.changed() {
-                interactions.push(UiInteraction::ValueChanged { widget: node.id.clone(), value: UiValue::Bool(value) });
+                interactions.push(UiInteraction::ValueChanged {
+                    widget: node.id.clone(),
+                    value: UiValue::Bool(value),
+                });
                 emit_action(node, action, interactions);
             }
         }
-        UiNodeKind::Selectable { label, icon, selected, action, tooltip } => {
+        UiNodeKind::Selectable {
+            label,
+            icon,
+            selected,
+            action,
+            tooltip,
+        } => {
             let mut text = label.clone();
-            if let Some(icon) = icon { text = format!("{} {}", icon_text(*icon), text); }
+            if let Some(icon) = icon {
+                text = format!("{} {}", icon_text(*icon), text);
+            }
             let response = ui.selectable_label(*selected, text);
             emit_response(&response, node, tooltip.as_deref(), interactions);
             if response.clicked() {
                 interactions.push(UiInteraction::Selection {
-                    widget: node.id.clone(), action: action.clone(),
+                    widget: node.id.clone(),
+                    action: action.clone(),
                     additive: ui.input(|input| input.modifiers.ctrl),
                 });
             }
@@ -425,87 +536,164 @@ fn render_node_in_ui(
             for child in &node.children {
                 if matches!(&child.kind, UiNodeKind::ContextMenu) {
                     response.context_menu(|ui| {
-                        render_children(ui, child, textures, interactions, region_start, scale_factor);
+                        render_children(
+                            ui,
+                            child,
+                            textures,
+                            interactions,
+                            region_start,
+                            scale_factor,
+                        );
                     });
                 }
             }
         }
         UiNodeKind::MenuBar => {
-            egui::MenuBar::new().ui(ui, |ui| render_children(ui, node, textures, interactions, region_start, scale_factor));
+            egui::MenuBar::new().ui(ui, |ui| {
+                render_children(ui, node, textures, interactions, region_start, scale_factor)
+            });
         }
         UiNodeKind::Menu { label } => {
-            ui.menu_button(label, |ui| render_children(ui, node, textures, interactions, region_start, scale_factor));
+            ui.menu_button(label, |ui| {
+                render_children(ui, node, textures, interactions, region_start, scale_factor)
+            });
         }
-        UiNodeKind::MenuItem { label, action, enabled } => {
+        UiNodeKind::MenuItem {
+            label,
+            action,
+            enabled,
+        } => {
             let response = ui.add_enabled(*enabled, egui::Button::new(label).frame(false));
-            if response.clicked() { emit_action(node, action, interactions); ui.close(); }
+            if response.clicked() {
+                emit_action(node, action, interactions);
+                ui.close();
+            }
         }
         UiNodeKind::ContextMenu => {
             let response = ui.interact(ui.min_rect(), Id::new(node.id.as_str()), Sense::click());
-            response.context_menu(|ui| render_children(ui, node, textures, interactions, region_start, scale_factor));
+            response.context_menu(|ui| {
+                render_children(ui, node, textures, interactions, region_start, scale_factor)
+            });
         }
         UiNodeKind::BackgroundAction { action } => {
             let clicked_in_region = ui.input(|input| {
                 input.pointer.button_clicked(PointerButton::Primary)
-                    && input.pointer.interact_pos().is_some_and(|position| ui.min_rect().contains(position))
+                    && input
+                        .pointer
+                        .interact_pos()
+                        .is_some_and(|position| ui.min_rect().contains(position))
             });
             if clicked_in_region && !ui.ctx().egui_is_using_pointer() {
                 emit_action(node, action, interactions);
             }
         }
         UiNodeKind::RegionSelection { action } => {
-            let input = ui.input(|i| (i.pointer.button_pressed(PointerButton::Primary), i.pointer.button_down(PointerButton::Primary), i.pointer.button_released(PointerButton::Primary), i.pointer.interact_pos(), i.modifiers.ctrl));
-            if input.4 && input.0 && ui.rect_contains_pointer(ui.min_rect()) && !ui.ctx().egui_is_using_pointer() {
+            let input = ui.input(|i| {
+                (
+                    i.pointer.button_pressed(PointerButton::Primary),
+                    i.pointer.button_down(PointerButton::Primary),
+                    i.pointer.button_released(PointerButton::Primary),
+                    i.pointer.interact_pos(),
+                    i.modifiers.ctrl,
+                )
+            });
+            if input.4
+                && input.0
+                && ui.rect_contains_pointer(ui.min_rect())
+                && !ui.ctx().egui_is_using_pointer()
+            {
                 *region_start = input.3;
             }
-            if input.4 && input.1 
-                && let (Some(start), Some(current)) = (*region_start, input.3) {
-                    let rect = Rect::from_two_pos(start, current);
-                    ui.painter().rect_stroke(rect, 0.0, egui::Stroke::new(1.0_f32, Color32::RED), egui::StrokeKind::Inside);
-                
+            if input.4
+                && input.1
+                && let (Some(start), Some(current)) = (*region_start, input.3)
+            {
+                let rect = Rect::from_two_pos(start, current);
+                ui.painter().rect_stroke(
+                    rect,
+                    0.0,
+                    egui::Stroke::new(1.0_f32, Color32::RED),
+                    egui::StrokeKind::Inside,
+                );
             }
             if input.4 && input.2 {
                 if let (Some(start), Some(current)) = (*region_start, input.3) {
                     let rect = Rect::from_two_pos(start, current);
                     interactions.push(UiInteraction::RegionSelected {
-                        widget: node.id.clone(), action: action.clone(),
-                        origin: [(rect.min.x * scale_factor).max(0.0) as u32, (rect.min.y * scale_factor).max(0.0) as u32],
-                        size: [(rect.width() * scale_factor).max(0.0) as u32, (rect.height() * scale_factor).max(0.0) as u32],
+                        widget: node.id.clone(),
+                        action: action.clone(),
+                        origin: [
+                            (rect.min.x * scale_factor).max(0.0) as u32,
+                            (rect.min.y * scale_factor).max(0.0) as u32,
+                        ],
+                        size: [
+                            (rect.width() * scale_factor).max(0.0) as u32,
+                            (rect.height() * scale_factor).max(0.0) as u32,
+                        ],
                     });
                 }
                 *region_start = None;
             }
         }
-        UiNodeKind::TreeNode { label, icon, selected, expanded, action, row_actions, context_menu } => {
+        UiNodeKind::TreeNode {
+            label,
+            icon,
+            selected,
+            expanded,
+            action,
+            row_actions,
+            context_menu,
+        } => {
             ui.horizontal(|ui| {
-                let title = icon.map(|i| format!("{} {}", icon_text(i), label)).unwrap_or_else(|| label.clone());
-                let response = ui.scope(|ui| {
-                    if *selected {
-                        let selected_fill = ui.visuals().selection.bg_fill;
-                        let visuals = ui.visuals_mut();
-                        visuals.widgets.inactive.bg_fill = selected_fill;
-                        visuals.widgets.hovered.bg_fill = selected_fill;
-                        visuals.widgets.open.bg_fill = selected_fill;
-                    }
-                    egui::CollapsingHeader::new(title)
-                        .id_salt(node.id.as_str())
-                        .default_open(*expanded)
-                        .show(ui, |ui| render_children(ui, node, textures, interactions, region_start, scale_factor))
-                }).inner;
+                let title = icon
+                    .map(|i| format!("{} {}", icon_text(i), label))
+                    .unwrap_or_else(|| label.clone());
+                let response = ui
+                    .scope(|ui| {
+                        if *selected {
+                            let selected_fill = ui.visuals().selection.bg_fill;
+                            let visuals = ui.visuals_mut();
+                            visuals.widgets.inactive.bg_fill = selected_fill;
+                            visuals.widgets.hovered.bg_fill = selected_fill;
+                            visuals.widgets.open.bg_fill = selected_fill;
+                        }
+                        egui::CollapsingHeader::new(title)
+                            .id_salt(node.id.as_str())
+                            .default_open(*expanded)
+                            .show(ui, |ui| {
+                                render_children(
+                                    ui,
+                                    node,
+                                    textures,
+                                    interactions,
+                                    region_start,
+                                    scale_factor,
+                                )
+                            })
+                    })
+                    .inner;
                 if response.header_response.clicked()
-                    && let Some(action) = action {
-                        interactions.push(UiInteraction::Selection {
-                            widget: node.id.clone(), action: action.clone(),
-                            additive: ui.input(|i| i.modifiers.ctrl),
-                        });
-                    
+                    && let Some(action) = action
+                {
+                    interactions.push(UiInteraction::Selection {
+                        widget: node.id.clone(),
+                        action: action.clone(),
+                        additive: ui.input(|i| i.modifiers.ctrl),
+                    });
                 }
                 if let Some(open) = response.body_returned.as_ref() {
                     let _ = open;
                 }
                 if let Some(context) = context_menu.first() {
                     response.header_response.context_menu(|ui| {
-                        render_children(ui, context, textures, interactions, region_start, scale_factor);
+                        render_children(
+                            ui,
+                            context,
+                            textures,
+                            interactions,
+                            region_start,
+                            scale_factor,
+                        );
                     });
                 }
                 if !row_actions.is_empty() {
@@ -514,98 +702,207 @@ fn render_node_in_ui(
                         egui::Layout::right_to_left(egui::Align::Center),
                         |ui| {
                             for child in row_actions.iter().rev() {
-                                render_node_in_ui(ui, child, textures, interactions, region_start, scale_factor);
+                                render_node_in_ui(
+                                    ui,
+                                    child,
+                                    textures,
+                                    interactions,
+                                    region_start,
+                                    scale_factor,
+                                );
                             }
                         },
                     );
                 }
                 let is_open = response.body_returned.is_some();
                 if is_open != *expanded {
-                    interactions.push(UiInteraction::TreeExpanded { widget: node.id.clone(), expanded: is_open });
+                    interactions.push(UiInteraction::TreeExpanded {
+                        widget: node.id.clone(),
+                        expanded: is_open,
+                    });
                 }
             });
         }
         UiNodeKind::InputText { label, value } => {
             let mut value = value.clone();
-            let response = ui.horizontal(|ui| { ui.label(label); ui.text_edit_singleline(&mut value) }).inner;
+            let response = ui
+                .horizontal(|ui| {
+                    ui.label(label);
+                    ui.text_edit_singleline(&mut value)
+                })
+                .inner;
             emit_response(&response, node, None, interactions);
-            if response.changed() { interactions.push(UiInteraction::ValueChanged { widget: node.id.clone(), value: UiValue::Text(value) }); }
+            if response.changed() {
+                interactions.push(UiInteraction::ValueChanged {
+                    widget: node.id.clone(),
+                    value: UiValue::Text(value),
+                });
+            }
             emit_edit_state(&response, node, interactions);
         }
-        UiNodeKind::DragF32 { label, value, speed, min, max } => {
+        UiNodeKind::DragF32 {
+            label,
+            value,
+            speed,
+            min,
+            max,
+        } => {
             let mut v = *value;
             let mut drag = egui::DragValue::new(&mut v).speed(*speed);
-            if let (Some(min), Some(max)) = (min, max) { drag = drag.range(*min..=*max); }
-            let response = ui.horizontal(|ui| { ui.label(label); ui.add(drag) }).inner;
+            if let (Some(min), Some(max)) = (min, max) {
+                drag = drag.range(*min..=*max);
+            }
+            let response = ui
+                .horizontal(|ui| {
+                    ui.label(label);
+                    ui.add(drag)
+                })
+                .inner;
             emit_response(&response, node, None, interactions);
-            if response.changed() { interactions.push(UiInteraction::ValueChanged { widget: node.id.clone(), value: UiValue::F32(v) }); }
+            if response.changed() {
+                interactions.push(UiInteraction::ValueChanged {
+                    widget: node.id.clone(),
+                    value: UiValue::F32(v),
+                });
+            }
             emit_edit_state(&response, node, interactions);
         }
-        UiNodeKind::DragVec2 { label, value, speed, min, max } => {
+        UiNodeKind::DragVec2 {
+            label,
+            value,
+            speed,
+            min,
+            max,
+        } => {
             let mut v = *value;
             let response = ui.horizontal(|ui| {
                 ui.label(label);
                 let mut changed = false;
                 for component in &mut v {
                     let mut drag = egui::DragValue::new(component).speed(*speed);
-                    if let (Some(min), Some(max)) = (min, max) { drag = drag.range(*min..=*max); }
+                    if let (Some(min), Some(max)) = (min, max) {
+                        drag = drag.range(*min..=*max);
+                    }
                     changed |= ui.add(drag).changed();
                 }
                 changed
             });
-            if response.inner { interactions.push(UiInteraction::ValueChanged { widget: node.id.clone(), value: UiValue::Vec2(v) }); }
+            if response.inner {
+                interactions.push(UiInteraction::ValueChanged {
+                    widget: node.id.clone(),
+                    value: UiValue::Vec2(v),
+                });
+            }
             emit_edit_state(&response.response, node, interactions);
         }
-        UiNodeKind::DragVec3 { label, value, speed, min, max } => {
+        UiNodeKind::DragVec3 {
+            label,
+            value,
+            speed,
+            min,
+            max,
+        } => {
             let mut v = *value;
             let response = ui.horizontal(|ui| {
                 ui.label(label);
                 let mut changed = false;
                 for component in &mut v {
                     let mut drag = egui::DragValue::new(component).speed(*speed);
-                    if let (Some(min), Some(max)) = (min, max) { drag = drag.range(*min..=*max); }
+                    if let (Some(min), Some(max)) = (min, max) {
+                        drag = drag.range(*min..=*max);
+                    }
                     changed |= ui.add(drag).changed();
                 }
                 changed
             });
-            if response.inner { interactions.push(UiInteraction::ValueChanged { widget: node.id.clone(), value: UiValue::Vec3(v) }); }
+            if response.inner {
+                interactions.push(UiInteraction::ValueChanged {
+                    widget: node.id.clone(),
+                    value: UiValue::Vec3(v),
+                });
+            }
             emit_edit_state(&response.response, node, interactions);
         }
-        UiNodeKind::SliderF32 { label, value, min, max, logarithmic } => {
+        UiNodeKind::SliderF32 {
+            label,
+            value,
+            min,
+            max,
+            logarithmic,
+        } => {
             let mut v = *value;
             let mut slider = egui::Slider::new(&mut v, *min..=*max).text(label);
-            if *logarithmic { slider = slider.logarithmic(true); }
+            if *logarithmic {
+                slider = slider.logarithmic(true);
+            }
             let response = ui.add(slider);
-            if response.changed() { interactions.push(UiInteraction::ValueChanged { widget: node.id.clone(), value: UiValue::F32(v) }); }
+            if response.changed() {
+                interactions.push(UiInteraction::ValueChanged {
+                    widget: node.id.clone(),
+                    value: UiValue::F32(v),
+                });
+            }
             emit_edit_state(&response, node, interactions);
         }
         UiNodeKind::ColorEdit3 { label, value } => {
             let mut v = *value;
-            let response = ui.horizontal(|ui| { ui.label(label); ui.color_edit_button_rgb(&mut v) }).inner;
-            if response.changed() { interactions.push(UiInteraction::ValueChanged { widget: node.id.clone(), value: UiValue::Vec3(v) }); }
+            let response = ui
+                .horizontal(|ui| {
+                    ui.label(label);
+                    ui.color_edit_button_rgb(&mut v)
+                })
+                .inner;
+            if response.changed() {
+                interactions.push(UiInteraction::ValueChanged {
+                    widget: node.id.clone(),
+                    value: UiValue::Vec3(v),
+                });
+            }
             emit_edit_state(&response, node, interactions);
         }
         UiNodeKind::ColorEdit4 { label, value } => {
             let mut rgba = *value;
-            let response = ui.horizontal(|ui| { ui.label(label); ui.color_edit_button_rgba_unmultiplied(&mut rgba) }).inner;
-            if response.changed() { interactions.push(UiInteraction::ValueChanged { widget: node.id.clone(), value: UiValue::Vec4(rgba) }); }
+            let response = ui
+                .horizontal(|ui| {
+                    ui.label(label);
+                    ui.color_edit_button_rgba_unmultiplied(&mut rgba)
+                })
+                .inner;
+            if response.changed() {
+                interactions.push(UiInteraction::ValueChanged {
+                    widget: node.id.clone(),
+                    value: UiValue::Vec4(rgba),
+                });
+            }
             emit_edit_state(&response, node, interactions);
         }
-        UiNodeKind::Combo { label, options, selected } => {
+        UiNodeKind::Combo {
+            label,
+            options,
+            selected,
+        } => {
             let mut selected = *selected;
             let selected_text = options.get(selected).map(String::as_str).unwrap_or("");
-            let response = egui::ComboBox::from_id_salt(node.id.as_str()).selected_text(format!("{label}: {selected_text}")).show_ui(ui, |ui| {
-                for (index, option) in options.iter().enumerate() {
-                    if ui.selectable_value(&mut selected, index, option).clicked() {
-                        interactions.push(UiInteraction::ValueChanged { widget: node.id.clone(), value: UiValue::Index(selected) });
+            let response = egui::ComboBox::from_id_salt(node.id.as_str())
+                .selected_text(format!("{label}: {selected_text}"))
+                .show_ui(ui, |ui| {
+                    for (index, option) in options.iter().enumerate() {
+                        if ui.selectable_value(&mut selected, index, option).clicked() {
+                            interactions.push(UiInteraction::ValueChanged {
+                                widget: node.id.clone(),
+                                value: UiValue::Index(selected),
+                            });
+                        }
                     }
-                }
-            });
+                });
             emit_edit_state(&response.response, node, interactions);
         }
         UiNodeKind::Image { texture, size } => {
             if let Some(texture) = textures.get(texture) {
-                let response = ui.add(egui::Image::new((texture.native_id, Vec2::new(size[0], size[1]))));
+                let response = ui.add(egui::Image::new((
+                    texture.native_id,
+                    Vec2::new(size[0], size[1]),
+                )));
                 emit_response(&response, node, None, interactions);
             }
         }
@@ -613,7 +910,10 @@ fn render_node_in_ui(
 }
 
 fn emit_action(node: &UiNode, action: &UiActionId, interactions: &mut Vec<UiInteraction>) {
-    interactions.push(UiInteraction::Action { widget: node.id.clone(), action: action.clone() });
+    interactions.push(UiInteraction::Action {
+        widget: node.id.clone(),
+        action: action.clone(),
+    });
 }
 
 fn emit_response(
@@ -623,17 +923,29 @@ fn emit_response(
     interactions: &mut Vec<UiInteraction>,
 ) {
     if response.hovered() {
-        interactions.push(UiInteraction::Hovered { widget: node.id.clone() });
-        if let Some(tooltip) = tooltip { response.clone().on_hover_text(tooltip); }
+        interactions.push(UiInteraction::Hovered {
+            widget: node.id.clone(),
+        });
+        if let Some(tooltip) = tooltip {
+            response.clone().on_hover_text(tooltip);
+        }
     }
 }
 
-fn emit_edit_state(response: &egui::Response, node: &UiNode, interactions: &mut Vec<UiInteraction>) {
+fn emit_edit_state(
+    response: &egui::Response,
+    node: &UiNode,
+    interactions: &mut Vec<UiInteraction>,
+) {
     if response.gained_focus() || response.drag_started() {
-        interactions.push(UiInteraction::EditStarted { widget: node.id.clone() });
+        interactions.push(UiInteraction::EditStarted {
+            widget: node.id.clone(),
+        });
     }
     if response.lost_focus() || response.drag_stopped() {
-        interactions.push(UiInteraction::EditFinished { widget: node.id.clone() });
+        interactions.push(UiInteraction::EditFinished {
+            widget: node.id.clone(),
+        });
     }
 }
 
@@ -688,77 +1000,110 @@ fn egui_key(key: UiKey) -> Option<Key> {
         UiKey::PageUp => Some(Key::PageUp),
         UiKey::PageDown => Some(Key::PageDown),
         UiKey::Character(c) => match c.to_ascii_lowercase() {
-            'a' => Some(Key::A), 'c' => Some(Key::C), 'v' => Some(Key::V), 'x' => Some(Key::X), 'z' => Some(Key::Z),
+            'a' => Some(Key::A),
+            'c' => Some(Key::C),
+            'v' => Some(Key::V),
+            'x' => Some(Key::X),
+            'z' => Some(Key::Z),
             _ => None,
         },
         UiKey::Other(_) => None,
     }
 }
 
-
 #[cfg(test)]
 mod tests {
     use super::*;
     use orbis_ui::{UiAlignment, UiIcon};
-
 
     #[test]
     fn egui_interprets_the_shared_ir_without_an_engine_or_gpu_context() {
         let mut texture_ids = UiTextureIdAllocator::default();
         let texture = texture_ids.allocate().expect("first texture id");
         let tree = UiTree::new(vec![
-            UiNode::new("editor-panel", UiNodeKind::Panel {
-                title: "Editor".into(),
-                size: Some([320.0, 240.0]),
-            }).with_children(vec![
-                UiNode::new("toolbar", UiNodeKind::Toolbar { alignment: UiAlignment::End })
-                    .with_children(vec![
-                        UiNode::new("add", UiNodeKind::IconButton {
-                            icon: UiIcon::Add,
-                            action: UiActionId::new("add"),
-                            tooltip: Some("Add".into()),
-                            enabled: true,
-                        }),
-                    ]),
-                UiNode::new("tree", UiNodeKind::TreeNode {
-                    label: "Mesh".into(),
-                    icon: Some(UiIcon::Mesh),
-                    selected: true,
-                    expanded: true,
-                    action: Some(UiActionId::new("select")),
-                    row_actions: Vec::new(),
-                    context_menu: Vec::new(),
-                }),
-                UiNode::new("name", UiNodeKind::InputText {
-                    label: "Name".into(),
-                    value: "Mesh".into(),
-                }),
-                UiNode::new("position", UiNodeKind::DragVec3 {
-                    label: "Position".into(),
-                    value: [1.0, 2.0, 3.0],
-                    speed: 0.1,
-                    min: None,
-                    max: None,
-                }),
-                UiNode::new("color", UiNodeKind::ColorEdit4 {
-                    label: "Color".into(),
-                    value: [1.0, 0.5, 0.25, 1.0],
-                }),
-                UiNode::new("texture", UiNodeKind::Image {
-                    texture,
-                    size: [128.0, 128.0],
-                }),
+            UiNode::new(
+                "editor-panel",
+                UiNodeKind::Panel {
+                    title: "Editor".into(),
+                    size: Some([320.0, 240.0]),
+                },
+            )
+            .with_children(vec![
+                UiNode::new(
+                    "toolbar",
+                    UiNodeKind::Toolbar {
+                        alignment: UiAlignment::End,
+                    },
+                )
+                .with_children(vec![UiNode::new(
+                    "add",
+                    UiNodeKind::IconButton {
+                        icon: UiIcon::Add,
+                        action: UiActionId::new("add"),
+                        tooltip: Some("Add".into()),
+                        enabled: true,
+                    },
+                )]),
+                UiNode::new(
+                    "tree",
+                    UiNodeKind::TreeNode {
+                        label: "Mesh".into(),
+                        icon: Some(UiIcon::Mesh),
+                        selected: true,
+                        expanded: true,
+                        action: Some(UiActionId::new("select")),
+                        row_actions: Vec::new(),
+                        context_menu: Vec::new(),
+                    },
+                ),
+                UiNode::new(
+                    "name",
+                    UiNodeKind::InputText {
+                        label: "Name".into(),
+                        value: "Mesh".into(),
+                    },
+                ),
+                UiNode::new(
+                    "position",
+                    UiNodeKind::DragVec3 {
+                        label: "Position".into(),
+                        value: [1.0, 2.0, 3.0],
+                        speed: 0.1,
+                        min: None,
+                        max: None,
+                    },
+                ),
+                UiNode::new(
+                    "color",
+                    UiNodeKind::ColorEdit4 {
+                        label: "Color".into(),
+                        value: [1.0, 0.5, 0.25, 1.0],
+                    },
+                ),
+                UiNode::new(
+                    "texture",
+                    UiNodeKind::Image {
+                        texture,
+                        size: [128.0, 128.0],
+                    },
+                ),
                 UiNode::new("context", UiNodeKind::ContextMenu),
             ]),
             UiNode::new("menu-bar", UiNodeKind::MenuBar).with_children(vec![
-                UiNode::new("file", UiNodeKind::Menu { label: "File".into() })
-                    .with_children(vec![
-                        UiNode::new("exit", UiNodeKind::MenuItem {
-                            label: "Exit".into(),
-                            action: UiActionId::new("exit"),
-                            enabled: true,
-                        }),
-                    ]),
+                UiNode::new(
+                    "file",
+                    UiNodeKind::Menu {
+                        label: "File".into(),
+                    },
+                )
+                .with_children(vec![UiNode::new(
+                    "exit",
+                    UiNodeKind::MenuItem {
+                        label: "Exit".into(),
+                        action: UiActionId::new("exit"),
+                        enabled: true,
+                    },
+                )]),
             ]),
         ]);
 

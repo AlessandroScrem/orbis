@@ -1,8 +1,8 @@
 use orbis_app::editor::{
     EditorCommandClient, EditorConnection, EditorEvent, EditorResourceStatsData,
     EditorSettingsData, EditorStatisticsData, EntityId, HierarchyData, IblData, InspectorData,
-    InspectorSection, LightData, Query, QueryId, QueryResponse, QueryResult,
-    SceneSettingsData, TextureData, TransformData,
+    InspectorSection, LightData, Query, QueryId, QueryResponse, QueryResult, SceneSettingsData,
+    TextureData, TransformData,
 };
 use std::collections::HashMap;
 

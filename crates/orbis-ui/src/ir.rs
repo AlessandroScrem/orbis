@@ -75,14 +75,23 @@ impl UiNode {
 /// Semantic widget and layout kinds supported by the first IR iteration.
 #[derive(Clone, Debug, PartialEq)]
 pub enum UiNodeKind {
-    Panel { title: String, size: Option<[f32; 2]> },
+    Panel {
+        title: String,
+        size: Option<[f32; 2]>,
+    },
     Row,
     Column,
-    Toolbar { alignment: UiAlignment },
+    Toolbar {
+        alignment: UiAlignment,
+    },
     MenuBar,
-    Menu { label: String },
+    Menu {
+        label: String,
+    },
     Separator,
-    Label { text: String },
+    Label {
+        text: String,
+    },
     Button {
         label: String,
         action: UiActionId,
@@ -114,8 +123,12 @@ pub enum UiNodeKind {
         enabled: bool,
     },
     ContextMenu,
-    BackgroundAction { action: UiActionId },
-    RegionSelection { action: UiActionId },
+    BackgroundAction {
+        action: UiActionId,
+    },
+    RegionSelection {
+        action: UiActionId,
+    },
     TreeNode {
         label: String,
         icon: Option<UiIcon>,
@@ -125,14 +138,51 @@ pub enum UiNodeKind {
         row_actions: Vec<UiNode>,
         context_menu: Vec<UiNode>,
     },
-    InputText { label: String, value: String },
-    DragF32 { label: String, value: f32, speed: f32, min: Option<f32>, max: Option<f32> },
-    DragVec2 { label: String, value: [f32; 2], speed: f32, min: Option<f32>, max: Option<f32> },
-    DragVec3 { label: String, value: [f32; 3], speed: f32, min: Option<f32>, max: Option<f32> },
-    SliderF32 { label: String, value: f32, min: f32, max: f32, logarithmic: bool },
-    ColorEdit3 { label: String, value: [f32; 3] },
-    ColorEdit4 { label: String, value: [f32; 4] },
-    Combo { label: String, options: Vec<String>, selected: usize },
+    InputText {
+        label: String,
+        value: String,
+    },
+    DragF32 {
+        label: String,
+        value: f32,
+        speed: f32,
+        min: Option<f32>,
+        max: Option<f32>,
+    },
+    DragVec2 {
+        label: String,
+        value: [f32; 2],
+        speed: f32,
+        min: Option<f32>,
+        max: Option<f32>,
+    },
+    DragVec3 {
+        label: String,
+        value: [f32; 3],
+        speed: f32,
+        min: Option<f32>,
+        max: Option<f32>,
+    },
+    SliderF32 {
+        label: String,
+        value: f32,
+        min: f32,
+        max: f32,
+        logarithmic: bool,
+    },
+    ColorEdit3 {
+        label: String,
+        value: [f32; 3],
+    },
+    ColorEdit4 {
+        label: String,
+        value: [f32; 4],
+    },
+    Combo {
+        label: String,
+        options: Vec<String>,
+        selected: usize,
+    },
     Image {
         texture: UiTextureId,
         size: [f32; 2],
@@ -209,8 +259,8 @@ pub use crate::{UiIcon, UiTextureId};
 /// Builds nodes without exposing toolkit-specific layout operations.
 pub mod prelude {
     pub use super::{
-        UiActionId, UiAlignment, UiIcon, UiInteraction, UiIrBackend, UiNode, UiNodeKind, UiTextureId,
-        UiTree, UiValue, WidgetId,
+        UiActionId, UiAlignment, UiIcon, UiInteraction, UiIrBackend, UiNode, UiNodeKind,
+        UiTextureId, UiTree, UiValue, WidgetId,
     };
 }
 
@@ -256,11 +306,15 @@ mod tests {
     fn toolbar_alignment_is_part_of_the_semantic_tree() {
         let toolbar = UiNode::new(
             "entity-toolbar",
-            UiNodeKind::Toolbar { alignment: UiAlignment::End },
+            UiNodeKind::Toolbar {
+                alignment: UiAlignment::End,
+            },
         );
         assert_eq!(
             toolbar.kind,
-            UiNodeKind::Toolbar { alignment: UiAlignment::End }
+            UiNodeKind::Toolbar {
+                alignment: UiAlignment::End
+            }
         );
     }
 
@@ -276,10 +330,21 @@ mod tests {
             },
         );
         let tree = UiTree::new(vec![
-            UiNode::new("entity-toolbar", UiNodeKind::Toolbar { alignment: UiAlignment::End }).with_children(vec![button]),
+            UiNode::new(
+                "entity-toolbar",
+                UiNodeKind::Toolbar {
+                    alignment: UiAlignment::End,
+                },
+            )
+            .with_children(vec![button]),
         ]);
 
-        assert_eq!(tree.roots[0].kind, UiNodeKind::Toolbar { alignment: UiAlignment::End });
+        assert_eq!(
+            tree.roots[0].kind,
+            UiNodeKind::Toolbar {
+                alignment: UiAlignment::End
+            }
+        );
         assert_eq!(tree.roots[0].children[0].id.as_str(), "add-light");
         assert!(matches!(
             &tree.roots[0].children[0].kind,

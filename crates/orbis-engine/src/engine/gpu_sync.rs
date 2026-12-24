@@ -24,7 +24,6 @@ pub(crate) struct TextureLoadService {
     next_generation: u64,
 }
 
-
 impl TextureLoadService {
     pub(crate) fn new() -> Self {
         let (sender, receiver) = mpsc::channel();

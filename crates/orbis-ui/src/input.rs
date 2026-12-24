@@ -40,14 +40,27 @@ pub struct UiModifiers {
 /// Events translated from the windowing/platform layer.
 #[derive(Clone, Debug, PartialEq)]
 pub enum UiEvent {
-    PointerMoved { position: [f32; 2] },
-    PointerButton { button: UiPointerButton, pressed: bool },
-    PointerWheel { delta: [f32; 2] },
-    Key { key: UiKey, pressed: bool },
+    PointerMoved {
+        position: [f32; 2],
+    },
+    PointerButton {
+        button: UiPointerButton,
+        pressed: bool,
+    },
+    PointerWheel {
+        delta: [f32; 2],
+    },
+    Key {
+        key: UiKey,
+        pressed: bool,
+    },
     Text(String),
     ModifiersChanged(UiModifiers),
     Focused(bool),
-    Resized { size: [u32; 2], scale_factor: f64 },
+    Resized {
+        size: [u32; 2],
+        scale_factor: f64,
+    },
 }
 
 /// Snapshot of UI-relevant input state after processing platform events.

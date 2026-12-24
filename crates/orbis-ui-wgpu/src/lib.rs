@@ -54,15 +54,14 @@ pub trait UiWgpuBackend: UiBackend + UiIrBackend {
     fn unregister_texture(&mut self, id: UiTextureId) -> bool;
 }
 
-
 #[cfg(test)]
 mod tests {
     use std::sync::Arc;
 
     use super::{UiWgpuBackend, UiWgpuBackendFactory};
     use orbis_ui::{
-        UiBackend, UiEvent, UiFrameInfo, UiInput, UiInteraction, UiIrBackend,
-        UiPointerButton, UiTextureId, UiTree,
+        UiBackend, UiEvent, UiFrameInfo, UiInput, UiInteraction, UiIrBackend, UiPointerButton,
+        UiTextureId, UiTree,
     };
 
     /// A runtime backend used to validate the toolkit-neutral lifecycle.
@@ -191,7 +190,10 @@ mod tests {
 
         assert_eq!(backend.frame, Some(frame));
         assert_eq!(backend.event_count, 4);
-        assert_eq!(UiBackend::input(&backend).pointer_position, Some([240.0, 180.0]));
+        assert_eq!(
+            UiBackend::input(&backend).pointer_position,
+            Some([240.0, 180.0])
+        );
     }
 
     #[test]

@@ -155,7 +155,7 @@ fn register_materials(
             }),
             ..Default::default()
         };
-        
+
         if let Some((_, scale)) = material.normal_texture.as_ref() {
             desc.normal_scale = *scale;
         }

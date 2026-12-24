@@ -118,7 +118,6 @@ impl MaterialPreviewTarget {
             display_bind_group,
         }
     }
-
 }
 
 struct CachedMaterialPreview {
@@ -236,12 +235,14 @@ impl MaterialPreviewRenderer {
                 },
             ],
         });
-        let display_pipeline_layout = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
-            label: Some("Material Preview UI Display Pipeline Layout"),
-            bind_group_layouts: &[Some(&display_layout)],
-            immediate_size: 0,
-        });
-        let display_shader = device.create_shader_module(wgpu::include_wgsl!("../gpu/shaders/ui_preview.wgsl"));
+        let display_pipeline_layout =
+            device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
+                label: Some("Material Preview UI Display Pipeline Layout"),
+                bind_group_layouts: &[Some(&display_layout)],
+                immediate_size: 0,
+            });
+        let display_shader =
+            device.create_shader_module(wgpu::include_wgsl!("../gpu/shaders/ui_preview.wgsl"));
         let display_pipeline = device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
             label: Some("Material Preview UI Display Pipeline"),
             layout: Some(&display_pipeline_layout),
@@ -286,7 +287,11 @@ impl MaterialPreviewRenderer {
 
     pub(crate) fn ui_texture(
         &self,
-    ) -> Option<(std::sync::Arc<wgpu::Texture>, std::sync::Arc<wgpu::TextureView>, wgpu::Extent3d)> {
+    ) -> Option<(
+        std::sync::Arc<wgpu::Texture>,
+        std::sync::Arc<wgpu::TextureView>,
+        wgpu::Extent3d,
+    )> {
         let material = self.displayed_material?;
         if self.active_material != Some(material) {
             return None;
@@ -342,7 +347,12 @@ impl MaterialPreviewRenderer {
             .cache
             .remove(&material)
             .map(|preview| preview.target)
-            .unwrap_or_else(|| MaterialPreviewTarget::new(&gpu_context.device, &self.display_pipeline.get_bind_group_layout(0)));
+            .unwrap_or_else(|| {
+                MaterialPreviewTarget::new(
+                    &gpu_context.device,
+                    &self.display_pipeline.get_bind_group_layout(0),
+                )
+            });
         let Some(material_bg) = gpu_material.bind_group.as_ref() else {
             return;
         };
@@ -529,29 +539,29 @@ mod tests {
     #[test]
     fn material_preview_keeps_hdr_source_and_exposes_rgba8_display_target() {
         let gpu = crate::test_utils::get_gpu_context_test();
-        let display_layout = gpu.device.create_bind_group_layout(
-            &wgpu::BindGroupLayoutDescriptor {
-                label: Some("Material Preview UI Display Test Layout"),
-                entries: &[
-                    wgpu::BindGroupLayoutEntry {
-                        binding: 0,
-                        visibility: wgpu::ShaderStages::FRAGMENT,
-                        ty: wgpu::BindingType::Sampler(wgpu::SamplerBindingType::Filtering),
-                        count: None,
-                    },
-                    wgpu::BindGroupLayoutEntry {
-                        binding: 1,
-                        visibility: wgpu::ShaderStages::FRAGMENT,
-                        ty: wgpu::BindingType::Texture {
-                            sample_type: wgpu::TextureSampleType::Float { filterable: true },
-                            view_dimension: wgpu::TextureViewDimension::D2,
-                            multisampled: false,
+        let display_layout =
+            gpu.device
+                .create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
+                    label: Some("Material Preview UI Display Test Layout"),
+                    entries: &[
+                        wgpu::BindGroupLayoutEntry {
+                            binding: 0,
+                            visibility: wgpu::ShaderStages::FRAGMENT,
+                            ty: wgpu::BindingType::Sampler(wgpu::SamplerBindingType::Filtering),
+                            count: None,
                         },
-                        count: None,
-                    },
-                ],
-            },
-        );
+                        wgpu::BindGroupLayoutEntry {
+                            binding: 1,
+                            visibility: wgpu::ShaderStages::FRAGMENT,
+                            ty: wgpu::BindingType::Texture {
+                                sample_type: wgpu::TextureSampleType::Float { filterable: true },
+                                view_dimension: wgpu::TextureViewDimension::D2,
+                                multisampled: false,
+                            },
+                            count: None,
+                        },
+                    ],
+                });
 
         let target = super::MaterialPreviewTarget::new(gpu.device, &display_layout);
 
