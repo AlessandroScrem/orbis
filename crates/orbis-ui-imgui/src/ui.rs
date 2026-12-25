@@ -119,14 +119,18 @@ impl Ui for ImguiUi<'_> {
             .window(&desc.title)
             .resizable(desc.resizable)
             .movable(desc.movable)
-            .collapsible(desc.collapsible)
-            .size_constraints([self.min_panel_width, -1.0], [f32::MAX, -1.0]);
+            .collapsible(desc.collapsible);
         if let Some(size) = desc.size {
             window = window.size(size, imgui::Condition::FirstUseEver);
         }
         if let Some(position) = desc.position {
             window = window.position(position, imgui::Condition::FirstUseEver);
         }
+        let mut min_size = self.ui.clone_style().window_min_size;
+        min_size[0] = self.min_panel_width;
+        let _min_size = self
+            .ui
+            .push_style_var(imgui::StyleVar::WindowMinSize(min_size));
         window.build(|| self.nested(content));
     }
 
