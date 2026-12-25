@@ -251,12 +251,6 @@ pub enum UiInteraction {
 /// Backends are responsible for layout, hit testing, hover state, tooltips,
 /// focus, and translating native toolkit responses into these interactions.
 pub trait UiIrBackend {
-    /// Initializes backend-specific panel layout once, before the first rendered frame.
-    ///
-    /// Immediate-mode backends still submit their widgets every frame; this hook is
-    /// reserved for persistent layout state such as docking nodes and initial sizes.
-    fn initialize(&mut self, _tree: &UiTree, _frame: crate::UiFrameInfo) {}
-
     /// Renders the declarative tree and returns semantic interactions for this frame.
     fn render(&mut self, tree: &UiTree) -> Vec<UiInteraction>;
 }
