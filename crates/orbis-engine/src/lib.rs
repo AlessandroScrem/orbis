@@ -214,6 +214,15 @@ macro_rules! project_path {
     };
 }
 
+#[cfg(all(test, debug_assertions))]
+mod asset_path_tests {
+    #[test]
+    fn resolves_runtime_ibl_source_from_workspace_assets() {
+        let path = super::asset_path("core/Cannon_Exterior.hdr");
+        assert!(path.is_file(), "IBL source asset not found: {}", path.display());
+    }
+}
+
 pub(crate) mod colors {
     pub const CYAN_COLOR: [f32; 3] = [0.0, 1.0, 1.0];
     pub const GREEN_COLOR: [f32; 3] = [0.2, 0.8, 0.3];
