@@ -255,7 +255,7 @@ pub trait UiIrBackend {
     ///
     /// Immediate-mode backends still submit their widgets every frame; this hook is
     /// reserved for persistent layout state such as docking nodes and initial sizes.
-    fn initialize(&mut self, tree: &UiTree, frame: crate::UiFrameInfo);
+    fn initialize(&mut self, _tree: &UiTree, _frame: crate::UiFrameInfo) {}
 
     /// Renders the declarative tree and returns semantic interactions for this frame.
     fn render(&mut self, tree: &UiTree) -> Vec<UiInteraction>;
