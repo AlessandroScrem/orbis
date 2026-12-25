@@ -73,7 +73,6 @@ pub(super) struct ImguiUi<'ui> {
     horizontal: bool,
     has_item: bool,
     codicon_font: imgui::FontId,
-    min_panel_width: f32,
 }
 
 impl<'ui> ImguiUi<'ui> {
@@ -82,7 +81,6 @@ impl<'ui> ImguiUi<'ui> {
         textures: &'ui HashMap<UiTextureId, imgui::TextureId>,
         input: UiInput,
         codicon_font: imgui::FontId,
-        min_panel_width: f32,
     ) -> Self {
         Self {
             ui,
@@ -91,7 +89,6 @@ impl<'ui> ImguiUi<'ui> {
             horizontal: false,
             has_item: false,
             codicon_font,
-            min_panel_width,
         }
     }
 
@@ -101,7 +98,6 @@ impl<'ui> ImguiUi<'ui> {
             self.textures,
             self.input,
             self.codicon_font,
-            self.min_panel_width,
         );
         content(&mut nested);
     }
@@ -132,11 +128,6 @@ impl Ui for ImguiUi<'_> {
         if let Some(position) = desc.position {
             window = window.position(position, imgui::Condition::FirstUseEver);
         }
-        let mut min_size = self.ui.clone_style().window_min_size;
-        min_size[0] = self.min_panel_width;
-        let _min_size = self
-            .ui
-            .push_style_var(imgui::StyleVar::WindowMinSize(min_size));
         window.build(|| self.nested(content));
     }
 
@@ -147,7 +138,6 @@ impl Ui for ImguiUi<'_> {
             self.textures,
             self.input,
             self.codicon_font,
-            self.min_panel_width,
         );
             nested.horizontal = true;
             content(&mut nested);
@@ -190,7 +180,6 @@ impl Ui for ImguiUi<'_> {
             self.textures,
             self.input,
             self.codicon_font,
-            self.min_panel_width,
         );
             content(&mut nested, true);
         } else {
@@ -199,7 +188,6 @@ impl Ui for ImguiUi<'_> {
             self.textures,
             self.input,
             self.codicon_font,
-            self.min_panel_width,
         );
             content(&mut nested, false);
         }
@@ -223,7 +211,6 @@ impl Ui for ImguiUi<'_> {
             self.textures,
             self.input,
             self.codicon_font,
-            self.min_panel_width,
         );
         nested.horizontal = self.horizontal;
         nested.has_item = self.has_item;
