@@ -476,7 +476,7 @@ impl UiWgpuBackend for EguiBackend {
         view: &Arc<wgpu::TextureView>,
         _extent: wgpu::Extent3d,
     ) -> Option<UiTextureId> {
-        Self::register_ui_texture_inner(self, device, texture, view, extent)
+        Self::register_ui_texture_inner(self, device, texture, view, _extent)
     }
 
     fn update_texture(
@@ -487,7 +487,7 @@ impl UiWgpuBackend for EguiBackend {
         view: &Arc<wgpu::TextureView>,
         _extent: wgpu::Extent3d,
     ) -> bool {
-        Self::update_ui_texture_inner(self, device, id, texture, view, extent)
+        Self::update_ui_texture_inner(self, device, id, texture, view, _extent)
     }
 
     fn unregister_texture(&mut self, id: UiTextureId) -> bool {
