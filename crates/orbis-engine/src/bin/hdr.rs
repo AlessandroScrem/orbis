@@ -5,10 +5,10 @@ use stb_image::image::{LoadResult, load};
 use std::time::Instant;
 
 fn main() {
-    let path = orbis_engine::asset_path!("core/clarens_night_02_2k.hdr");
+    let path = orbis_engine::asset_path("core/clarens_night_02_2k.hdr");
 
     // --- image-rs ---
-    let dyn_img = ImageReader::open(path)
+    let dyn_img = ImageReader::open(&path)
         .expect("Failed to open HDR file")
         .with_guessed_format()
         .expect("Failed to guess format")
@@ -57,7 +57,7 @@ fn main() {
 
     // --- stb_image ---
     let start = Instant::now();
-    match load(path) {
+    match load(path.to_str().expect("asset path must be valid UTF-8")) {
         LoadResult::ImageF32(img) => {
             let duration = start.elapsed();
             println!("stb_image decode: {:.2?}", duration);
