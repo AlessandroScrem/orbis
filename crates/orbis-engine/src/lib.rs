@@ -145,11 +145,32 @@ impl<A: Application> Engine<A> {
     }
 }
 
-/// Resolves a path inside the engine crate's asset directory.
+/// Resolves a runtime asset from the packaged executable or the workspace.
 pub fn asset_path(path: impl AsRef<std::path::Path>) -> std::path::PathBuf {
-    std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("assets")
-        .join(path)
+    use std::path::{Path, PathBuf};
+
+    let path = path.as_ref();
+    let executable_assets = std::env::current_exe()
+        .ok()
+        .and_then(|executable| executable.parent().map(|parent| parent.join("assets")));
+
+    if let Some(assets_dir) = executable_assets.as_ref().filter(|dir| dir.is_dir()) {
+        return assets_dir.join(path);
+    }
+
+    #[cfg(debug_assertions)]
+    {
+        Path::new(env!("ORBIS_WORKSPACE_DIR"))
+            .join("assets")
+            .join(path)
+    }
+
+    #[cfg(not(debug_assertions))]
+    {
+        executable_assets
+            .unwrap_or_else(|| PathBuf::from("assets"))
+            .join(path)
+    }
 }
 
 /// Resolves a path relative to the engine crate directory.
@@ -171,14 +192,14 @@ macro_rules! impl_debug_drop {
 #[macro_export]
 macro_rules! asset_bytes {
     ($path:expr) => {
-        include_bytes!(concat!(env!("CARGO_MANIFEST_DIR"), "/assets/", $path))
+        include_bytes!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../assets/", $path))
     };
 }
 
 #[macro_export]
 macro_rules! asset_path {
     ($path:expr) => {
-        concat!(env!("CARGO_MANIFEST_DIR"), "/assets/", $path)
+        concat!(env!("CARGO_MANIFEST_DIR"), "/../../assets/", $path)
     };
 }
 
