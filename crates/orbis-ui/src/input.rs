@@ -7,6 +7,21 @@ pub enum UiPointerButton {
     Other(u16),
 }
 
+/// Mouse cursor requested by a UI backend.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum UiCursor {
+    Arrow,
+    Hidden,
+    Text,
+    Hand,
+    Move,
+    ResizeHorizontal,
+    ResizeVertical,
+    ResizeNesw,
+    ResizeNwse,
+    NotAllowed,
+}
+
 /// Keyboard keys needed by UI navigation and shortcuts.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum UiKey {
@@ -67,6 +82,7 @@ pub enum UiEvent {
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct UiInput {
     pub pointer_position: Option<[f32; 2]>,
+    pub cursor: Option<UiCursor>,
     /// Scale from logical pointer coordinates to framebuffer pixels.
     pub scale_factor: f32,
     pub primary_down: bool,
@@ -82,6 +98,7 @@ impl Default for UiInput {
     fn default() -> Self {
         Self {
             pointer_position: None,
+            cursor: None,
             scale_factor: 1.0,
             primary_down: false,
             secondary_down: false,

@@ -14,9 +14,10 @@ pub use assets::{AssetStore, MaterialId, TextureId};
 pub use engine::statistics::EngineUiSnapshot;
 pub use engine::{Application, EngineRequestSink};
 pub use orbis_ui::{
-    UiEvent, UiFrameInfo, UiInput, UiInteraction, UiKey, UiModifiers, UiPointerButton, UiTextureId,
+    UiCursor,UiEvent, UiFrameInfo, UiInput, UiInteraction, UiKey, UiModifiers, UiPointerButton, UiTextureId,
     UiTree,
 };
+
 pub use orbis_ui_wgpu::UiWgpuBackendFactory;
 
 pub use bounding_box::BoundingBox;

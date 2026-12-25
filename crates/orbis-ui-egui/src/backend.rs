@@ -276,6 +276,8 @@ impl EguiBackend {
             }
         });
 
+        self.input.cursor = Some(egui_cursor(output.platform_output.cursor_icon));
+
         self.pixels_per_point = output.pixels_per_point;
         self.physical_size = [
             (self.logical_size[0] * self.scale_factor).round().max(1.0) as u32,
@@ -1123,6 +1125,25 @@ fn egui_key(key: UiKey) -> Option<Key> {
             _ => None,
         },
         UiKey::Other(_) => None,
+    }
+}
+
+fn egui_cursor(cursor: egui::CursorIcon) -> orbis_ui::UiCursor {
+    use egui::CursorIcon;
+    use orbis_ui::UiCursor;
+
+    match cursor {
+        CursorIcon::Default => UiCursor::Arrow,
+        CursorIcon::None => UiCursor::Hidden,
+        CursorIcon::Text => UiCursor::Text,
+        CursorIcon::PointingHand => UiCursor::Hand,
+        CursorIcon::Move | CursorIcon::AllScroll => UiCursor::Move,
+        CursorIcon::ResizeHorizontal | CursorIcon::ResizeColumn => UiCursor::ResizeHorizontal,
+        CursorIcon::ResizeVertical | CursorIcon::ResizeRow => UiCursor::ResizeVertical,
+        CursorIcon::ResizeNeSw => UiCursor::ResizeNesw,
+        CursorIcon::ResizeNwSe => UiCursor::ResizeNwse,
+        CursorIcon::NotAllowed | CursorIcon::NoDrop => UiCursor::NotAllowed,
+        _ => UiCursor::Arrow,
     }
 }
 
