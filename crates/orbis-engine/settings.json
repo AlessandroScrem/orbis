@@ -1,6 +1,14 @@
 {
   "recent_files": [
     {
+      "name": "USDShaderBall.json",
+      "path": "C:\\Users\\aless\\source\\Rust\\wgpu\\orbis\\crates\\orbis-engine\\assets\\USDShaderBall.json"
+    },
+    {
+      "name": "sample.json",
+      "path": "C:\\Users\\aless\\source\\Rust\\wgpu\\orbis\\crates\\orbis-engine\\assets\\sample.json"
+    },
+    {
       "name": "scena1.json",
       "path": "C:\\Users\\aless\\source\\Rust\\wgpu\\orbis\\crates\\orbis-engine\\assets\\scena1.json"
     }

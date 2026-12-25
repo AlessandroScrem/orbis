@@ -75,7 +75,7 @@ jobs:
           else
             cp target/release/orbis dist/package/
           fi
-          cp -R crates/orbis-engine/assets dist/package/assets
+          cp -R target/release/assets dist/package/assets
           cp LICENSE-MIT.txt README.md dist/package/
           tar -czf "dist/orbis-${PLATFORM}.tar.gz" -C dist/package .
 

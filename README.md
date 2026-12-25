@@ -107,7 +107,7 @@ uses `imgui`. Docking is currently an ImGui-specific feature and is not part of
 the toolkit-independent UI interface.
 
 ## Screenshots
-![Editor](/crates/orbis-engine/assets/screenshots/Screenshot_173856.jpg?raw=true "Editor!")
+![Editor](/screenshots/Screenshot_173856.jpg?raw=true "Editor!")
 
 ## Known issues
 | Fixed    | Prioriry |              Description                                                   |
