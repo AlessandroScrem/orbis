@@ -1,4 +1,5 @@
 use std::collections::HashMap;
+use std::ffi::CString;
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -143,11 +144,13 @@ pub(super) struct ImguiBackend {
     input: UiInput,
     codicon_font: imgui::FontId,
     region_selection_start: Option<[f32; 2]>,
+    pending_dock_layout: Option<()>,
 }
 
 impl ImguiBackend {
     pub(super) fn new(device: &Device, queue: &Queue, texture_format: TextureFormat) -> Self {
         let mut context = imgui::Context::create();
+        context.set_ini_filename(None);
         context.io_mut().config_flags |=
             imgui::ConfigFlags::DOCKING_ENABLE | imgui::ConfigFlags::VIEWPORTS_ENABLE;
         let codicon_font = configure_fonts(&mut context);
@@ -160,6 +163,7 @@ impl ImguiBackend {
             input: UiInput::default(),
             codicon_font,
             region_selection_start: None,
+            pending_dock_layout: Some(()),
         }
     }
 
@@ -268,6 +272,108 @@ impl ImguiBackend {
 
     fn unregister_texture(&mut self, id: UiTextureId) -> bool {
         self.renderer.unregister_texture(id)
+    }
+
+
+    fn render_tree(&mut self, tree: &orbis_ui::UiTree) -> Vec<orbis_ui::UiInteraction> {
+        let ImguiBackend {
+            context,
+            renderer,
+            input,
+            codicon_font,
+            region_selection_start,
+            pending_dock_layout,
+        } = self;
+        let input = orbis_ui::UiInput {
+            pointer_captured: context.io().want_capture_mouse,
+            keyboard_captured: context.io().want_capture_keyboard,
+            ..*input
+        };
+        let display_size = context.io().display_size;
+        let initialize_layout = pending_dock_layout.take().is_some();
+        if initialize_layout {
+            context.style_mut().window_min_size[0] = display_size[0] * LEFT_PANEL_RATIO;
+        }
+        let native_ui = context.frame();
+        let dockspace_id = unsafe {
+            imgui::sys::igDockSpaceOverViewport(
+                imgui::sys::igGetMainViewport(),
+                imgui::sys::ImGuiDockNodeFlags_PassthruCentralNode as i32,
+                std::ptr::null(),
+            )
+        };
+        if initialize_layout {
+            initialize_default_dock_layout(dockspace_id, display_size);
+        }
+        let mut ui = super::ui::ImguiUi::new(
+            native_ui,
+            &renderer.textures,
+            input,
+            *codicon_font,
+        );
+        super::ui::render_ir(&mut ui, tree, region_selection_start)
+    }
+}
+
+const LEFT_PANEL_RATIO: f32 = 0.22;
+const RIGHT_PANEL_RATIO: f32 = LEFT_PANEL_RATIO / (1.0 - LEFT_PANEL_RATIO);
+
+fn initialize_default_dock_layout(dockspace_id: u32, size: [f32; 2]) {
+    let size = imgui::sys::ImVec2 {
+        x: size[0].max(1.0),
+        y: size[1].max(1.0),
+    };
+
+    // DockBuilder is an internal Dear ImGui API exposed by the docking build.
+    // Keep the unsafe FFI calls isolated here and run them only once per backend.
+    unsafe {
+        imgui::sys::igDockBuilderRemoveNode(dockspace_id);
+        imgui::sys::igDockBuilderAddNode(
+            dockspace_id,
+            imgui::sys::ImGuiDockNodeFlags_DockSpace,
+        );
+        imgui::sys::igDockBuilderSetNodeSize(dockspace_id, size);
+
+        let mut left = 0;
+        let mut remaining = 0;
+        imgui::sys::igDockBuilderSplitNode(
+            dockspace_id,
+            imgui::sys::ImGuiDir_Left,
+            LEFT_PANEL_RATIO,
+            &mut left,
+            &mut remaining,
+        );
+
+        let mut right = 0;
+        let mut center = 0;
+        imgui::sys::igDockBuilderSplitNode(
+            remaining,
+            imgui::sys::ImGuiDir_Right,
+            RIGHT_PANEL_RATIO,
+            &mut right,
+            &mut center,
+        );
+
+        let mut properties = 0;
+        let mut entities = 0;
+        imgui::sys::igDockBuilderSplitNode(
+            left,
+            imgui::sys::ImGuiDir_Down,
+            0.45,
+            &mut properties,
+            &mut entities,
+        );
+
+        for (title, node_id) in [
+            ("Entities", entities),
+            ("Properties", properties),
+            ("Settings", right),
+        ] {
+            let title = CString::new(title).expect("panel title has no NUL bytes");
+            imgui::sys::igDockBuilderDockWindow(title.as_ptr(), node_id);
+        }
+
+        imgui::sys::igDockBuilderFinish(dockspace_id);
     }
 }
 
@@ -385,22 +491,7 @@ impl orbis_ui::UiBackend for ImguiBackend {
 
 impl orbis_ui::UiIrBackend for ImguiBackend {
     fn render(&mut self, tree: &orbis_ui::UiTree) -> Vec<orbis_ui::UiInteraction> {
-        let ImguiBackend {
-            context,
-            renderer,
-            input,
-            codicon_font,
-            region_selection_start,
-        } = self;
-        let input = orbis_ui::UiInput {
-            pointer_captured: context.io().want_capture_mouse,
-            keyboard_captured: context.io().want_capture_keyboard,
-            ..*input
-        };
-        let native_ui = context.frame();
-        native_ui.dockspace_over_main_viewport();
-        let mut ui = super::ui::ImguiUi::new(native_ui, &renderer.textures, input, *codicon_font);
-        super::ui::render_ir(&mut ui, tree, region_selection_start)
+        self.render_tree(tree)
     }
 }
 
