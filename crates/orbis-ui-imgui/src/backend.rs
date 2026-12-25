@@ -306,6 +306,9 @@ impl ImguiBackend {
     }
 }
 
+const LEFT_PANEL_RATIO: f32 = 0.22;
+const RIGHT_PANEL_RATIO: f32 = LEFT_PANEL_RATIO / (1.0 - LEFT_PANEL_RATIO);
+
 fn initialize_default_dock_layout(dockspace_id: u32, size: [f32; 2]) {
     let size = imgui::sys::ImVec2 {
         x: size[0].max(1.0),
@@ -327,7 +330,7 @@ fn initialize_default_dock_layout(dockspace_id: u32, size: [f32; 2]) {
         imgui::sys::igDockBuilderSplitNode(
             dockspace_id,
             imgui::sys::ImGuiDir_Left,
-            0.22,
+            LEFT_PANEL_RATIO,
             &mut left,
             &mut remaining,
         );
@@ -337,7 +340,7 @@ fn initialize_default_dock_layout(dockspace_id: u32, size: [f32; 2]) {
         imgui::sys::igDockBuilderSplitNode(
             remaining,
             imgui::sys::ImGuiDir_Right,
-            0.25,
+            RIGHT_PANEL_RATIO,
             &mut right,
             &mut center,
         );
