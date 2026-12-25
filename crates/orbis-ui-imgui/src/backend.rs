@@ -144,7 +144,6 @@ pub(super) struct ImguiBackend {
     input: UiInput,
     codicon_font: imgui::FontId,
     region_selection_start: Option<[f32; 2]>,
-    layout_initialized: bool,
 }
 
 impl ImguiBackend {
@@ -157,13 +156,22 @@ impl ImguiBackend {
         set_dark_theme_colors(context.style_mut());
         let renderer = ImguiRenderer::new(&mut context, device, queue, texture_format);
 
+        // Create the default dock layout as part of backend construction.
+        // The viewport will resize the dockspace to the actual surface size on its first frame.
+        context.io_mut().display_size = [1280.0, 720.0];
+        context.io_mut().delta_time = 1.0 / 60.0;
+        let ui = context.frame();
+        let dockspace_id = ui.dockspace_over_main_viewport();
+        initialize_default_dock_layout(dockspace_id, [1280.0, 720.0]);
+        drop(ui);
+        let _ = context.render();
+
         Self {
             context,
             renderer,
             input: UiInput::default(),
             codicon_font,
             region_selection_start: None,
-            layout_initialized: false,
         }
     }
 
@@ -275,24 +283,7 @@ impl ImguiBackend {
     }
 }
 
-fn initialize_default_dock_layout(
-    dockspace_id: imgui::Id,
-    size: [f32; 2],
-    tree: &orbis_ui::UiTree,
-) {
-    let has_panel = |title: &str| {
-        tree.roots.iter().any(|node| {
-            matches!(&node.kind, orbis_ui::UiNodeKind::Panel { title: panel_title, .. } if panel_title == title)
-        })
-    };
-
-    if !["Entities", "Properties", "Settings"]
-        .into_iter()
-        .all(has_panel)
-    {
-        return;
-    }
-
+fn initialize_default_dock_layout(dockspace_id: imgui::Id, size: [f32; 2]) {
     let size = imgui::sys::ImVec2 {
         x: size[0].max(1.0),
         y: size[1].max(1.0),
@@ -464,19 +455,6 @@ impl orbis_ui::UiBackend for ImguiBackend {
 }
 
 impl orbis_ui::UiIrBackend for ImguiBackend {
-    fn initialize(&mut self, tree: &orbis_ui::UiTree, frame: orbis_ui::UiFrameInfo) {
-        if self.layout_initialized {
-            return;
-        }
-
-        let ui = self.context.frame();
-        let dockspace_id = ui.dockspace_over_main_viewport();
-        initialize_default_dock_layout(dockspace_id, frame.logical_size, tree);
-        drop(ui);
-        let _ = self.context.render();
-        self.layout_initialized = true;
-    }
-
     fn render(&mut self, tree: &orbis_ui::UiTree) -> Vec<orbis_ui::UiInteraction> {
         let ImguiBackend {
             context,
