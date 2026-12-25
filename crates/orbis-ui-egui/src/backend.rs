@@ -27,11 +27,14 @@ struct EguiPanelLayout {
     right_panel_ratio: f32,
 }
 
+const LEFT_PANEL_RATIO: f32 = 0.22;
+const RIGHT_PANEL_RATIO: f32 = LEFT_PANEL_RATIO / (1.0 - LEFT_PANEL_RATIO);
+
 impl Default for EguiPanelLayout {
     fn default() -> Self {
         Self {
-            left_panel_ratio: 0.22,
-            right_panel_ratio: 0.25,
+            left_panel_ratio: LEFT_PANEL_RATIO,
+            right_panel_ratio: RIGHT_PANEL_RATIO,
         }
     }
 }
