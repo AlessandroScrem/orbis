@@ -237,7 +237,16 @@ impl ImguiBackend {
         queue: &Queue,
     ) -> Result<(), String> {
         self.renderer
-            .render(&mut self.context, encoder, target, device, queue)
+            .render(&mut self.context, encoder, target, device, queue)?;
+
+        self.input.cursor = Some(
+            self.context
+                .mouse_cursor()
+                .map(imgui_cursor)
+                .unwrap_or(orbis_ui::UiCursor::Hidden),
+        );
+
+        Ok(())
     }
 
     fn input(&self) -> UiInput {
@@ -288,12 +297,6 @@ impl ImguiBackend {
         let input = orbis_ui::UiInput {
             pointer_captured: context.io().want_capture_mouse,
             keyboard_captured: context.io().want_capture_keyboard,
-            cursor: Some(
-                context
-                    .mouse_cursor()
-                    .map(imgui_cursor)
-                    .unwrap_or(orbis_ui::UiCursor::Hidden),
-            ),
             ..*input
         };
 
