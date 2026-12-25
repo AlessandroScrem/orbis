@@ -280,8 +280,7 @@ impl EguiBackend {
         interactions
     }
 
-
-        fn handle_event_inner(&mut self, event: UiEvent) {
+    fn handle_event_inner(&mut self, event: UiEvent) {
         match event {
             UiEvent::PointerMoved { position } => {
                 self.events
@@ -345,24 +344,22 @@ impl EguiBackend {
         }
     }
 
-        fn begin_frame_inner(&mut self, frame: UiFrameInfo) {
+    fn begin_frame_inner(&mut self, frame: UiFrameInfo) {
         self.delta_seconds = frame.delta_seconds;
         self.logical_size = frame.logical_size;
         self.scale_factor = frame.scale_factor;
         self.input.scale_factor = frame.scale_factor;
     }
 
-        fn input_inner(&self) -> UiInput {
+    fn input_inner(&self) -> UiInput {
         self.input
     }
-
 
     fn render_tree_inner(&mut self, tree: &UiTree) -> Vec<UiInteraction> {
         self.run_tree(tree)
     }
 
-
-        fn render_gpu_inner(
+    fn render_gpu_inner(
         &mut self,
         encoder: &mut wgpu::CommandEncoder,
         target: &wgpu::TextureView,
@@ -402,7 +399,7 @@ impl EguiBackend {
         Ok(())
     }
 
-        fn register_ui_texture_inner(
+    fn register_ui_texture_inner(
         &mut self,
         device: &wgpu::Device,
         texture: &Arc<wgpu::Texture>,
@@ -414,7 +411,7 @@ impl EguiBackend {
             .then_some(id)
     }
 
-        fn update_ui_texture_inner(
+    fn update_ui_texture_inner(
         &mut self,
         device: &wgpu::Device,
         id: UiTextureId,
@@ -429,7 +426,7 @@ impl EguiBackend {
         self.register_texture_inner(device, id, texture, view)
     }
 
-        fn unregister_ui_texture_inner(&mut self, id: UiTextureId) -> bool {
+    fn unregister_ui_texture_inner(&mut self, id: UiTextureId) -> bool {
         let Some(existing) = self.textures.remove(&id) else {
             return false;
         };
