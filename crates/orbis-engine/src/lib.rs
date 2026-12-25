@@ -154,8 +154,12 @@ pub fn asset_path(path: impl AsRef<std::path::Path>) -> std::path::PathBuf {
         .ok()
         .and_then(|executable| executable.parent().map(|parent| parent.join("assets")));
 
-    if let Some(assets_dir) = executable_assets.as_ref().filter(|dir| dir.is_dir()) {
-        return assets_dir.join(path);
+    if let Some(asset_path) = executable_assets
+        .as_ref()
+        .map(|assets_dir| assets_dir.join(path))
+        .filter(|asset_path| asset_path.is_file())
+    {
+        return asset_path;
     }
 
     #[cfg(debug_assertions)]
