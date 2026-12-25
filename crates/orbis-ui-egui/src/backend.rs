@@ -275,7 +275,7 @@ impl EguiBackend {
         // temporarily fail to provide a frame (e.g. during startup or resize); dropping a
         // full allocation here would make the next partial atlas update panic in egui-wgpu.
         self.texture_delta.append(output.textures_delta);
-        self.input.pointer_captured = self.context.egui_is_using_pointer();
+        self.input.pointer_captured = self.context.egui_wants_pointer_input();
         self.input.keyboard_captured = self.context.egui_wants_keyboard_input();
         interactions
     }
@@ -317,8 +317,7 @@ impl EguiBackend {
                     modifiers: egui_modifiers(self.input.modifiers),
                 });
             }
-            UiEvent::Key { key, pressed } => {
-                if let Some(key) = egui_key(key) {
+            UiEvent::Key { key, pressed } => {                if let Some(key) = egui_key(key) {
                     self.events.push(Event::Key {
                         key,
                         physical_key: None,
@@ -637,8 +636,7 @@ fn render_node_in_ui(
                             child,
                             textures,
                             interactions,
-                            region_start,
-                            scale_factor,
+                            region_start,                            scale_factor,
                         );
                     });
                 }
@@ -957,8 +955,7 @@ fn render_node_in_ui(
             emit_edit_state(&response, node, interactions);
         }
         UiNodeKind::ColorEdit4 { label, value } => {
-            let mut rgba = *value;
-            let response = ui
+            let mut rgba = *value;            let response = ui
                 .horizontal(|ui| {
                     ui.label(label);
                     ui.color_edit_button_rgba_unmultiplied(&mut rgba)
