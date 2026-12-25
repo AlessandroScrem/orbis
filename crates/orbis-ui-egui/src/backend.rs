@@ -11,7 +11,7 @@ use orbis_ui::{
     UiModifiers, UiNode, UiNodeKind, UiPointerButton, UiTextureId, UiTextureIdAllocator, UiTree,
     UiValue,
 };
-use orbis_ui_wgpu::{UiWgpuBackend, UiWgpuBackendFactory};
+use orbis_ui_wgpu::UiWgpuBackend;
 
 struct RegisteredTexture {
     native_id: TextureId,
