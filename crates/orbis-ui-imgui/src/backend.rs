@@ -291,21 +291,21 @@ impl ImguiBackend {
 
     fn render_tree(&mut self, tree: &orbis_ui::UiTree) -> Vec<orbis_ui::UiInteraction> {
         let ImguiBackend {
-                    context,
-                    renderer,
-                    input,
-                    codicon_font,
-                    region_selection_start,
-                } = self;
-                let input = orbis_ui::UiInput {
-                    pointer_captured: context.io().want_capture_mouse,
-                    keyboard_captured: context.io().want_capture_keyboard,
-                    ..*input
-                };
-                let native_ui = context.frame();
-                native_ui.dockspace_over_main_viewport();
-                let mut ui = super::ui::ImguiUi::new(native_ui, &renderer.textures, input, *codicon_font);
-                super::ui::render_ir(&mut ui, tree, region_selection_start)
+            context,
+            renderer,
+            input,
+            codicon_font,
+            region_selection_start,
+        } = self;
+        let input = orbis_ui::UiInput {
+            pointer_captured: context.io().want_capture_mouse,
+            keyboard_captured: context.io().want_capture_keyboard,
+            ..*input
+        };
+        let native_ui = context.frame();
+        native_ui.dockspace_over_main_viewport();
+        let mut ui = super::ui::ImguiUi::new(native_ui, &renderer.textures, input, *codicon_font);
+        super::ui::render_ir(&mut ui, tree, region_selection_start)
     }
 }
 
