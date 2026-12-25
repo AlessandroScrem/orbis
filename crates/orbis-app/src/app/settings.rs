@@ -87,6 +87,13 @@ impl Settings {
             }
         }
 
+        let previous_count = settings.recent_files.len();
+        let mut seen = std::collections::HashSet::new();
+        settings
+            .recent_files
+            .retain(|recent| seen.insert(recent.path.clone()));
+        migrated |= settings.recent_files.len() != previous_count;
+
         if migrated {
             log::info!("Migrated recent-file paths to paths relative to the assets directory");
             if let Err(error) = settings.save() {
