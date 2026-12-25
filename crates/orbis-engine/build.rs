@@ -1,7 +1,7 @@
 use std::{env, fs, path::{Path, PathBuf}};
 
 fn main() {
-    let manifest_dir = PathBuf::from(std::env::var("CARGO_MANIFEST_DIR").unwrap());
+    let manifest_dir = PathBuf::from(env::var("CARGO_MANIFEST_DIR").unwrap());
 
     let workspace_dir = manifest_dir
         .parent()
@@ -9,6 +9,7 @@ fn main() {
         .expect("Could not find workspace root");
 
     let assets_dir = workspace_dir.join("assets");
+    println!("cargo:rustc-env=ORBIS_WORKSPACE_DIR={}", workspace_dir.display());
 
     let out_dir = env::var("OUT_DIR").unwrap();
     let dest_path = Path::new(&out_dir).join("static_textures.rs");
@@ -23,9 +24,9 @@ fn main() {
     ];
 
     for (var_name, path) in textures {
-        println!("cargo:rerun-if-changed={:?}", path);
+        println!("cargo:rerun-if-changed={}", path.display());
 
-        let img = image::open(path).expect("Failed to open image").to_rgba8();
+        let img = image::open(&path).expect("Failed to open image").to_rgba8();
 
         let (width, height) = img.dimensions();
         let data = img.into_raw();
