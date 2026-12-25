@@ -73,6 +73,7 @@ pub(super) struct ImguiUi<'ui> {
     horizontal: bool,
     has_item: bool,
     codicon_font: imgui::FontId,
+    min_panel_width: f32,
 }
 
 impl<'ui> ImguiUi<'ui> {
@@ -81,6 +82,7 @@ impl<'ui> ImguiUi<'ui> {
         textures: &'ui HashMap<UiTextureId, imgui::TextureId>,
         input: UiInput,
         codicon_font: imgui::FontId,
+        min_panel_width: f32,
     ) -> Self {
         Self {
             ui,
@@ -89,11 +91,12 @@ impl<'ui> ImguiUi<'ui> {
             horizontal: false,
             has_item: false,
             codicon_font,
+            min_panel_width,
         }
     }
 
     fn nested(&self, content: &mut dyn FnMut(&mut dyn Ui)) {
-        let mut nested = Self::new(self.ui, self.textures, self.input, self.codicon_font);
+        let mut nested = Self::new(self.ui, self.textures, self.input, self.codicon_font, self.min_panel_width);
         content(&mut nested);
     }
 
@@ -116,7 +119,8 @@ impl Ui for ImguiUi<'_> {
             .window(&desc.title)
             .resizable(desc.resizable)
             .movable(desc.movable)
-            .collapsible(desc.collapsible);
+            .collapsible(desc.collapsible)
+            .size_constraints([self.min_panel_width, -1.0], [f32::MAX, -1.0]);
         if let Some(size) = desc.size {
             window = window.size(size, imgui::Condition::FirstUseEver);
         }
@@ -128,7 +132,7 @@ impl Ui for ImguiUi<'_> {
 
     fn horizontal(&mut self, content: &mut dyn FnMut(&mut dyn Ui)) {
         self.ui.group(|| {
-            let mut nested = Self::new(self.ui, self.textures, self.input, self.codicon_font);
+            let mut nested = Self::new(self.ui, self.textures, self.input, self.codicon_font, self.min_panel_width);
             nested.horizontal = true;
             content(&mut nested);
         });
@@ -165,10 +169,10 @@ impl Ui for ImguiUi<'_> {
             .ui
             .is_item_clicked_with_button(imgui::MouseButton::Left);
         if let Some(_token) = opened {
-            let mut nested = Self::new(self.ui, self.textures, self.input, self.codicon_font);
+            let mut nested = Self::new(self.ui, self.textures, self.input, self.codicon_font, self.min_panel_width);
             content(&mut nested, true);
         } else {
-            let mut nested = Self::new(self.ui, self.textures, self.input, self.codicon_font);
+            let mut nested = Self::new(self.ui, self.textures, self.input, self.codicon_font, self.min_panel_width);
             content(&mut nested, false);
         }
         clicked
@@ -186,7 +190,7 @@ impl Ui for ImguiUi<'_> {
 
     fn with_id(&mut self, id: &str, content: &mut dyn FnMut(&mut dyn Ui)) {
         let _id = self.ui.push_id(id);
-        let mut nested = Self::new(self.ui, self.textures, self.input, self.codicon_font);
+        let mut nested = Self::new(self.ui, self.textures, self.input, self.codicon_font, self.min_panel_width);
         nested.horizontal = self.horizontal;
         nested.has_item = self.has_item;
         content(&mut nested);
