@@ -162,11 +162,17 @@ pub fn asset_path(path: impl AsRef<std::path::Path>) -> std::path::PathBuf {
         return asset_path;
     }
 
+    let workspace_asset = Path::new(env!("ORBIS_WORKSPACE_DIR"))
+        .join("assets")
+        .join(path);
+
+    if workspace_asset.is_file() {
+        return workspace_asset;
+    }
+
     #[cfg(debug_assertions)]
     {
-        Path::new(env!("ORBIS_WORKSPACE_DIR"))
-            .join("assets")
-            .join(path)
+        workspace_asset
     }
 
     #[cfg(not(debug_assertions))]
