@@ -83,7 +83,7 @@ impl Settings {
             let normalized_path = if stored_path.is_absolute() || stored_path.starts_with("assets") {
                 normalize_recent_path(&stored_path)
             } else {
-                normalize_recent_path(&executable_dir().join(stored_path))
+                normalize_recent_path(&executable_dir().join(&stored_path))
             };
             if normalized_path != stored_path {
                 recent.path = normalized_path.to_string_lossy().into_owned();
