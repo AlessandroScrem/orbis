@@ -1,4 +1,7 @@
-use std::{fs, path::PathBuf};
+use std::{
+    fs,
+    path::{Component, Path, PathBuf},
+};
 
 use serde::{Deserialize, Serialize};
 
@@ -16,9 +19,23 @@ impl From<PathBuf> for RecentFile {
             .unwrap_or_default()
             .to_owned();
 
+        let path = relative_to_executable(&path);
+
         Self {
             name,
             path: path.to_string_lossy().into_owned(),
+        }
+    }
+}
+
+impl RecentFile {
+    pub fn resolved_path(&self) -> PathBuf {
+        let path = PathBuf::from(&self.path);
+
+        if path.is_absolute() {
+            path
+        } else {
+            executable_dir().join(path)
         }
     }
 }
@@ -32,32 +49,52 @@ impl Settings {
     const MAX_RECENT: usize = 5;
 
     fn file_path() -> PathBuf {
-        std::env::current_exe()
-            .ok()
-            .and_then(|path| path.parent().map(|parent| parent.join("settings.json")))
-            .unwrap_or_else(|| PathBuf::from("settings.json"))
+        executable_dir().join("settings.json")
     }
 
     pub fn load() -> Self {
         let path = Self::file_path();
 
-        match fs::read_to_string(&path) {
-            Ok(data) => match serde_json::from_str(&data) {
+        let mut settings = match fs::read_to_string(&path) {
+            Ok(data) => match serde_json::from_str::<Self>(&data) {
                 Ok(settings) => settings,
                 Err(error) => {
                     log::warn!(
                         "Failed to parse settings '{}': {error}",
                         path.display()
                     );
-                    Self::default()
+                    return Self::default();
                 }
             },
-            Err(error) if error.kind() == std::io::ErrorKind::NotFound => Self::default(),
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
+                return Self::default();
+            }
             Err(error) => {
                 log::warn!("Failed to read settings '{}': {error}", path.display());
-                Self::default()
+                return Self::default();
+            }
+        };
+
+        let mut migrated = false;
+        for recent in &mut settings.recent_files {
+            let stored_path = PathBuf::from(&recent.path);
+            if stored_path.is_absolute() {
+                let relative_path = relative_to_executable(&stored_path);
+                if relative_path != stored_path {
+                    recent.path = relative_path.to_string_lossy().into_owned();
+                    migrated = true;
+                }
             }
         }
+
+        if migrated {
+            log::info!("Migrated recent-file paths to paths relative to the application");
+            if let Err(error) = settings.save() {
+                log::warn!("Failed to save migrated settings: {error}");
+            }
+        }
+
+        settings
     }
 
     pub fn save(&self) -> std::io::Result<()> {
@@ -85,4 +122,60 @@ impl Settings {
 
         self.recent_files.truncate(Self::MAX_RECENT);
     }
+}
+
+fn executable_dir() -> PathBuf {
+    std::env::current_exe()
+        .ok()
+        .and_then(|path| path.parent().map(Path::to_path_buf))
+        .unwrap_or_else(|| PathBuf::from("."))
+}
+
+fn relative_to_executable(path: &Path) -> PathBuf {
+    let absolute_path = if path.is_absolute() {
+        path.to_path_buf()
+    } else {
+        std::env::current_dir()
+            .map(|current_dir| current_dir.join(path))
+            .unwrap_or_else(|_| path.to_path_buf())
+    };
+
+    let base = executable_dir();
+    let base = fs::canonicalize(&base).unwrap_or(base);
+    let target = fs::canonicalize(&absolute_path).unwrap_or(absolute_path);
+
+    relative_path(&base, &target).unwrap_or(target)
+}
+
+fn relative_path(base: &Path, target: &Path) -> Option<PathBuf> {
+    let base_components: Vec<_> = base.components().collect();
+    let target_components: Vec<_> = target.components().collect();
+
+    let common = base_components
+        .iter()
+        .zip(&target_components)
+        .take_while(|(left, right)| left == right)
+        .count();
+
+    if common == 0 {
+        return None;
+    }
+
+    let mut relative = PathBuf::new();
+
+    for component in &base_components[common..] {
+        if matches!(component, Component::Normal(_)) {
+            relative.push("..");
+        }
+    }
+
+    for component in &target_components[common..] {
+        relative.push(component.as_os_str());
+    }
+
+    Some(if relative.as_os_str().is_empty() {
+        PathBuf::from(".")
+    } else {
+        relative
+    })
 }
