@@ -45,6 +45,7 @@ pub(crate) struct Runtime {
     pub scene_renderer: SceneRenderer,
     pub material_preview_renderer: MaterialPreviewRenderer,
     ui_backend: Option<Box<dyn UiWgpuBackend>>,
+    ui_layout_initialized: bool,
     ui_texture_presenter: Option<UiTexturePresenter>,
     ui_asset_textures: HashMap<TextureId, RegisteredUiTexture>,
     ui_manual_textures: HashMap<UiTextureId, RegisteredUiTexture>,
@@ -106,6 +107,7 @@ impl Runtime {
                 .as_ref()
                 .map(|_| UiTexturePresenter::new(&gpu_context.device)),
             ui_backend,
+            ui_layout_initialized: false,
             ui_asset_textures: HashMap::new(),
             ui_manual_textures: HashMap::new(),
             ui_shadow_map: None,
@@ -132,10 +134,16 @@ impl Runtime {
         frame: UiFrameInfo,
         tree: &orbis_ui::UiTree,
     ) -> Vec<orbis_ui::UiInteraction> {
-        self.ui_backend.as_mut().map_or_else(Vec::new, |backend| {
-            backend.begin_frame(frame);
-            orbis_ui::UiIrBackend::render(backend.as_mut(), tree)
-        })
+        let Some(backend) = self.ui_backend.as_mut() else {
+            return Vec::new();
+        };
+
+        backend.begin_frame(frame);
+        if !self.ui_layout_initialized {
+            orbis_ui::UiIrBackend::initialize(backend.as_mut(), tree, frame);
+            self.ui_layout_initialized = true;
+        }
+        orbis_ui::UiIrBackend::render(backend.as_mut(), tree)
     }
 
     pub(crate) fn ui_input(&self) -> Option<UiInput> {
