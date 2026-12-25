@@ -192,7 +192,7 @@ macro_rules! impl_debug_drop {
 #[macro_export]
 macro_rules! asset_bytes {
     ($path:expr) => {
-        include_bytes!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../assets/", $path))
+        include_bytes!(concat!(env!("CARGO_MANIFEST_DIR"), "/assets/", $path))
     };
 }
 
