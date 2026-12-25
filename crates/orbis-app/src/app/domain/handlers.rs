@@ -46,26 +46,33 @@ pub fn handle_scene_event(app: &mut App, event: SceneEvent) {
             app.selected.clear();
             app.editor_scene_revision = app.editor_scene_revision.wrapping_add(1);
         }
-        SceneEvent::SaveAs(path) => {
-            if app.current_scene.save_scene_json(&path).is_ok() {
-                add_recent_file(app, path);
+        SceneEvent::SaveAs(path) => match app.current_scene.save_scene_json(&path) {
+            Ok(()) => add_recent_file(app, path),
+            Err(error) => {
+                log::warn!("Failed to save scene '{}': {error}", path.display());
             }
-        }
-        SceneEvent::Save => {
-            if app.current_scene.save().is_ok()
-                && let Some(path) = app.current_scene.filename.clone()
-            {
-                add_recent_file(app, path.into());
+        },
+        SceneEvent::Save => match app.current_scene.save() {
+            Ok(()) => {
+                if let Some(path) = app.current_scene.filename.clone() {
+                    add_recent_file(app, path.into());
+                }
             }
-        }
+            Err(error) => log::warn!("Failed to save current scene: {error}"),
+        },
         SceneEvent::Open(path) => {
             app.current_scene.clear_scene(&mut app.asset_store);
             app.selected.clear();
-            if let Ok(events) = app.current_scene.open_scene(&path) {
-                for event in events {
-                    app.send_domain_event(event);
+            match app.current_scene.open_scene(&path) {
+                Ok(events) => {
+                    for event in events {
+                        app.send_domain_event(event);
+                    }
+                    add_recent_file(app, path);
                 }
-                add_recent_file(app, path);
+                Err(error) => {
+                    log::warn!("Failed to open scene '{}': {error}", path.display());
+                }
             }
         }
         // Loading produced CPU assets and a temporary GltfGroup. Spawning
@@ -104,6 +111,7 @@ pub fn handle_scene_event(app: &mut App, event: SceneEvent) {
 }
 
 fn add_recent_file(app: &mut App, path: std::path::PathBuf) {
+    log::debug!("Adding recent scene '{}'", path.display());
     app.settings.add_recent_file(path.into());
     let _ = app.settings.save();
     app.editor_scene_revision = app.editor_scene_revision.wrapping_add(1);
