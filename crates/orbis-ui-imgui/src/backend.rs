@@ -301,7 +301,14 @@ impl ImguiBackend {
         if pending_dock_layout.take().is_some() {
             initialize_default_dock_layout(dockspace_id, display_size);
         }
-        let mut ui = super::ui::ImguiUi::new(native_ui, &renderer.textures, input, *codicon_font);
+        let min_panel_width = display_size[0] * LEFT_PANEL_RATIO;
+        let mut ui = super::ui::ImguiUi::new(
+            native_ui,
+            &renderer.textures,
+            input,
+            *codicon_font,
+            min_panel_width,
+        );
         super::ui::render_ir(&mut ui, tree, region_selection_start)
     }
 }
