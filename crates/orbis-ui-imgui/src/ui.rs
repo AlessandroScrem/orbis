@@ -96,7 +96,13 @@ impl<'ui> ImguiUi<'ui> {
     }
 
     fn nested(&self, content: &mut dyn FnMut(&mut dyn Ui)) {
-        let mut nested = Self::new(self.ui, self.textures, self.input, self.codicon_font, self.min_panel_width);
+        let mut nested = Self::new(
+            self.ui,
+            self.textures,
+            self.input,
+            self.codicon_font,
+            self.min_panel_width,
+        );
         content(&mut nested);
     }
 
@@ -136,7 +142,13 @@ impl Ui for ImguiUi<'_> {
 
     fn horizontal(&mut self, content: &mut dyn FnMut(&mut dyn Ui)) {
         self.ui.group(|| {
-            let mut nested = Self::new(self.ui, self.textures, self.input, self.codicon_font, self.min_panel_width);
+            let mut nested = Self::new(
+            self.ui,
+            self.textures,
+            self.input,
+            self.codicon_font,
+            self.min_panel_width,
+        );
             nested.horizontal = true;
             content(&mut nested);
         });
@@ -173,10 +185,22 @@ impl Ui for ImguiUi<'_> {
             .ui
             .is_item_clicked_with_button(imgui::MouseButton::Left);
         if let Some(_token) = opened {
-            let mut nested = Self::new(self.ui, self.textures, self.input, self.codicon_font, self.min_panel_width);
+            let mut nested = Self::new(
+            self.ui,
+            self.textures,
+            self.input,
+            self.codicon_font,
+            self.min_panel_width,
+        );
             content(&mut nested, true);
         } else {
-            let mut nested = Self::new(self.ui, self.textures, self.input, self.codicon_font, self.min_panel_width);
+            let mut nested = Self::new(
+            self.ui,
+            self.textures,
+            self.input,
+            self.codicon_font,
+            self.min_panel_width,
+        );
             content(&mut nested, false);
         }
         clicked
@@ -194,7 +218,13 @@ impl Ui for ImguiUi<'_> {
 
     fn with_id(&mut self, id: &str, content: &mut dyn FnMut(&mut dyn Ui)) {
         let _id = self.ui.push_id(id);
-        let mut nested = Self::new(self.ui, self.textures, self.input, self.codicon_font, self.min_panel_width);
+        let mut nested = Self::new(
+            self.ui,
+            self.textures,
+            self.input,
+            self.codicon_font,
+            self.min_panel_width,
+        );
         nested.horizontal = self.horizontal;
         nested.has_item = self.has_item;
         content(&mut nested);
