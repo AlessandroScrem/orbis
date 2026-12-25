@@ -144,6 +144,7 @@ pub(super) struct ImguiBackend {
     input: UiInput,
     codicon_font: imgui::FontId,
     region_selection_start: Option<[f32; 2]>,
+    pending_dock_layout: Option<()>,
 }
 
 impl ImguiBackend {
@@ -156,28 +157,13 @@ impl ImguiBackend {
         set_dark_theme_colors(context.style_mut());
         let renderer = ImguiRenderer::new(&mut context, device, queue, texture_format);
 
-        // Create the default dock layout as part of backend construction.
-        // The viewport will resize the dockspace to the actual surface size on its first frame.
-        context.io_mut().display_size = [1280.0, 720.0];
-        context.io_mut().delta_time = 1.0 / 60.0;
-        let ui = context.frame();
-        let dockspace_id = unsafe {
-            imgui::sys::igDockSpaceOverViewport(
-                imgui::sys::igGetMainViewport(),
-                imgui::sys::ImGuiDockNodeFlags_PassthruCentralNode as i32,
-                std::ptr::null(),
-            )
-        };
-        initialize_default_dock_layout(dockspace_id, [1280.0, 720.0]);
-        drop(ui);
-        let _ = context.render();
-
         Self {
             context,
             renderer,
             input: UiInput::default(),
             codicon_font,
             region_selection_start: None,
+            pending_dock_layout: Some(()),
         }
     }
 
@@ -296,14 +282,25 @@ impl ImguiBackend {
             input,
             codicon_font,
             region_selection_start,
+            pending_dock_layout,
         } = self;
         let input = orbis_ui::UiInput {
             pointer_captured: context.io().want_capture_mouse,
             keyboard_captured: context.io().want_capture_keyboard,
             ..*input
         };
+        let display_size = context.io().display_size;
         let native_ui = context.frame();
-        native_ui.dockspace_over_main_viewport();
+        let dockspace_id = unsafe {
+            imgui::sys::igDockSpaceOverViewport(
+                imgui::sys::igGetMainViewport(),
+                imgui::sys::ImGuiDockNodeFlags_PassthruCentralNode as i32,
+                std::ptr::null(),
+            )
+        };
+        if pending_dock_layout.take().is_some() {
+            initialize_default_dock_layout(dockspace_id, display_size);
+        }
         let mut ui = super::ui::ImguiUi::new(native_ui, &renderer.textures, input, *codicon_font);
         super::ui::render_ir(&mut ui, tree, region_selection_start)
     }
