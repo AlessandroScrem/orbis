@@ -287,6 +287,26 @@ impl ImguiBackend {
     fn unregister_texture(&mut self, id: UiTextureId) -> bool {
         self.renderer.unregister_texture(id)
     }
+
+
+    fn render_tree(&mut self, tree: &orbis_ui::UiTree) -> Vec<orbis_ui::UiInteraction> {
+        let ImguiBackend {
+                    context,
+                    renderer,
+                    input,
+                    codicon_font,
+                    region_selection_start,
+                } = self;
+                let input = orbis_ui::UiInput {
+                    pointer_captured: context.io().want_capture_mouse,
+                    keyboard_captured: context.io().want_capture_keyboard,
+                    ..*input
+                };
+                let native_ui = context.frame();
+                native_ui.dockspace_over_main_viewport();
+                let mut ui = super::ui::ImguiUi::new(native_ui, &renderer.textures, input, *codicon_font);
+                super::ui::render_ir(&mut ui, tree, region_selection_start)
+    }
 }
 
 fn initialize_default_dock_layout(dockspace_id: u32, size: [f32; 2]) {
@@ -462,22 +482,7 @@ impl orbis_ui::UiBackend for ImguiBackend {
 
 impl orbis_ui::UiIrBackend for ImguiBackend {
     fn render(&mut self, tree: &orbis_ui::UiTree) -> Vec<orbis_ui::UiInteraction> {
-        let ImguiBackend {
-            context,
-            renderer,
-            input,
-            codicon_font,
-            region_selection_start,
-        } = self;
-        let input = orbis_ui::UiInput {
-            pointer_captured: context.io().want_capture_mouse,
-            keyboard_captured: context.io().want_capture_keyboard,
-            ..*input
-        };
-        let native_ui = context.frame();
-        native_ui.dockspace_over_main_viewport();
-        let mut ui = super::ui::ImguiUi::new(native_ui, &renderer.textures, input, *codicon_font);
-        super::ui::render_ir(&mut ui, tree, region_selection_start)
+        self.render_tree(tree)
     }
 }
 
