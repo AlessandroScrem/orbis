@@ -19,7 +19,7 @@ impl From<PathBuf> for RecentFile {
             .unwrap_or_default()
             .to_owned();
 
-        let path = relative_to_executable(&path);
+        let path = normalize_recent_path(&path);
 
         Self {
             name,
@@ -32,7 +32,9 @@ impl RecentFile {
     pub fn resolved_path(&self) -> PathBuf {
         let path = PathBuf::from(&self.path);
 
-        if path.is_absolute() {
+        if path.starts_with("assets") {
+            resolve_asset_path(&path)
+        } else if path.is_absolute() {
             path
         } else {
             executable_dir().join(path)
@@ -78,17 +80,15 @@ impl Settings {
         let mut migrated = false;
         for recent in &mut settings.recent_files {
             let stored_path = PathBuf::from(&recent.path);
-            if stored_path.is_absolute() {
-                let relative_path = relative_to_executable(&stored_path);
-                if relative_path != stored_path {
-                    recent.path = relative_path.to_string_lossy().into_owned();
-                    migrated = true;
-                }
+            let normalized_path = normalize_recent_path(&stored_path);
+            if normalized_path != stored_path {
+                recent.path = normalized_path.to_string_lossy().into_owned();
+                migrated = true;
             }
         }
 
         if migrated {
-            log::info!("Migrated recent-file paths to paths relative to the application");
+            log::info!("Migrated recent-file paths to paths relative to the assets directory");
             if let Err(error) = settings.save() {
                 log::warn!("Failed to save migrated settings: {error}");
             }
@@ -129,6 +129,53 @@ fn executable_dir() -> PathBuf {
         .ok()
         .and_then(|path| path.parent().map(Path::to_path_buf))
         .unwrap_or_else(|| PathBuf::from("."))
+}
+
+fn normalize_recent_path(path: &Path) -> PathBuf {
+    if path.starts_with("assets") {
+        return path.to_path_buf();
+    }
+
+    let absolute_path = if path.is_absolute() {
+        path.to_path_buf()
+    } else {
+        std::env::current_dir()
+            .map(|current_dir| current_dir.join(path))
+            .unwrap_or_else(|_| path.to_path_buf())
+    };
+    let absolute_path = fs::canonicalize(&absolute_path).unwrap_or(absolute_path);
+
+    let components: Vec<_> = absolute_path.components().collect();
+    if let Some(index) = components
+        .iter()
+        .rposition(|component| component.as_os_str() == "assets")
+    {
+        let mut relative = PathBuf::from("assets");
+        for component in &components[index + 1..] {
+            relative.push(component.as_os_str());
+        }
+        return relative;
+    }
+
+    relative_to_executable(&absolute_path)
+}
+
+fn resolve_asset_path(path: &Path) -> PathBuf {
+    let executable_dir = executable_dir();
+    let packaged_path = executable_dir.join(path);
+
+    if packaged_path.exists() {
+        return packaged_path;
+    }
+
+    for ancestor in executable_dir.ancestors().skip(1) {
+        let candidate = ancestor.join(path);
+        if candidate.exists() {
+            return candidate;
+        }
+    }
+
+    packaged_path
 }
 
 fn relative_to_executable(path: &Path) -> PathBuf {
