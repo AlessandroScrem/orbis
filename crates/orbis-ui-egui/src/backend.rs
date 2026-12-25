@@ -132,6 +132,7 @@ impl EguiBackend {
         let mut interactions = Vec::new();
         let region_start = &mut self.region_start;
         let textures = &self.textures;
+        let mut panel_rects = Vec::new();
         let output = self.context.run_ui(raw_input, |ui| {
             let ctx = ui.ctx().clone();
             // Keep text readable when a panel is narrower than its content.
@@ -155,7 +156,6 @@ impl EguiBackend {
             let mut settings = None;
             let mut menu_bars = Vec::new();
             let mut central_nodes = Vec::new();
-            let mut panel_rects = Vec::new();
 
             for node in &tree.roots {
                 match &node.kind {
