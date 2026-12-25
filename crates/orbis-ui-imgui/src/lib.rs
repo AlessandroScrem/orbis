@@ -6,6 +6,7 @@
 
 mod backend;
 mod ui;
+mod dock;
 
 /// Factory for the Dear ImGui WGPU backend.
 pub struct ImguiBackendFactory;

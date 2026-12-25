@@ -1,5 +1,4 @@
 use std::collections::HashMap;
-use std::ffi::CString;
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -8,6 +7,8 @@ use orbis_ui::{
     UiEvent, UiInput, UiKey, UiModifiers, UiPointerButton, UiTextureId, UiTextureIdAllocator,
 };
 use wgpu::{Device, Extent3d, Queue, TextureFormat, TextureView};
+
+use crate::dock::DockState;
 
 /// Owns the Dear ImGui renderer and the mapping from ORBIS UI texture IDs
 /// to the renderer's native texture IDs.
@@ -144,7 +145,7 @@ pub(super) struct ImguiBackend {
     input: UiInput,
     codicon_font: imgui::FontId,
     region_selection_start: Option<[f32; 2]>,
-    pending_dock_layout: Option<()>,
+    dock: DockState,
 }
 
 impl ImguiBackend {
@@ -163,7 +164,7 @@ impl ImguiBackend {
             input: UiInput::default(),
             codicon_font,
             region_selection_start: None,
-            pending_dock_layout: Some(()),
+            dock: crate::dock::DockState::new(),
         }
     }
 
@@ -281,90 +282,20 @@ impl ImguiBackend {
             input,
             codicon_font,
             region_selection_start,
-            pending_dock_layout,
+            dock,
         } = self;
+
         let input = orbis_ui::UiInput {
             pointer_captured: context.io().want_capture_mouse,
             keyboard_captured: context.io().want_capture_keyboard,
             ..*input
         };
-        let display_size = context.io().display_size;
-        let initialize_layout = pending_dock_layout.take().is_some();
-        if initialize_layout {
-            context.style_mut().window_min_size[0] = display_size[0] * LEFT_PANEL_RATIO;
-        }
-        let native_ui = context.frame();
-        let dockspace_id = unsafe {
-            imgui::sys::igDockSpaceOverViewport(
-                imgui::sys::igGetMainViewport(),
-                imgui::sys::ImGuiDockNodeFlags_PassthruCentralNode as i32,
-                std::ptr::null(),
-            )
-        };
-        if initialize_layout {
-            initialize_default_dock_layout(dockspace_id, display_size);
-        }
+
+        let native_ui = dock.begin_frame(context);
+
         let mut ui = super::ui::ImguiUi::new(native_ui, &renderer.textures, input, *codicon_font);
+
         super::ui::render_ir(&mut ui, tree, region_selection_start)
-    }
-}
-
-const LEFT_PANEL_RATIO: f32 = 0.22;
-const RIGHT_PANEL_RATIO: f32 = LEFT_PANEL_RATIO / (1.0 - LEFT_PANEL_RATIO);
-
-fn initialize_default_dock_layout(dockspace_id: u32, size: [f32; 2]) {
-    let size = imgui::sys::ImVec2 {
-        x: size[0].max(1.0),
-        y: size[1].max(1.0),
-    };
-
-    // DockBuilder is an internal Dear ImGui API exposed by the docking build.
-    // Keep the unsafe FFI calls isolated here and run them only once per backend.
-    unsafe {
-        imgui::sys::igDockBuilderRemoveNode(dockspace_id);
-        imgui::sys::igDockBuilderAddNode(dockspace_id, imgui::sys::ImGuiDockNodeFlags_DockSpace);
-        imgui::sys::igDockBuilderSetNodeSize(dockspace_id, size);
-
-        let mut left = 0;
-        let mut remaining = 0;
-        imgui::sys::igDockBuilderSplitNode(
-            dockspace_id,
-            imgui::sys::ImGuiDir_Left,
-            LEFT_PANEL_RATIO,
-            &mut left,
-            &mut remaining,
-        );
-
-        let mut right = 0;
-        let mut center = 0;
-        imgui::sys::igDockBuilderSplitNode(
-            remaining,
-            imgui::sys::ImGuiDir_Right,
-            RIGHT_PANEL_RATIO,
-            &mut right,
-            &mut center,
-        );
-
-        let mut properties = 0;
-        let mut entities = 0;
-        imgui::sys::igDockBuilderSplitNode(
-            left,
-            imgui::sys::ImGuiDir_Down,
-            0.45,
-            &mut properties,
-            &mut entities,
-        );
-
-        for (title, node_id) in [
-            ("Entities", entities),
-            ("Properties", properties),
-            ("Settings", right),
-        ] {
-            let title = CString::new(title).expect("panel title has no NUL bytes");
-            imgui::sys::igDockBuilderDockWindow(title.as_ptr(), node_id);
-        }
-
-        imgui::sys::igDockBuilderFinish(dockspace_id);
     }
 }
 
