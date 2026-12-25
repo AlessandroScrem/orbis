@@ -20,6 +20,20 @@ struct RegisteredTexture {
     _view: Arc<wgpu::TextureView>,
 }
 
+/// Initial panel sizing owned by the egui backend.
+/// egui persists the actual resizable panel state in its Context across frames.
+struct EguiPanelLayout {
+    default_panel_width: f32,
+}
+
+impl Default for EguiPanelLayout {
+    fn default() -> Self {
+        Self {
+            default_panel_width: (1280.0_f32 * 0.27).clamp(280.0, 380.0),
+        }
+    }
+}
+
 pub struct EguiBackend {
     context: Context,
     renderer: Renderer,
@@ -35,6 +49,7 @@ pub struct EguiBackend {
     pixels_per_point: f32,
     physical_size: [u32; 2],
     region_start: Option<Pos2>,
+    layout: EguiPanelLayout,
 }
 
 impl EguiBackend {
@@ -57,6 +72,7 @@ impl EguiBackend {
             pixels_per_point: 1.0,
             physical_size: [1280, 720],
             region_start: None,
+            layout: EguiPanelLayout::default(),
         }
     }
 
@@ -120,7 +136,7 @@ impl EguiBackend {
             // let margin = 8.0;
             // let top = 32.0;
             // let gap = 8.0;
-            let panel_width = (screen.x * 0.27).clamp(280.0, 380.0).min(screen.x * 0.45);
+            let panel_width = self.layout.default_panel_width.min(screen.x * 0.45);
             let panel_size_range = panel_width..=(screen.x * 0.45);
             // let available_height = (screen.y - top - margin - gap).max(160.0);
             // let entries_height = (available_height * 0.42).max(150.0);
