@@ -5,8 +5,8 @@
 //! supplies the command encoder and target for each UI pass.
 
 mod backend;
-mod ui;
 mod dock;
+mod ui;
 
 /// Factory for the Dear ImGui WGPU backend.
 pub struct ImguiBackendFactory;
