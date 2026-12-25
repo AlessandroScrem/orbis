@@ -163,7 +163,6 @@ impl ImguiBackend {
         let ui = context.frame();
         let dockspace_id = unsafe {
             imgui::sys::igDockSpaceOverViewport(
-                0,
                 imgui::sys::igGetMainViewport(),
                 imgui::sys::ImGuiDockNodeFlags_PassthruCentralNode,
                 std::ptr::null(),
