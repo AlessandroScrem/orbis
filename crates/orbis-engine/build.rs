@@ -8,7 +8,7 @@ fn main() {
         .and_then(|path| path.parent())
         .expect("Could not find workspace root");
 
-    let assets_dir = workspace_dir.join("assets");
+    let assets_dir = manifest_dir.join("assets");
     println!("cargo:rustc-env=ORBIS_WORKSPACE_DIR={}", workspace_dir.display());
 
     let out_dir = env::var("OUT_DIR").unwrap();
