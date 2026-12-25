@@ -39,16 +39,43 @@ impl Settings {
     }
 
     pub fn load() -> Self {
-        match fs::read_to_string(Self::file_path()) {
-            Ok(data) => serde_json::from_str(&data).unwrap_or_default(),
-            Err(_) => Self::default(),
+        let path = Self::file_path();
+
+        match fs::read_to_string(&path) {
+            Ok(data) => match serde_json::from_str(&data) {
+                Ok(settings) => settings,
+                Err(error) => {
+                    log::warn!(
+                        "Failed to parse settings '{}': {error}",
+                        path.display()
+                    );
+                    Self::default()
+                }
+            },
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => Self::default(),
+            Err(error) => {
+                log::warn!("Failed to read settings '{}': {error}", path.display());
+                Self::default()
+            }
         }
     }
 
     pub fn save(&self) -> std::io::Result<()> {
+        let path = Self::file_path();
         let data = serde_json::to_string_pretty(self).expect("Failed to serialize settings");
 
-        fs::write(Self::file_path(), data)
+        if let Err(error) = fs::write(&path, data) {
+            log::warn!("Failed to save settings '{}': {error}", path.display());
+            return Err(error);
+        }
+
+        log::debug!(
+            "Saved {} recent files to '{}'",
+            self.recent_files.len(),
+            path.display()
+        );
+
+        Ok(())
     }
 
     pub fn add_recent_file(&mut self, file: RecentFile) {
