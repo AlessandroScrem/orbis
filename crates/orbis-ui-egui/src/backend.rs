@@ -20,16 +20,18 @@ struct RegisteredTexture {
     _view: Arc<wgpu::TextureView>,
 }
 
-/// Initial panel sizing owned by the egui backend.
+/// Default panel proportions matching the ImGui DockBuilder layout.
 /// egui persists the actual resizable panel state in its Context across frames.
 struct EguiPanelLayout {
-    default_panel_width: f32,
+    left_panel_ratio: f32,
+    right_panel_ratio: f32,
 }
 
 impl Default for EguiPanelLayout {
     fn default() -> Self {
         Self {
-            default_panel_width: (1280.0_f32 * 0.27).clamp(280.0, 380.0),
+            left_panel_ratio: 0.22,
+            right_panel_ratio: 0.25,
         }
     }
 }
@@ -136,8 +138,11 @@ impl EguiBackend {
             // let margin = 8.0;
             // let top = 32.0;
             // let gap = 8.0;
-            let panel_width = self.layout.default_panel_width.min(screen.x * 0.45);
-            let panel_size_range = panel_width..=(screen.x * 0.45);
+            let left_panel_width = (screen.x * self.layout.left_panel_ratio).min(screen.x * 0.45);
+            let right_panel_width =
+                ((screen.x - left_panel_width) * self.layout.right_panel_ratio).min(screen.x * 0.45);
+            let left_panel_size_range = left_panel_width..=(screen.x * 0.45);
+            let right_panel_size_range = right_panel_width..=(screen.x * 0.45);
             // let available_height = (screen.y - top - margin - gap).max(160.0);
             // let entries_height = (available_height * 0.42).max(150.0);
             // let properties_height = (available_height - entries_height - gap).max(150.0);
@@ -179,8 +184,8 @@ impl EguiBackend {
             // Render left panel: Entities + Properties
             if entities.is_some() || properties.is_some() {
                 egui::Panel::left("orbis-left-panel")
-                    .default_size(panel_width)
-                    .size_range(&panel_size_range)
+                    .default_size(left_panel_width)
+                    .size_range(&left_panel_size_range)
                     .resizable(true)
                     .show_inside(ui, |ui| {
                         let available_height = ui.available_height();
@@ -226,8 +231,8 @@ impl EguiBackend {
             // Render right Panel
             if let Some(node) = settings {
                 egui::Panel::right("orbis-settings-panel")
-                    .default_size(panel_width)
-                    .size_range(panel_size_range)
+                    .default_size(right_panel_width)
+                    .size_range(right_panel_size_range)
                     .resizable(true)
                     .show_inside(ui, |ui| {
                         egui::ScrollArea::both()
