@@ -161,7 +161,14 @@ impl ImguiBackend {
         context.io_mut().display_size = [1280.0, 720.0];
         context.io_mut().delta_time = 1.0 / 60.0;
         let ui = context.frame();
-        let dockspace_id = ui.dockspace_over_main_viewport();
+        let dockspace_id = unsafe {
+            imgui::sys::igDockSpaceOverViewport(
+                0,
+                imgui::sys::igGetMainViewport(),
+                imgui::sys::ImGuiDockNodeFlags_PassthruCentralNode,
+                std::ptr::null(),
+            )
+        };
         initialize_default_dock_layout(dockspace_id, [1280.0, 720.0]);
         drop(ui);
         let _ = context.render();
@@ -283,7 +290,7 @@ impl ImguiBackend {
     }
 }
 
-fn initialize_default_dock_layout(dockspace_id: imgui::Id, size: [f32; 2]) {
+fn initialize_default_dock_layout(dockspace_id: u32, size: [f32; 2]) {
     let size = imgui::sys::ImVec2 {
         x: size[0].max(1.0),
         y: size[1].max(1.0),
