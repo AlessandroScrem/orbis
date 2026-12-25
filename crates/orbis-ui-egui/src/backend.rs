@@ -143,8 +143,8 @@ impl EguiBackend {
             // let top = 32.0;
             // let gap = 8.0;
             let left_panel_width = (screen.x * self.layout.left_panel_ratio).min(screen.x * 0.45);
-            let right_panel_width =
-                ((screen.x - left_panel_width) * self.layout.right_panel_ratio).min(screen.x * 0.45);
+            let right_panel_width = ((screen.x - left_panel_width) * self.layout.right_panel_ratio)
+                .min(screen.x * 0.45);
             let left_panel_size_range = left_panel_width..=(screen.x * 0.45);
             let right_panel_size_range = right_panel_width..=(screen.x * 0.45);
             // let available_height = (screen.y - top - margin - gap).max(160.0);
@@ -294,8 +294,7 @@ impl EguiBackend {
             .map(|position| Pos2::new(position[0], position[1]));
         let pointer_over_panel = pointer_position
             .is_some_and(|position| panel_rects.iter().any(|rect| rect.contains(position)));
-        self.input.pointer_captured =
-            pointer_over_panel || self.context.egui_is_using_pointer();
+        self.input.pointer_captured = pointer_over_panel || self.context.egui_is_using_pointer();
         self.input.keyboard_captured = self.context.egui_wants_keyboard_input();
         interactions
     }
@@ -337,7 +336,8 @@ impl EguiBackend {
                     modifiers: egui_modifiers(self.input.modifiers),
                 });
             }
-            UiEvent::Key { key, pressed } => {                if let Some(key) = egui_key(key) {
+            UiEvent::Key { key, pressed } => {
+                if let Some(key) = egui_key(key) {
                     self.events.push(Event::Key {
                         key,
                         physical_key: None,
@@ -656,7 +656,8 @@ fn render_node_in_ui(
                             child,
                             textures,
                             interactions,
-                            region_start,                            scale_factor,
+                            region_start,
+                            scale_factor,
                         );
                     });
                 }
@@ -975,7 +976,8 @@ fn render_node_in_ui(
             emit_edit_state(&response, node, interactions);
         }
         UiNodeKind::ColorEdit4 { label, value } => {
-            let mut rgba = *value;            let response = ui
+            let mut rgba = *value;
+            let response = ui
                 .horizontal(|ui| {
                     ui.label(label);
                     ui.color_edit_button_rgba_unmultiplied(&mut rgba)

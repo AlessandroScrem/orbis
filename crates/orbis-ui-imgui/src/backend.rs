@@ -274,7 +274,6 @@ impl ImguiBackend {
         self.renderer.unregister_texture(id)
     }
 
-
     fn render_tree(&mut self, tree: &orbis_ui::UiTree) -> Vec<orbis_ui::UiInteraction> {
         let ImguiBackend {
             context,
@@ -305,12 +304,7 @@ impl ImguiBackend {
         if initialize_layout {
             initialize_default_dock_layout(dockspace_id, display_size);
         }
-        let mut ui = super::ui::ImguiUi::new(
-            native_ui,
-            &renderer.textures,
-            input,
-            *codicon_font,
-        );
+        let mut ui = super::ui::ImguiUi::new(native_ui, &renderer.textures, input, *codicon_font);
         super::ui::render_ir(&mut ui, tree, region_selection_start)
     }
 }
@@ -328,10 +322,7 @@ fn initialize_default_dock_layout(dockspace_id: u32, size: [f32; 2]) {
     // Keep the unsafe FFI calls isolated here and run them only once per backend.
     unsafe {
         imgui::sys::igDockBuilderRemoveNode(dockspace_id);
-        imgui::sys::igDockBuilderAddNode(
-            dockspace_id,
-            imgui::sys::ImGuiDockNodeFlags_DockSpace,
-        );
+        imgui::sys::igDockBuilderAddNode(dockspace_id, imgui::sys::ImGuiDockNodeFlags_DockSpace);
         imgui::sys::igDockBuilderSetNodeSize(dockspace_id, size);
 
         let mut left = 0;
