@@ -155,6 +155,7 @@ impl EguiBackend {
             let mut settings = None;
             let mut menu_bars = Vec::new();
             let mut central_nodes = Vec::new();
+            let mut panel_rects = Vec::new();
 
             for node in &tree.roots {
                 match &node.kind {
@@ -170,23 +171,25 @@ impl EguiBackend {
             }
             // Render MenuBar
             for node in menu_bars {
-                egui::Panel::top(format!("{}-menu", node.id.as_str())).show_inside(ui, |ui| {
-                    egui::MenuBar::new().ui(ui, |ui| {
-                        render_children(
-                            ui,
-                            node,
-                            textures,
-                            &mut interactions,
-                            region_start,
-                            self.scale_factor,
-                        );
+                let response =
+                    egui::Panel::top(format!("{}-menu", node.id.as_str())).show_inside(ui, |ui| {
+                        egui::MenuBar::new().ui(ui, |ui| {
+                            render_children(
+                                ui,
+                                node,
+                                textures,
+                                &mut interactions,
+                                region_start,
+                                self.scale_factor,
+                            );
+                        });
                     });
-                });
+                panel_rects.push(response.response.rect);
             }
 
             // Render left panel: Entities + Properties
             if entities.is_some() || properties.is_some() {
-                egui::Panel::left("orbis-left-panel")
+                let response = egui::Panel::left("orbis-left-panel")
                     .default_size(left_panel_width)
                     .size_range(&left_panel_size_range)
                     .resizable(true)
@@ -229,11 +232,12 @@ impl EguiBackend {
                                 });
                         }
                     });
+                panel_rects.push(response.response.rect);
             }
 
             // Render right Panel
             if let Some(node) = settings {
-                egui::Panel::right("orbis-settings-panel")
+                let response = egui::Panel::right("orbis-settings-panel")
                     .default_size(right_panel_width)
                     .size_range(right_panel_size_range)
                     .resizable(true)
@@ -251,6 +255,7 @@ impl EguiBackend {
                                 );
                             });
                     });
+                panel_rects.push(response.response.rect);
             }
 
             if !central_nodes.is_empty() {
@@ -283,7 +288,14 @@ impl EguiBackend {
         // temporarily fail to provide a frame (e.g. during startup or resize); dropping a
         // full allocation here would make the next partial atlas update panic in egui-wgpu.
         self.texture_delta.append(output.textures_delta);
-        self.input.pointer_captured = self.context.egui_wants_pointer_input();
+        let pointer_position = self
+            .input
+            .pointer_position
+            .map(|position| Pos2::new(position[0], position[1]));
+        let pointer_over_panel = pointer_position
+            .is_some_and(|position| panel_rects.iter().any(|rect| rect.contains(position)));
+        self.input.pointer_captured =
+            pointer_over_panel || self.context.egui_is_using_pointer();
         self.input.keyboard_captured = self.context.egui_wants_keyboard_input();
         interactions
     }
