@@ -1138,8 +1138,14 @@ fn egui_cursor(cursor: egui::CursorIcon) -> orbis_ui::UiCursor {
         CursorIcon::Text => UiCursor::Text,
         CursorIcon::PointingHand => UiCursor::Hand,
         CursorIcon::Move | CursorIcon::AllScroll => UiCursor::Move,
-        CursorIcon::ResizeHorizontal | CursorIcon::ResizeColumn => UiCursor::ResizeHorizontal,
-        CursorIcon::ResizeVertical | CursorIcon::ResizeRow => UiCursor::ResizeVertical,
+        CursorIcon::ResizeHorizontal
+        | CursorIcon::ResizeColumn
+        | CursorIcon::ResizeEast
+        | CursorIcon::ResizeWest => UiCursor::ResizeHorizontal,
+        CursorIcon::ResizeVertical
+        | CursorIcon::ResizeRow
+        | CursorIcon::ResizeNorth
+        | CursorIcon::ResizeSouth => UiCursor::ResizeVertical,
         CursorIcon::ResizeNeSw => UiCursor::ResizeNesw,
         CursorIcon::ResizeNwSe => UiCursor::ResizeNwse,
         CursorIcon::NotAllowed | CursorIcon::NoDrop => UiCursor::NotAllowed,
