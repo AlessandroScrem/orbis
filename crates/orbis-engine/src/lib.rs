@@ -147,7 +147,7 @@ impl<A: Application> Engine<A> {
 
 /// Resolves a runtime asset from the packaged executable or the workspace.
 pub fn asset_path(path: impl AsRef<std::path::Path>) -> std::path::PathBuf {
-    use std::path::{Path, PathBuf};
+    use std::path::Path;
 
     let path = path.as_ref();
     let executable_assets = std::env::current_exe()
@@ -168,7 +168,7 @@ pub fn asset_path(path: impl AsRef<std::path::Path>) -> std::path::PathBuf {
     #[cfg(not(debug_assertions))]
     {
         executable_assets
-            .unwrap_or_else(|| PathBuf::from("assets"))
+            .unwrap_or_else(|| std::path::PathBuf::from("assets"))
             .join(path)
     }
 }
