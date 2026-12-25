@@ -290,6 +290,10 @@ impl ImguiBackend {
             ..*input
         };
         let display_size = context.io().display_size;
+        let initialize_layout = pending_dock_layout.take().is_some();
+        if initialize_layout {
+            context.style_mut().window_min_size[0] = display_size[0] * LEFT_PANEL_RATIO;
+        }
         let native_ui = context.frame();
         let dockspace_id = unsafe {
             imgui::sys::igDockSpaceOverViewport(
@@ -298,16 +302,14 @@ impl ImguiBackend {
                 std::ptr::null(),
             )
         };
-        if pending_dock_layout.take().is_some() {
+        if initialize_layout {
             initialize_default_dock_layout(dockspace_id, display_size);
         }
-        let min_panel_width = display_size[0] * LEFT_PANEL_RATIO;
         let mut ui = super::ui::ImguiUi::new(
             native_ui,
             &renderer.textures,
             input,
             *codicon_font,
-            min_panel_width,
         );
         super::ui::render_ir(&mut ui, tree, region_selection_start)
     }
