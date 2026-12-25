@@ -237,7 +237,16 @@ impl ImguiBackend {
         queue: &Queue,
     ) -> Result<(), String> {
         self.renderer
-            .render(&mut self.context, encoder, target, device, queue)
+            .render(&mut self.context, encoder, target, device, queue)?;
+
+        self.input.cursor = Some(
+            self.context
+                .mouse_cursor()
+                .map(imgui_cursor)
+                .unwrap_or(orbis_ui::UiCursor::Hidden),
+        );
+
+        Ok(())
     }
 
     fn input(&self) -> UiInput {
@@ -320,6 +329,23 @@ fn configure_fonts(context: &mut imgui::Context) -> imgui::FontId {
             }),
         },
     ])
+}
+
+fn imgui_cursor(cursor: imgui::MouseCursor) -> orbis_ui::UiCursor {
+    use imgui::MouseCursor;
+    use orbis_ui::UiCursor;
+
+    match cursor {
+        MouseCursor::Arrow => UiCursor::Arrow,
+        MouseCursor::TextInput => UiCursor::Text,
+        MouseCursor::ResizeAll => UiCursor::Move,
+        MouseCursor::ResizeNS => UiCursor::ResizeVertical,
+        MouseCursor::ResizeEW => UiCursor::ResizeHorizontal,
+        MouseCursor::ResizeNESW => UiCursor::ResizeNesw,
+        MouseCursor::ResizeNWSE => UiCursor::ResizeNwse,
+        MouseCursor::Hand => UiCursor::Hand,
+        MouseCursor::NotAllowed => UiCursor::NotAllowed,
+    }
 }
 
 fn set_dark_theme_colors(style: &mut imgui::Style) {

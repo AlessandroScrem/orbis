@@ -1,10 +1,9 @@
 use std::sync::Arc;
-
 use orbis_engine::engine::PlatformEvent;
 use orbis_engine::input::{InputEvent, KeyButton, MouseButton};
 use orbis_engine::math::Vec2;
 use orbis_engine::{Application, Engine, UiFrameInfo};
-use orbis_engine::{UiEvent, UiInteraction, UiKey, UiModifiers, UiPointerButton, UiTree};
+use orbis_engine::{UiCursor, UiEvent, UiInteraction, UiKey, UiModifiers, UiPointerButton, UiTree};
 use std::time::Instant;
 use winit::{
     application::ApplicationHandler,
@@ -410,6 +409,10 @@ impl<A: Application> ApplicationHandler for PlatformApplication<A> {
                     title
                 });
 
+                if let Some(input) = self.engine.ui_input() {
+                    apply_ui_cursor(window.as_ref(), input.cursor);
+                }
+
                 if let Some(ui) = self.ui_frontend.as_mut() {
                     ui.handle_interactions(&interactions);
                 }
@@ -434,4 +437,36 @@ pub fn run<A: Application>(
     height: u32,
 ) -> Result<(), Box<dyn std::error::Error>> {
     PlatformApplication::new(engine, ui_factory, width, height).run()
+}
+
+fn winit_cursor(cursor: UiCursor) -> winit::window::CursorIcon {
+    use UiCursor::*;
+    use winit::window::CursorIcon;
+
+    match cursor {
+        Arrow => CursorIcon::Default,
+        Text => CursorIcon::Text,
+        Hand => CursorIcon::Pointer,
+        Move => CursorIcon::Move,
+        ResizeHorizontal => CursorIcon::EwResize,
+        ResizeVertical => CursorIcon::NsResize,
+        ResizeNesw => CursorIcon::NeswResize,
+        ResizeNwse => CursorIcon::NwseResize,
+        NotAllowed => CursorIcon::NotAllowed,
+        Hidden => CursorIcon::Default,
+    }
+}
+
+fn apply_ui_cursor(window: &Window, cursor: Option<UiCursor>) {
+    let Some(cursor) = cursor else {
+        return;
+    };
+
+    if cursor == UiCursor::Hidden {
+        window.set_cursor_visible(false);
+        return;
+    }
+
+    window.set_cursor_visible(true);
+    window.set_cursor(winit_cursor(cursor));
 }
