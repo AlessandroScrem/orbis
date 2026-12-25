@@ -5,11 +5,6 @@ on:
     tags:
       - "Rev*"
   workflow_dispatch:
-    inputs:
-      tag:
-        description: Existing Git tag to build and release (for example Rev03)
-        required: true
-        type: string
 
 permissions:
   contents: write
@@ -34,13 +29,14 @@ jobs:
     runs-on: ${{ matrix.os }}
 
     steps:
-      - name: Checkout tagged source
-        uses: actions/checkout@v4
+      - name: Checkout source
+        uses: actions/checkout@v6
         with:
-          ref: ${{ inputs.tag || github.ref }}
+          ref: ${{ github.ref }}
           fetch-depth: 0
 
       - name: Verify tag belongs to master
+        if: github.event_name == 'push'
         shell: bash
         run: |
           git fetch origin master
@@ -75,12 +71,12 @@ jobs:
           else
             cp target/release/orbis dist/package/
           fi
-          cp -R crates/orbis-engine/assets dist/package/assets
+          cp -R assets dist/package/assets
           cp LICENSE-MIT.txt README.md dist/package/
           tar -czf "dist/orbis-${PLATFORM}.tar.gz" -C dist/package .
 
-      - name: Upload release package
-        uses: actions/upload-artifact@v4
+      - name: Upload platform package
+        uses: actions/upload-artifact@v6
         with:
           name: orbis-${{ matrix.platform }}
           path: dist/orbis-*.tar.gz
@@ -89,12 +85,13 @@ jobs:
 
   release:
     name: Create draft GitHub Release
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/Rev')
     needs: build
     runs-on: ubuntu-latest
 
     steps:
       - name: Download platform packages
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v7
         with:
           path: dist
           merge-multiple: true
@@ -105,10 +102,10 @@ jobs:
           sha256sum orbis-*.tar.gz > SHA256SUMS
 
       - name: Publish draft release
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
-          tag_name: ${{ inputs.tag || github.ref_name }}
-          name: Orbis ${{ inputs.tag || github.ref_name }}
+          tag_name: ${{ github.ref_name }}
+          name: Orbis ${{ github.ref_name }}
           draft: true
           generate_release_notes: true
           fail_on_unmatched_files: true

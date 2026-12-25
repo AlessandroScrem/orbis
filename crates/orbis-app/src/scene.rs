@@ -139,7 +139,16 @@ impl Scene {
         let mut events = Vec::new();
 
         for scene in scene_file.scenes {
-            let pathname = std::path::PathBuf::from(&scene.path);
+            let scene_path = PathBuf::from(&scene.path);
+            let pathname = if scene_path.is_absolute() {
+                scene_path
+            } else {
+                filename
+                    .as_ref()
+                    .parent()
+                    .unwrap_or_else(|| Path::new(""))
+                    .join(scene_path)
+            };
             let root_transform = scene.transform.clone();
             if scene.path == "demo-cube" {
                 events.push(DomainEvent::Scene(SceneEvent::CreateDemoCube(
@@ -383,8 +392,7 @@ pub(crate) fn demo_cube_scene() -> LoadedScene {
         indices.extend_from_slice(&[base, base + 1, base + 2, base, base + 2, base + 3]);
     }
 
-    let texture_path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../orbis-engine/assets/cube/Cube_BaseColor.png");
+    let texture_path = orbis_engine::asset_path("models/cube/Cube_BaseColor.png");
     let image = image::open(&texture_path)
         .expect("demo cube base-color image must be available")
         .into_rgba8();

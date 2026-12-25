@@ -91,7 +91,7 @@ fn load_icon(bytes: &[u8]) -> Option<winit::window::Icon> {
 fn create_window(event_loop: &ActiveEventLoop, size: PhysicalSize<u32>) -> Arc<Window> {
     let icon = load_icon(include_bytes!(concat!(
         env!("CARGO_MANIFEST_DIR"),
-        "/../orbis-engine/assets/core/icon.ico"
+        "/assets/icon.ico"
     )));
 
     let attrs = WindowAttributes::default()

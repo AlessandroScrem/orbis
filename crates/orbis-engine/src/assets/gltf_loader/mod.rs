@@ -110,7 +110,7 @@ mod tests {
 
     #[test]
     fn should_load_scene() {
-        let path = "./assets/cube/cube.gltf";
+        let path = crate::asset_path("models/cube/cube.gltf");
         let mut scene = LoadedScene::default();
         assert!(load_gltf_internal(path, &mut scene).is_ok());
         assert_eq!(scene.meshes.len(), 1);

@@ -1,17 +1,15 @@
-use std::path::Path;
-
 fn main() {
     let paths = [
-        Path::new(orbis_engine::asset_path!("skybox/right.png")),
-        Path::new(orbis_engine::asset_path!("skybox/left.png")),
-        Path::new(orbis_engine::asset_path!("skybox/top.png")),
-        Path::new(orbis_engine::asset_path!("skybox/bottom.png")),
-        Path::new(orbis_engine::asset_path!("skybox/front.png")),
-        Path::new(orbis_engine::asset_path!("skybox/back.png")),
+        orbis_engine::asset_path("skybox/right.png"),
+        orbis_engine::asset_path("skybox/left.png"),
+        orbis_engine::asset_path("skybox/top.png"),
+        orbis_engine::asset_path("skybox/bottom.png"),
+        orbis_engine::asset_path("skybox/front.png"),
+        orbis_engine::asset_path("skybox/back.png"),
     ];
 
     let start = std::time::Instant::now();
-    let buffer = std::fs::read(paths[0]).expect("unable to read file");
+    let buffer = std::fs::read(&paths[0]).expect("unable to read file");
     let elapsed = start.elapsed();
 
     println!("Read {} bytes in {:?}", buffer.len(), elapsed);
@@ -28,7 +26,7 @@ fn main() {
     );
 
     let start = std::time::Instant::now();
-    let image = image::ImageReader::open(paths[0])
+    let image = image::ImageReader::open(&paths[0])
         .unwrap()
         .decode()
         .unwrap();

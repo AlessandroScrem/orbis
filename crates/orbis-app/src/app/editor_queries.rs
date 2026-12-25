@@ -293,7 +293,12 @@ impl App {
             .settings
             .recent_files
             .iter()
-            .map(|i| (i.name.clone(), i.path.clone()))
+            .map(|recent| {
+                (
+                    recent.name.clone(),
+                    recent.resolved_path().to_string_lossy().into_owned(),
+                )
+            })
             .collect();
         SceneSettingsData { recent }
     }
