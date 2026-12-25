@@ -32,7 +32,10 @@ impl Settings {
     const MAX_RECENT: usize = 5;
 
     fn file_path() -> PathBuf {
-        orbis_engine::project_path("settings.json")
+        std::env::current_exe()
+            .ok()
+            .and_then(|path| path.parent().map(|parent| parent.join("settings.json")))
+            .unwrap_or_else(|| PathBuf::from("settings.json"))
     }
 
     pub fn load() -> Self {
