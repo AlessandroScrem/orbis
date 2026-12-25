@@ -30,7 +30,7 @@ jobs:
 
     steps:
       - name: Checkout source
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
         with:
           ref: ${{ github.ref }}
           fetch-depth: 0
@@ -76,7 +76,7 @@ jobs:
           tar -czf "dist/orbis-${PLATFORM}.tar.gz" -C dist/package .
 
       - name: Upload platform package
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: orbis-${{ matrix.platform }}
           path: dist/orbis-*.tar.gz
@@ -91,7 +91,7 @@ jobs:
 
     steps:
       - name: Download platform packages
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v7
         with:
           path: dist
           merge-multiple: true
@@ -102,7 +102,7 @@ jobs:
           sha256sum orbis-*.tar.gz > SHA256SUMS
 
       - name: Publish draft release
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           tag_name: ${{ github.ref_name }}
           name: Orbis ${{ github.ref_name }}
