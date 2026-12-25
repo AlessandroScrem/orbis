@@ -251,7 +251,6 @@ pub enum UiInteraction {
 /// Backends are responsible for layout, hit testing, hover state, tooltips,
 /// focus, and translating native toolkit responses into these interactions.
 pub trait UiIrBackend {
-    /// Renders the declarative tree and returns semantic interactions for this frame.
     fn render(&mut self, tree: &UiTree) -> Vec<UiInteraction>;
 }
 
