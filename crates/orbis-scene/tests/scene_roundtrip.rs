@@ -290,11 +290,15 @@ fn transform_preserves_values_after_roundtrip() {
 
 #[test]
 fn mesh_preserves_asset_reference_after_roundtrip() {
-    let mesh  = MeshComponent {};
+    let mesh = MeshComponent {
+        asset: AssetReference::new("assets/meshes/cube").unwrap(),
+    };
 
     let serialized = ron::to_string(&mesh).unwrap();
     let deserialized: MeshComponent = ron::from_str(&serialized).unwrap();
 
-    assert_eq!(deserialized, MeshComponent {});
-
+    assert_eq!(
+        deserialized.asset.path(),
+        "assets/meshes/cube"
+    );
 }

@@ -1,8 +1,12 @@
+use crate::AssetReference;
+
 use super::transform::Transform;
 use serde::{Serialize, Deserialize};
 
-#[derive(Debug, Serialize, Deserialize, PartialEq, Eq)]
-pub struct MeshComponent {}
+#[derive(Debug, Serialize, Deserialize)]
+pub struct MeshComponent {
+    pub asset: AssetReference,
+}
 
 #[derive(Serialize, Deserialize)]
 struct LightComponent {}
