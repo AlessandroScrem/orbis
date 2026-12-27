@@ -8,9 +8,25 @@ pub enum AssetReferenceError {
 
 impl std::error::Error for AssetReferenceError {}
 
-#[derive(Debug, Serialize, Deserialize)]
+#[derive(Debug, Serialize)]
 pub struct AssetReference {
     path: String,
+}
+
+impl<'de> Deserialize<'de> for AssetReference {
+    fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>
+    where
+        D: serde::Deserializer<'de>,
+    {
+        #[derive(Deserialize)]
+        struct AssetReferenceData {
+            path: String,
+        }
+
+        let data = AssetReferenceData::deserialize(deserializer)?;
+
+        Self::new(data.path).map_err(serde::de::Error::custom)
+    }
 }
 
 impl fmt::Display for AssetReferenceError {

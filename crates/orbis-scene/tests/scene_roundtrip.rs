@@ -226,3 +226,12 @@ fn asset_reference_rejects_absolute_path() {
 
     assert!(result.is_err());
 }
+
+#[test]
+fn asset_reference_rejects_absolute_path_after_deserialization() {
+    let serialized = r#"AssetReference(path:"C:/models/cube")"#;
+
+    let result: Result<AssetReference, _> = ron::from_str(serialized);
+
+    assert!(result.is_err());
+}
