@@ -1,4 +1,7 @@
-use orbis_scene::{AssetReference, Transform, MeshComponent, Entity, SceneDocument, SceneFileError, LightComponent, CameraComponent};
+use orbis_scene::{
+    AssetReference, CameraComponent, Component, Entity, LightComponent, MeshComponent,
+    SceneDocument, SceneFileError, Transform,
+};
 use std::env::temp_dir;
 use uuid::Uuid;
 
@@ -297,10 +300,7 @@ fn mesh_preserves_asset_reference_after_roundtrip() {
     let serialized = ron::to_string(&mesh).unwrap();
     let deserialized: MeshComponent = ron::from_str(&serialized).unwrap();
 
-    assert_eq!(
-        deserialized.asset.path(),
-        "assets/meshes/cube"
-    );
+    assert_eq!(deserialized.asset.path(), "assets/meshes/cube");
 }
 
 #[test]
@@ -335,4 +335,46 @@ fn camera_preserves_projection_values_after_roundtrip() {
     assert_eq!(deserialized.fov_y, 1.0472);
     assert_eq!(deserialized.near, 0.1);
     assert_eq!(deserialized.far, 1000.0);
+}
+
+#[test]
+fn entity_preserves_all_components_after_roundtrip() {
+    let mut entity = Entity::new("Test Entity");
+
+    entity.components = vec![
+        Component::Transform(Transform {
+            translation: [1.0, 2.0, 3.0],
+            rotation: [0.1, 0.2, 0.3],
+            scale: [1.0, 1.0, 1.0],
+        }),
+        Component::Mesh(MeshComponent {
+            asset: AssetReference::new("assets/meshes/cube").unwrap(),
+        }),
+        Component::Light(LightComponent {
+            color: [0.8, 0.6, 0.4],
+            directional: true,
+            cast_shadow: true,
+            frustum: false,
+        }),
+        Component::Camera(CameraComponent {
+            fov_y: 1.0472,
+            near: 0.1,
+            far: 1000.0,
+        }),
+    ];
+
+    let serialized = ron::to_string(&entity).unwrap();
+    let deserialized: Entity = ron::from_str(&serialized).unwrap();
+
+    assert_eq!(deserialized.id, entity.id);
+    assert_eq!(deserialized.name, entity.name);
+    assert_eq!(deserialized.components.len(), 4);
+
+    assert!(matches!(
+        deserialized.components[0],
+        Component::Transform(_)
+    ));
+    assert!(matches!(deserialized.components[1], Component::Mesh(_)));
+    assert!(matches!(deserialized.components[2], Component::Light(_)));
+    assert!(matches!(deserialized.components[3], Component::Camera(_)));
 }
