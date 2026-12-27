@@ -149,3 +149,10 @@ fn scene_document_rejects_unsupported_format_version_when_saving() {
 
     assert!(!path.exists());
 }
+
+#[test]
+fn scene_file_error_implements_std_error() {
+    fn assert_error<T: std::error::Error>() {}
+
+    assert_error::<SceneFileError>();
+}
