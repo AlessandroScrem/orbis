@@ -212,12 +212,12 @@ fn scene_document_does_not_overwrite_file_with_unsupported_version() {
 
 #[test]
 fn asset_reference_preserves_path_after_roundtrip() {
-    let reference = AssetReference::new("assets/meshes/cube.glb").unwrap();
+    let reference = AssetReference::new("assets/meshes/cube").unwrap();
 
     let serialized = ron::to_string(&reference).unwrap();
     let deserialized: AssetReference = ron::from_str(&serialized).unwrap();
 
-    assert_eq!(deserialized.path(), "assets/meshes/cube.glb");
+    assert_eq!(deserialized.path(), "assets/meshes/cube");
 }
 
 #[test]
