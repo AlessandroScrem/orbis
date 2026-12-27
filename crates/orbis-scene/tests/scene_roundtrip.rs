@@ -156,3 +156,56 @@ fn scene_file_error_implements_std_error() {
 
     assert_error::<SceneFileError>();
 }
+
+#[test]
+fn scene_document_rejects_malformed_file() {
+    let path = temp_dir().join(format!("orbis-malformed-{}.ron", Uuid::new_v4()));
+
+    std::fs::write(&path, "invalid ron {").unwrap();
+
+    let result = SceneDocument::load_from_file(&path);
+
+    assert!(matches!(result, Err(SceneFileError::Deserialization(_))));
+
+    std::fs::remove_file(path).unwrap();
+}
+
+#[test]
+fn scene_document_returns_io_error_when_saving_to_missing_directory() {
+    let directory = temp_dir().join(format!("orbis-missing-{}", Uuid::new_v4()));
+    let path = directory.join("scene.ron");
+
+    let document = SceneDocument::new("Test Scene");
+
+    assert!(matches!(
+        document.save_to_file(&path),
+        Err(SceneFileError::Io(_))
+    ));
+
+    assert!(!directory.exists());
+}
+
+#[test]
+fn scene_document_does_not_overwrite_file_with_unsupported_version() {
+    let path = temp_dir().join(format!(
+        "orbis-preserve-{}.ron",
+        Uuid::new_v4()
+    ));
+
+    let original_contents = "existing file contents";
+    std::fs::write(&path, original_contents).unwrap();
+
+    let mut document = SceneDocument::new("Test Scene");
+    document.format_version = 999;
+
+    assert!(matches!(
+        document.save_to_file(&path),
+        Err(SceneFileError::UnsupportedVersion(999))
+    ));
+
+    let contents = std::fs::read_to_string(&path).unwrap();
+
+    assert_eq!(contents, original_contents);
+
+    std::fs::remove_file(path).unwrap();
+}
