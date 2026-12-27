@@ -33,4 +33,14 @@ mod tests {
         assert_eq!(first.name, "Cube");
         assert!(first.parent.is_none());
     }
+
+    #[test]
+    fn entity_parent_uses_uuid_reference() {
+        let parent = Entity::new("Parent");
+        let mut child = Entity::new("Child");
+
+        child.parent = Some(parent.id);
+
+        assert_eq!(child.parent, Some(parent.id));
+    }
 }
