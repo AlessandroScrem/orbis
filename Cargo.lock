@@ -24,7 +24,7 @@ version = "0.24.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "d3b7f7f85a7e5f68090000ed7622545829afd484d210358702ae4cb97dd0c320"
 dependencies = [
- "uuid 1.23.1",
+ "uuid 1.30.0",
 ]
 
 [[package]]
@@ -2833,6 +2833,9 @@ dependencies = [
 [[package]]
 name = "orbis-scene"
 version = "0.1.0"
+dependencies = [
+ "uuid 1.30.0",
+]
 
 [[package]]
 name = "orbis-ui"
@@ -4126,10 +4129,11 @@ dependencies = [
 
 [[package]]
 name = "uuid"
-version = "1.23.1"
+version = "1.30.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "ddd74a9687298c6858e9b88ec8935ec45d22e8fd5e6394fa1bd4e99a87789c76"
+checksum = "22fba122fa19a06b197404c06a270ca3f71336b6be37e3caacbb1f8060bd844b"
 dependencies = [
+ "getrandom 0.4.2",
  "js-sys",
  "serde_core",
  "wasm-bindgen",
@@ -5140,7 +5144,7 @@ dependencies = [
  "serde_repr",
  "tracing",
  "uds_windows",
- "uuid 1.23.1",
+ "uuid 1.30.0",
  "windows-sys 0.61.2",
  "winnow 0.7.15",
  "zbus_macros",
