@@ -13,13 +13,9 @@ pub struct Scene {
 
 #[derive(Debug, PartialEq, Eq)]
 pub enum HierarchyError {
-    MissingParent {
-        entity_id: Uuid,
-        parent_id: Uuid,
-    },
-    SelfParent {
-        entity_id: Uuid,
-    },
+    MissingParent { entity_id: Uuid, parent_id: Uuid },
+    SelfParent { entity_id: Uuid },
+    Cycle { entity_id: Uuid },
 }
 
 impl Scene {
@@ -34,18 +30,46 @@ impl Scene {
             let Some(parent_id) = entity.parent else {
                 continue;
             };
-            
+
             if parent_id == entity.id {
                 return Err(HierarchyError::SelfParent {
                     entity_id: entity.id,
                 });
             }
 
-            if !self.entities.iter().any(|candidate| candidate.id == parent_id) {
+            if !self
+                .entities
+                .iter()
+                .any(|candidate| candidate.id == parent_id)
+            {
                 return Err(HierarchyError::MissingParent {
                     entity_id: entity.id,
                     parent_id,
                 });
+            }
+
+            let mut current_id = parent_id;
+
+            loop {
+                if current_id == entity.id {
+                    return Err(HierarchyError::Cycle {
+                        entity_id: entity.id,
+                    });
+                }
+
+                let Some(parent) = self
+                    .entities
+                    .iter()
+                    .find(|candidate| candidate.id == current_id)
+                else {
+                    break;
+                };
+
+                let Some(next_id) = parent.parent else {
+                    break;
+                };
+
+                current_id = next_id;
             }
         }
         Ok(())

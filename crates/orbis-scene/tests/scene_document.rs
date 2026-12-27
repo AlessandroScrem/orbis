@@ -1,4 +1,4 @@
-use orbis_scene::{HierarchyError, Entity, SceneDocument};
+use orbis_scene::{Entity, HierarchyError, SceneDocument};
 
 #[test]
 fn new_scene_document_is_empty_and_uses_current_format_version() {
@@ -54,7 +54,6 @@ fn scene_rejects_missing_parent_reference() {
     document.scene.entities.push(child);
 
     assert!(document.scene.validate_hierarchy().is_err());
-
 }
 
 #[test]
@@ -86,4 +85,23 @@ fn scene_rejects_entity_as_its_own_parent() {
             entity_id: document.scene.entities[0].id,
         })
     );
+}
+
+#[test]
+fn scene_rejects_circular_parent_references() {
+    let mut document = SceneDocument::new("Test Scene");
+
+    let mut first = Entity::new("First");
+    let mut second = Entity::new("Second");
+
+    first.parent = Some(second.id);
+    second.parent = Some(first.id);
+
+    document.scene.entities.push(first);
+    document.scene.entities.push(second);
+
+    assert!(matches!(
+        document.scene.validate_hierarchy(),
+        Err(HierarchyError::Cycle { .. })
+    ));
 }
