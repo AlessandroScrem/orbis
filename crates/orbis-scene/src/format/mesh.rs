@@ -30,6 +30,12 @@ pub struct MeshSubmesh {
 }
 
 #[derive(Debug, Serialize, Deserialize)]
+pub struct MeshData {
+    pub geometry: MeshGeometry,
+    pub submeshes: Vec<MeshSubmesh>,
+}
+
+#[derive(Debug, Serialize, Deserialize)]
 pub struct MeshComponent {
     pub asset: AssetReference,
     pub submesh_index: usize,
@@ -64,4 +70,40 @@ fn mesh_submesh_preserves_index_range_and_material_index_after_roundtrip() {
 
     assert_eq!(deserialized.index_range, [3, 9]);
     assert_eq!(deserialized.material_index, 2);
+}
+
+#[test]
+fn mesh_data_preserves_geometry_and_submeshes_after_roundtrip() {
+    let mesh = MeshData {
+        geometry: MeshGeometry {
+            vertices: Vec::new(),
+            indices: vec![0, 1, 2, 2, 3, 0],
+            bounds: BoundingBox {
+                min: [0.0, 0.0, 0.0],
+                max: [1.0, 1.0, 1.0],
+            },
+        },
+        submeshes: vec![
+            MeshSubmesh {
+                index_range: [0, 3],
+                material_index: 0,
+            },
+            MeshSubmesh {
+                index_range: [3, 6],
+                material_index: 1,
+            },
+        ],
+    };
+
+    let serialized = ron::to_string(&mesh).unwrap();
+    let deserialized: MeshData = ron::from_str(&serialized).unwrap();
+
+    assert_eq!(deserialized.geometry.indices, vec![0, 1, 2, 2, 3, 0]);
+    assert_eq!(deserialized.geometry.bounds.min, [0.0, 0.0, 0.0]);
+    assert_eq!(deserialized.geometry.bounds.max, [1.0, 1.0, 1.0]);
+    assert_eq!(deserialized.submeshes.len(), 2);
+    assert_eq!(deserialized.submeshes[0].index_range, [0, 3]);
+    assert_eq!(deserialized.submeshes[0].material_index, 0);
+    assert_eq!(deserialized.submeshes[1].index_range, [3, 6]);
+    assert_eq!(deserialized.submeshes[1].material_index, 1);
 }
