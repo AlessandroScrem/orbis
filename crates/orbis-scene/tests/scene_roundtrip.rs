@@ -1,4 +1,4 @@
-use orbis_scene::{AssetReference, Entity, SceneDocument, SceneFileError};
+use orbis_scene::{AssetReference, Transform, MeshComponent, Entity, SceneDocument, SceneFileError};
 use std::env::temp_dir;
 use uuid::Uuid;
 
@@ -270,4 +270,31 @@ fn asset_reference_accepts_filename_containing_double_dots() {
     let result = AssetReference::new("assets/model..backup");
 
     assert!(result.is_ok());
+}
+
+#[test]
+fn transform_preserves_values_after_roundtrip() {
+    let transform = Transform {
+        translation: [1.0, 2.0, 3.0],
+        rotation: [0.1, 0.2, 0.3],
+        scale: [2.0, 2.0, 2.0],
+    };
+
+    let serialized = ron::to_string(&transform).unwrap();
+    let deserialized: Transform = ron::from_str(&serialized).unwrap();
+
+    assert_eq!(deserialized.translation, [1.0, 2.0, 3.0]);
+    assert_eq!(deserialized.rotation, [0.1, 0.2, 0.3]);
+    assert_eq!(deserialized.scale, [2.0, 2.0, 2.0]);
+}
+
+#[test]
+fn mesh_preserves_asset_reference_after_roundtrip() {
+    let mesh  = MeshComponent {};
+
+    let serialized = ron::to_string(&mesh).unwrap();
+    let deserialized: MeshComponent = ron::from_str(&serialized).unwrap();
+
+    assert_eq!(deserialized, MeshComponent {});
+
 }

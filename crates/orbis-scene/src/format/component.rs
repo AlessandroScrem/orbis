@@ -1,8 +1,8 @@
 use super::transform::Transform;
 use serde::{Serialize, Deserialize};
 
-#[derive(Serialize, Deserialize)]
-struct MeshComponent {}
+#[derive(Debug, Serialize, Deserialize, PartialEq, Eq)]
+pub struct MeshComponent {}
 
 #[derive(Serialize, Deserialize)]
 struct LightComponent {}

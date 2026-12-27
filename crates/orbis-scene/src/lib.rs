@@ -2,5 +2,5 @@ mod format;
 
 pub use format::{
     AssetReference, AssetReferenceError, Entity, HierarchyError, Scene, SceneDocument,
-    SceneFileError,
+    SceneFileError, Transform, MeshComponent
 };
