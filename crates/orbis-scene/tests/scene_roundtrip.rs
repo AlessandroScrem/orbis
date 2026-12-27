@@ -1,10 +1,10 @@
 use orbis_scene::{Entity, SceneDocument, SceneFileError};
-use std::{env::temp_dir};
+use std::env::temp_dir;
 use uuid::Uuid;
 
 #[test]
 fn scene_document_returns_io_error_when_file_does_not_exist() {
-     let path = temp_dir().join(format!("orbis-missing-{}.ron", Uuid::new_v4()));
+    let path = temp_dir().join(format!("orbis-missing-{}.ron", Uuid::new_v4()));
 
     assert!(matches!(
         SceneDocument::load_from_file(&path),
@@ -111,6 +111,25 @@ fn scene_document_can_be_saved_and_loaded_from_file() {
     assert_eq!(loaded.scene.name, "Test Scene");
     assert_eq!(loaded.scene.entities.len(), 2);
     assert!(loaded.scene.validate_hierarchy().is_ok());
+
+    std::fs::remove_file(path).unwrap();
+}
+
+#[test]
+fn scene_document_rejects_unsupported_format_version() {
+    let path = temp_dir().join(format!("orbis-version-{}.ron", Uuid::new_v4()));
+
+    let mut document = SceneDocument::new("Test Scene");
+    document.format_version = 999;
+
+    document.save_to_file(&path).unwrap();
+
+    let result = SceneDocument::load_from_file(&path);
+
+    assert!(matches!(
+        result,
+        Err(SceneFileError::UnsupportedVersion(999))
+    ));
 
     std::fs::remove_file(path).unwrap();
 }

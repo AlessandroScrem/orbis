@@ -30,6 +30,7 @@ pub enum SceneFileError {
     Io(std::io::Error),
     Serialization(ron::Error),
     Deserialization(ron::error::SpannedError),
+    UnsupportedVersion(u32)
 }
 
 impl Scene {
@@ -140,7 +141,13 @@ impl SceneDocument {
     
     pub fn load_from_file(path: impl AsRef<Path>) -> Result<Self, SceneFileError> {
         let contents = fs::read_to_string(path).map_err(SceneFileError::Io)?;
+        let document: Self = 
+            ron::from_str(&contents).map_err(SceneFileError::Deserialization)?;
 
-        ron::from_str(&contents).map_err(SceneFileError::Deserialization)
+            if document.format_version != Self::FORMAT_VERSION {
+                return Err(SceneFileError::UnsupportedVersion(document.format_version));
+            }
+
+        Ok(document)
     }
 }
