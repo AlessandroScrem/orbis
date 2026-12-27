@@ -295,12 +295,14 @@ fn transform_preserves_values_after_roundtrip() {
 fn mesh_preserves_asset_reference_after_roundtrip() {
     let mesh = MeshComponent {
         asset: AssetReference::new("assets/meshes/cube").unwrap(),
+        submesh_index: 0,
     };
 
     let serialized = ron::to_string(&mesh).unwrap();
     let deserialized: MeshComponent = ron::from_str(&serialized).unwrap();
 
     assert_eq!(deserialized.asset.path(), "assets/meshes/cube");
+    assert_eq!(deserialized.submesh_index, 0);
 }
 
 #[test]
@@ -349,6 +351,7 @@ fn entity_preserves_all_components_after_roundtrip() {
         }),
         Component::Mesh(MeshComponent {
             asset: AssetReference::new("assets/meshes/cube").unwrap(),
+            submesh_index: 0,
         }),
         Component::Light(LightComponent {
             color: [0.8, 0.6, 0.4],
@@ -382,6 +385,7 @@ fn entity_preserves_all_components_after_roundtrip() {
     match &deserialized.components[1] {
         Component::Mesh(mesh) => {
             assert_eq!(mesh.asset.path(), "assets/meshes/cube");
+            assert_eq!(mesh.submesh_index, 0);
         }
         _ => panic!("Expected Mesh component"),
     }

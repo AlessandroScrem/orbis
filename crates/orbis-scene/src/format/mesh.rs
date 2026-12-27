@@ -11,7 +11,7 @@ pub struct MeshComponent {
 #[test]
 fn mesh_preserves_submesh_index_after_roundtrip() {
     let mesh = MeshComponent {
-        asset: AssetReference::new("models/robot"),
+        asset: AssetReference::new("models/robot").unwrap(),
         submesh_index: 3,
     };
 
