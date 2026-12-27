@@ -244,11 +244,30 @@ fn asset_reference_rejects_unc_path_after_deserialization() {
 
 #[test]
 fn asset_reference_rejects_parent_directory_traversal() {
-   let serialized = r#"AssetReferenceData(path:"../outside")"#;
+    let serialized = r#"AssetReferenceData(path:"../outside")"#;
 
     let result: Result<AssetReference, _> = ron::from_str(serialized);
 
-    println!("Deserialization result: {result:?}");
+    assert!(result.is_err());
+}
+
+#[test]
+fn asset_reference_rejects_parent_directory_traversal_in_nested_path() {
+    let result = AssetReference::new("assets/../outside");
 
     assert!(result.is_err());
+}
+
+#[test]
+fn asset_reference_rejects_windows_parent_directory_traversal() {
+    let result = AssetReference::new(r"assets\..\outside");
+
+    assert!(result.is_err());
+}
+
+#[test]
+fn asset_reference_accepts_filename_containing_double_dots() {
+    let result = AssetReference::new("assets/model..backup");
+
+    assert!(result.is_ok());
 }
