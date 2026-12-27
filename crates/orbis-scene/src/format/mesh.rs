@@ -11,6 +11,12 @@ pub struct MeshVertexData {
 }
 
 #[derive(Debug, Serialize, Deserialize)]
+pub struct BoundingBox {
+    pub min: [f32; 3],
+    pub max: [f32; 3],
+}
+
+#[derive(Debug, Serialize, Deserialize)]
 pub struct MeshComponent {
     pub asset: AssetReference,
     pub submesh_index: usize,

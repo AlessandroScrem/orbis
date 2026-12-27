@@ -2,6 +2,7 @@ use std::path::PathBuf;
 
 use crate::ecs::components::{LightComponent as RuntimeLightComponent, TransformComponent};
 use orbis_engine::assets::MeshVertexData as RuntimeMeshVertexData;
+use orbis_engine::BoundingBox as RuntimeBoundingBox;
 
 use orbis_scene::{AssetReference, LightComponent, Transform};
 
@@ -51,6 +52,15 @@ pub(crate) fn to_persistent_mesh_vertex(
         normal: vertex.normal,
         tangent: vertex.tangent,
         uv: vertex.uv,
+    }
+}
+
+pub(crate) fn to_persistent_mesh_boundingbox(
+    bounding_box: &RuntimeBoundingBox,
+) -> orbis_scene::BoundingBox {
+    orbis_scene::BoundingBox {
+        min: bounding_box.min,
+        max: bounding_box.max,
     }
 }
 
@@ -138,6 +148,19 @@ fn runtime_mesh_vertex_converts_to_persistent_mesh_vertex() {
     assert_eq!(persistent.normal, runtime.normal);
     assert_eq!(persistent.tangent, runtime.tangent);
     assert_eq!(persistent.uv, runtime.uv);
+}
+
+#[test]
+fn runtime_mesh_boundingbox_to_persistent_mesh_boundingbox() {
+    let runtime = RuntimeBoundingBox {
+        min: [1.0, 2.0, 3.0],
+        max: [4.0, 5.0, 6.0],
+    };
+
+    let persistent = to_persistent_mesh_boundingbox(&runtime);
+
+    assert_eq!(persistent.min, runtime.min);
+    assert_eq!(persistent.max, runtime.max);
 }
 
 #[test]
