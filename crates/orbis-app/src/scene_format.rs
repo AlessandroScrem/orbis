@@ -1,7 +1,7 @@
-use crate::ecs::components::TransformComponent;
+use crate::ecs::components::{LightComponent as RuntimeLightComponent, TransformComponent};
 use orbis_scene::Transform;
 
-pub(crate) fn to_runtime_transform(transform: &orbis_scene::Transform) -> TransformComponent {
+pub(crate) fn to_runtime_transform(transform: &Transform) -> TransformComponent {
     TransformComponent {
         position: transform.translation,
         rotation: transform.rotation,
@@ -14,6 +14,24 @@ pub(crate) fn to_persistent_transform(transform: &TransformComponent) -> orbis_s
         translation: transform.position,
         rotation: transform.rotation,
         scale: transform.scale,
+    }
+}
+
+pub(crate) fn to_runtime_light(light: &orbis_scene::LightComponent) -> RuntimeLightComponent {
+    RuntimeLightComponent {
+        color: light.color,
+        directional: light.directional,
+        cast_shadow: light.cast_shadow,
+        frustum: light.frustum,
+    }
+}
+
+pub(crate) fn to_persistent_light(light: &RuntimeLightComponent) -> orbis_scene::LightComponent {
+    orbis_scene::LightComponent {
+        color: light.color,
+        directional: light.directional,
+        cast_shadow: light.cast_shadow,
+        frustum: light.frustum,
     }
 }
 
@@ -50,4 +68,38 @@ fn runtime_transform_converts_to_persistent_transform() {
     assert_eq!(persistent.translation, [1.0, 2.0, 3.0]);
     assert_eq!(persistent.rotation, [0.1, 0.2, 0.3]);
     assert_eq!(persistent.scale, [2.0, 2.0, 2.0]);
+}
+
+#[test]
+fn persistent_light_converts_to_runtime_light() {
+    let persistent = orbis_scene::LightComponent {
+        color: [0.8, 0.6, 0.4],
+        directional: true,
+        cast_shadow: true,
+        frustum: false,
+    };
+
+    let runtime = to_runtime_light(&persistent);
+
+    assert_eq!(runtime.color, [0.8, 0.6, 0.4]);
+    assert!(runtime.directional);
+    assert!(runtime.cast_shadow);
+    assert!(!runtime.frustum);
+}
+
+#[test]
+fn runtime_light_converts_to_persistent_light() {
+    let runtime = RuntimeLightComponent {
+        color: [0.8, 0.6, 0.4],
+        directional: true,
+        cast_shadow: true,
+        frustum: false,
+    };
+
+    let persistent = to_persistent_light(&runtime);
+
+    assert_eq!(persistent.color, [0.8, 0.6, 0.4]);
+    assert!(persistent.directional);
+    assert!(persistent.cast_shadow);
+    assert!(!persistent.frustum);
 }
