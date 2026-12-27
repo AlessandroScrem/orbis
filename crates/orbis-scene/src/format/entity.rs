@@ -1,7 +1,8 @@
 use super::component::Component;
+use uuid::Uuid;
 
 pub struct Entity {
-    pub id: String,
+    pub id: Uuid,
     pub name: String,
     pub parent: Option<String>,
     pub components: Vec<Component>,
@@ -10,14 +11,13 @@ pub struct Entity {
 impl Entity {
     pub fn new(name: &str) -> Self {
         Self {
-            id: uuid::Uuid::new_v4().to_string(),
+            id: uuid::Uuid::new_v4(),
             name: name.into(),
             parent: None,
             components: Vec::new(),
         }
     }
 }
-
 
 #[cfg(test)]
 mod tests {
@@ -28,7 +28,7 @@ mod tests {
         let first = Entity::new("Cube");
         let second = Entity::new("Cube");
 
-        assert!(!first.id.is_empty());
+        assert!(!first.id.is_nil());
         assert_ne!(first.id, second.id);
         assert_eq!(first.name, "Cube");
         assert!(first.parent.is_none());
