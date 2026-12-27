@@ -1,4 +1,4 @@
-use orbis_scene::SceneDocument;
+use orbis_scene::{Entity, SceneDocument};
 
 #[test]
 fn scene_document_can_be_serialized_and_deserialized() {
@@ -10,4 +10,71 @@ fn scene_document_can_be_serialized_and_deserialized() {
     let reserialized = ron::to_string(&deserialized).unwrap();
 
     assert_eq!(serialized, reserialized);
+}
+
+#[test]
+fn scene_document_preserves_entity_hierarchy_after_roundtrip() {
+    let mut document = SceneDocument::new("Test Scene");
+
+    let parent = Entity::new("Parent");
+    let child = Entity::new("Child");
+
+    let parent_id = parent.id;
+    let child_id = child.id;
+
+    let mut child = child;
+    child.parent = Some(parent_id);
+
+    document.scene.entities.push(parent);
+    document.scene.entities.push(child);
+
+    let serialized = ron::to_string(&document).unwrap();
+    let deserialized: SceneDocument = ron::from_str(&serialized).unwrap();
+
+    let entities = &deserialized.scene.entities;
+
+    assert_eq!(entities.len(), 2);
+    assert_eq!(entities[0].id, parent_id);
+    assert_eq!(entities[1].id, child_id);
+    assert_eq!(entities[1].parent, Some(parent_id));
+}
+
+#[test]
+fn scene_document_preserves_valid_hierarchy_after_roundtrip() {
+    let mut document = SceneDocument::new("Test Scene");
+
+    let parent = Entity::new("Parent");
+    let mut child = Entity::new("Child");
+    child.parent = Some(parent.id);
+
+    document.scene.entities.push(parent);
+    document.scene.entities.push(child);
+
+    let serialized = ron::to_string(&document).unwrap();
+    let deserialized: SceneDocument = ron::from_str(&serialized).unwrap();
+
+    assert!(deserialized.scene.validate_hierarchy().is_ok());
+}
+
+#[test]
+fn scene_document_preserves_invalid_hierarchy_after_roundtrip() {
+    let mut document = SceneDocument::new("Test Scene");
+
+    let mut child = Entity::new("Child");
+    let missing_parent_id = uuid::Uuid::new_v4();
+    child.parent = Some(missing_parent_id);
+
+    let child_id = child.id;
+    document.scene.entities.push(child);
+
+    let serialized = ron::to_string(&document).unwrap();
+    let deserialized: SceneDocument = ron::from_str(&serialized).unwrap();
+
+    assert_eq!(
+        deserialized.scene.validate_hierarchy(),
+        Err(orbis_scene::HierarchyError::MissingParent {
+            entity_id: child_id,
+            parent_id: missing_parent_id,
+        })
+    );
 }
