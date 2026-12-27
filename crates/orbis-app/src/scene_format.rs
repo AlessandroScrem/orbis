@@ -1,5 +1,5 @@
 use crate::ecs::components::{LightComponent as RuntimeLightComponent, TransformComponent};
-use orbis_scene::Transform;
+use orbis_scene::{Transform, LightComponent, MeshComponent, CameraComponent};
 
 pub(crate) fn to_runtime_transform(transform: &Transform) -> TransformComponent {
     TransformComponent {
@@ -17,7 +17,7 @@ pub(crate) fn to_persistent_transform(transform: &TransformComponent) -> orbis_s
     }
 }
 
-pub(crate) fn to_runtime_light(light: &orbis_scene::LightComponent) -> RuntimeLightComponent {
+pub(crate) fn to_runtime_light(light: &LightComponent) -> RuntimeLightComponent {
     RuntimeLightComponent {
         color: light.color,
         directional: light.directional,
@@ -26,8 +26,8 @@ pub(crate) fn to_runtime_light(light: &orbis_scene::LightComponent) -> RuntimeLi
     }
 }
 
-pub(crate) fn to_persistent_light(light: &RuntimeLightComponent) -> orbis_scene::LightComponent {
-    orbis_scene::LightComponent {
+pub(crate) fn to_persistent_light(light: &RuntimeLightComponent) -> LightComponent {
+    LightComponent {
         color: light.color,
         directional: light.directional,
         cast_shadow: light.cast_shadow,
@@ -72,7 +72,7 @@ fn runtime_transform_converts_to_persistent_transform() {
 
 #[test]
 fn persistent_light_converts_to_runtime_light() {
-    let persistent = orbis_scene::LightComponent {
+    let persistent = LightComponent {
         color: [0.8, 0.6, 0.4],
         directional: true,
         cast_shadow: true,
@@ -103,3 +103,4 @@ fn runtime_light_converts_to_persistent_light() {
     assert!(persistent.cast_shadow);
     assert!(!persistent.frustum);
 }
+
