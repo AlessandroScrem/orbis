@@ -49,11 +49,11 @@ impl Scene {
             }
 
             let mut current_id = parent_id;
-
+            let mut visited = std::collections::HashSet::new();
             loop {
-                if current_id == entity.id {
+                if !visited.insert(current_id) {
                     return Err(HierarchyError::Cycle {
-                        entity_id: entity.id,
+                        entity_id: current_id,
                     });
                 }
 

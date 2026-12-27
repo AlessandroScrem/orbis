@@ -1,4 +1,5 @@
 use orbis_scene::{Entity, HierarchyError, SceneDocument};
+use std::{sync::mpsc, thread, time::Duration};
 
 #[test]
 fn new_scene_document_is_empty_and_uses_current_format_version() {
@@ -104,4 +105,34 @@ fn scene_rejects_circular_parent_references() {
         document.scene.validate_hierarchy(),
         Err(HierarchyError::Cycle { .. })
     ));
+}
+
+#[test]
+fn scene_rejects_cycle_in_ancestor_hierarchy() {
+    let (sender, receiver) = mpsc::channel();
+
+    thread::spawn(move || {
+        let mut document = SceneDocument::new("Test Scene");
+
+        let mut child = Entity::new("Child");
+        let mut first = Entity::new("First");
+        let mut second = Entity::new("Second");
+
+        child.parent = Some(first.id);
+        first.parent = Some(second.id);
+        second.parent = Some(first.id);
+
+        document.scene.entities.push(child);
+        document.scene.entities.push(first);
+        document.scene.entities.push(second);
+
+        let result = document.scene.validate_hierarchy();
+        sender.send(result).unwrap();
+    });
+
+    let result = receiver
+        .recv_timeout(Duration::from_secs(2))
+        .expect("Hierarchy validation did not finish within 2 seconds");
+
+    assert!(matches!(result, Err(HierarchyError::Cycle { .. })));
 }
