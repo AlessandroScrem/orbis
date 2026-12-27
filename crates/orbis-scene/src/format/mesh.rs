@@ -24,20 +24,44 @@ pub struct MeshGeometry {
 }
 
 #[derive(Debug, Serialize, Deserialize)]
+pub struct MeshSubmesh {
+    pub index_range: [u32; 2],
+    pub material_index: usize,
+}
+
+#[derive(Debug, Serialize, Deserialize)]
 pub struct MeshComponent {
     pub asset: AssetReference,
     pub submesh_index: usize,
 }
 
 #[test]
-fn mesh_preserves_submesh_index_after_roundtrip() {
-    let mesh = MeshComponent {
-        asset: AssetReference::new("models/robot").unwrap(),
-        submesh_index: 3,
+fn mesh_geometry_preserves_indices_after_roundtrip() {
+    let geometry = MeshGeometry {
+        vertices: Vec::new(),
+        indices: vec![0, 2, 1, 1, 2, 3],
+        bounds: BoundingBox {
+            min: [0.0, 0.0, 0.0],
+            max: [1.0, 1.0, 1.0],
+        },
     };
 
-    let serialized = ron::to_string(&mesh).unwrap();
-    let deserialized: MeshComponent = ron::from_str(&serialized).unwrap();
+    let serialized = ron::to_string(&geometry).unwrap();
+    let deserialized: MeshGeometry = ron::from_str(&serialized).unwrap();
 
-    assert_eq!(deserialized.submesh_index, 3);
+    assert_eq!(deserialized.indices, vec![0, 2, 1, 1, 2, 3]);
+}
+
+#[test]
+fn mesh_submesh_preserves_index_range_and_material_index_after_roundtrip() {
+    let submesh = MeshSubmesh {
+        index_range: [3, 9],
+        material_index: 2,
+    };
+
+    let serialized = ron::to_string(&submesh).unwrap();
+    let deserialized: MeshSubmesh = ron::from_str(&serialized).unwrap();
+
+    assert_eq!(deserialized.index_range, [3, 9]);
+    assert_eq!(deserialized.material_index, 2);
 }
