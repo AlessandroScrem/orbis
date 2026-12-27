@@ -370,11 +370,38 @@ fn entity_preserves_all_components_after_roundtrip() {
     assert_eq!(deserialized.name, entity.name);
     assert_eq!(deserialized.components.len(), 4);
 
-    assert!(matches!(
-        deserialized.components[0],
-        Component::Transform(_)
-    ));
-    assert!(matches!(deserialized.components[1], Component::Mesh(_)));
-    assert!(matches!(deserialized.components[2], Component::Light(_)));
-    assert!(matches!(deserialized.components[3], Component::Camera(_)));
+    match &deserialized.components[0] {
+        Component::Transform(transform) => {
+            assert_eq!(transform.translation, [1.0, 2.0, 3.0]);
+            assert_eq!(transform.rotation, [0.1, 0.2, 0.3]);
+            assert_eq!(transform.scale, [1.0, 1.0, 1.0]);
+        }
+        _ => panic!("Expected Transform component"),
+    }
+
+    match &deserialized.components[1] {
+        Component::Mesh(mesh) => {
+            assert_eq!(mesh.asset.path(), "assets/meshes/cube");
+        }
+        _ => panic!("Expected Mesh component"),
+    }
+
+    match &deserialized.components[2] {
+        Component::Light(light) => {
+            assert_eq!(light.color, [0.8, 0.6, 0.4]);
+            assert!(light.directional);
+            assert!(light.cast_shadow);
+            assert!(!light.frustum);
+        }
+        _ => panic!("Expected Light component"),
+    }
+
+    match &deserialized.components[3] {
+        Component::Camera(camera) => {
+            assert_eq!(camera.fov_y, 1.0472);
+            assert_eq!(camera.near, 0.1);
+            assert_eq!(camera.far, 1000.0);
+        }
+        _ => panic!("Expected Camera component"),
+    }
 }
