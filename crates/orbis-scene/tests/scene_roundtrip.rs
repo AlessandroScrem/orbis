@@ -122,7 +122,8 @@ fn scene_document_rejects_unsupported_format_version() {
     let mut document = SceneDocument::new("Test Scene");
     document.format_version = 999;
 
-    document.save_to_file(&path).unwrap();
+    let serialized = ron::to_string(&document).unwrap();
+    std::fs::write(&path, serialized).unwrap();
 
     let result = SceneDocument::load_from_file(&path);
 
