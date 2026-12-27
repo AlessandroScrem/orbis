@@ -1,4 +1,5 @@
 use super::entity::Entity;
+use std::collections::HashMap;
 use uuid::Uuid;
 
 pub struct SceneDocument {
@@ -26,6 +27,19 @@ impl Scene {
     }
 
     pub fn validate_hierarchy(&self) -> Result<(), HierarchyError> {
+        #[derive(Clone, Copy, PartialEq, Eq)]
+        enum VisitState {
+            Visiting,
+            Done,
+        }
+
+        let mut entities_by_id = HashMap::with_capacity(self.entities.len());
+
+        for entity in &self.entities {
+            entities_by_id.entry(entity.id).or_insert(entity);
+        }
+
+        // Validate parent references.
         for entity in &self.entities {
             let Some(parent_id) = entity.parent else {
                 continue;
@@ -37,41 +51,53 @@ impl Scene {
                 });
             }
 
-            if !self
-                .entities
-                .iter()
-                .any(|candidate| candidate.id == parent_id)
-            {
+            if !entities_by_id.contains_key(&parent_id) {
                 return Err(HierarchyError::MissingParent {
                     entity_id: entity.id,
                     parent_id,
                 });
             }
+        }
 
-            let mut current_id = parent_id;
-            let mut visited = std::collections::HashSet::new();
+        // Detect cycles.
+        let mut states = HashMap::with_capacity(self.entities.len());
+
+        for entity in &self.entities {
+            if states.get(&entity.id) == Some(&VisitState::Done) {
+                continue;
+            }
+
+            let mut path = Vec::new();
+            let mut current_id = entity.id;
+
             loop {
-                if !visited.insert(current_id) {
-                    return Err(HierarchyError::Cycle {
-                        entity_id: current_id,
-                    });
+                match states.get(&current_id) {
+                    Some(VisitState::Visiting) => {
+                        return Err(HierarchyError::Cycle {
+                            entity_id: current_id,
+                        });
+                    }
+                    Some(VisitState::Done) => break,
+                    None => {}
                 }
 
-                let Some(parent) = self
-                    .entities
-                    .iter()
-                    .find(|candidate| candidate.id == current_id)
-                else {
+                states.insert(current_id, VisitState::Visiting);
+                path.push(current_id);
+
+                let current = entities_by_id[&current_id];
+
+                let Some(parent_id) = current.parent else {
                     break;
                 };
 
-                let Some(next_id) = parent.parent else {
-                    break;
-                };
+                current_id = parent_id;
+            }
 
-                current_id = next_id;
+            for id in path {
+                states.insert(id, VisitState::Done);
             }
         }
+
         Ok(())
     }
 }
