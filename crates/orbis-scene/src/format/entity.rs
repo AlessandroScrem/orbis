@@ -4,7 +4,7 @@ use uuid::Uuid;
 pub struct Entity {
     pub id: Uuid,
     pub name: String,
-    pub parent: Option<String>,
+    pub parent: Option<Uuid>,
     pub components: Vec<Component>,
 }
 
