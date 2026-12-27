@@ -1,15 +1,15 @@
 use orbis_scene::{Entity, SceneDocument, SceneFileError};
-use std::env::temp_dir;
+use std::{env::temp_dir};
 use uuid::Uuid;
 
 #[test]
 fn scene_document_returns_io_error_when_file_does_not_exist() {
-    let path = "unexistent_file.ron";
+     let path = temp_dir().join(format!("orbis-missing-{}.ron", Uuid::new_v4()));
 
-    assert_eq!(
+    assert!(matches!(
         SceneDocument::load_from_file(&path),
-        Err(SceneFileError::Io)
-    );
+        Err(SceneFileError::Io(_))
+    ));
 }
 
 #[test]

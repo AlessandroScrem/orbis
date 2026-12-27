@@ -25,7 +25,7 @@ pub enum HierarchyError {
     DuplicateEntityId { entity_id: Uuid },
 }
 
-#[derive(Debug, PartialEq, Eq)]
+#[derive(Debug)]
 pub enum SceneFileError {
     Io(std::io::Error),
     Serialization(ron::Error),
