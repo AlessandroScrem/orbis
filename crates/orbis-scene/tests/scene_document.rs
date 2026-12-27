@@ -20,3 +20,28 @@ fn scene_can_contain_entities() {
     assert_eq!(document.scene.entities.len(), 1);
     assert_eq!(document.scene.entities[0].id, entity_id);
 }
+
+#[test]
+fn scene_returns_direct_children_of_entity() {
+    let mut document = SceneDocument::new("Test Scene");
+
+    let parent = Entity::new("Parent");
+    let parent_id = parent.id;
+
+    let mut child = Entity::new("Child");
+    child.parent = Some(parent_id);
+
+    let unrelated = Entity::new("Unrelated");
+
+    document.scene.entities.push(parent);
+    document.scene.entities.push(child);
+    document.scene.entities.push(unrelated);
+
+    let children: Vec<_> = document
+        .scene
+        .children_of(parent_id)
+        .collect();
+
+    assert_eq!(children.len(), 1);
+    assert_eq!(children[0].name, "Child");
+}
