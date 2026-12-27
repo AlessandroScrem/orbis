@@ -5,3 +5,4 @@ mod scene;
 mod transform;
 
 pub use scene::SceneDocument;
+pub use entity::Entity;

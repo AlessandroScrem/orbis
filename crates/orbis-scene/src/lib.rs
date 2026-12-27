@@ -1,3 +1,3 @@
 mod format;
 
-pub use format::SceneDocument;
+pub use format::{Entity, SceneDocument};
