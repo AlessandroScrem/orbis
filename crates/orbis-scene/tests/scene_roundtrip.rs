@@ -1,4 +1,16 @@
-use orbis_scene::{Entity, SceneDocument, Scene};
+use orbis_scene::{Entity, SceneDocument, SceneFileError};
+use std::env::temp_dir;
+use uuid::Uuid;
+
+#[test]
+fn scene_document_returns_io_error_when_file_does_not_exist() {
+    let path = "unexistent_file.ron";
+
+    assert_eq!(
+        SceneDocument::load_from_file(&path),
+        Err(SceneFileError::Io)
+    );
+}
 
 #[test]
 fn scene_document_can_be_serialized_and_deserialized() {
@@ -78,9 +90,6 @@ fn scene_document_preserves_invalid_hierarchy_after_roundtrip() {
         })
     );
 }
-
-use std::env::temp_dir;
-use uuid::Uuid;
 
 #[test]
 fn scene_document_can_be_saved_and_loaded_from_file() {
