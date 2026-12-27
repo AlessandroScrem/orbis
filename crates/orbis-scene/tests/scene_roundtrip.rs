@@ -1,4 +1,4 @@
-use orbis_scene::{Entity, SceneDocument};
+use orbis_scene::{Entity, SceneDocument, Scene};
 
 #[test]
 fn scene_document_can_be_serialized_and_deserialized() {
@@ -77,4 +77,31 @@ fn scene_document_preserves_invalid_hierarchy_after_roundtrip() {
             parent_id: missing_parent_id,
         })
     );
+}
+
+use std::env::temp_dir;
+use uuid::Uuid;
+
+#[test]
+fn scene_document_can_be_saved_and_loaded_from_file() {
+    let path = temp_dir().join(format!("orbis-scene-{}.ron", Uuid::new_v4()));
+
+    let mut document = SceneDocument::new("Test Scene");
+
+    let parent = Entity::new("Parent");
+    let mut child = Entity::new("Child");
+    child.parent = Some(parent.id);
+
+    document.scene.entities.push(parent);
+    document.scene.entities.push(child);
+
+    document.save_to_file(&path).unwrap();
+
+    let loaded = SceneDocument::load_from_file(&path).unwrap();
+
+    assert_eq!(loaded.scene.name, "Test Scene");
+    assert_eq!(loaded.scene.entities.len(), 2);
+    assert!(loaded.scene.validate_hierarchy().is_ok());
+
+    std::fs::remove_file(path).unwrap();
 }

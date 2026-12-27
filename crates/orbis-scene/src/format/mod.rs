@@ -4,5 +4,5 @@ mod entity;
 mod scene;
 mod transform;
 
-pub use scene::{HierarchyError, Scene, SceneDocument};
+pub use scene::{HierarchyError, Scene, SceneDocument, SceneFileError};
 pub use entity::Entity;

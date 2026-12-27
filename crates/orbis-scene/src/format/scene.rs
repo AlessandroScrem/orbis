@@ -1,7 +1,9 @@
 use super::entity::Entity;
-use std::collections::HashMap;
+use serde::{Deserialize, Serialize};
+use std::{collections::HashMap, fs};
+use std::path::Path;
 use uuid::Uuid;
-use serde::{Serialize, Deserialize};
+
 
 #[derive(Serialize, Deserialize)]
 pub struct SceneDocument {
@@ -21,6 +23,13 @@ pub enum HierarchyError {
     SelfParent { entity_id: Uuid },
     Cycle { entity_id: Uuid },
     DuplicateEntityId { entity_id: Uuid },
+}
+
+#[derive(Debug)]
+pub enum SceneFileError {
+    Io(std::io::Error),
+    Serialization(ron::Error),
+    Deserialization(ron::error::SpannedError),
 }
 
 impl Scene {
@@ -121,5 +130,17 @@ impl SceneDocument {
                 entities: Vec::new(),
             },
         }
+    }
+
+    pub fn save_to_file(&self, path: impl AsRef<Path>) -> Result<(), SceneFileError> {
+        let serialize = ron::to_string(self).map_err(SceneFileError::Serialization)?;
+
+        fs::write(path, serialize).map_err(SceneFileError::Io)
+    }
+    
+    pub fn load_from_file(path: impl AsRef<Path>) -> Result<Self, SceneFileError> {
+        let contents = fs::read_to_string(path).map_err(SceneFileError::Io)?;
+
+        ron::from_str(&contents).map_err(SceneFileError::Deserialization)
     }
 }
