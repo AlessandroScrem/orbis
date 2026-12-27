@@ -1,4 +1,4 @@
-use serde::{Serialize, Deserialize};
+use serde::{Deserialize, Serialize};
 
 use super::AssetReference;
 
@@ -16,9 +16,7 @@ fn mesh_preserves_submesh_index_after_roundtrip() {
     };
 
     let serialized = ron::to_string(&mesh).unwrap();
-    let deserialized: MeshComponent =
-        ron::from_str(&serialized).unwrap();
+    let deserialized: MeshComponent = ron::from_str(&serialized).unwrap();
 
     assert_eq!(deserialized.submesh_index, 3);
 }
-
