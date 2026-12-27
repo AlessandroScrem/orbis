@@ -103,4 +103,3 @@ fn runtime_light_converts_to_persistent_light() {
     assert!(persistent.cast_shadow);
     assert!(!persistent.frustum);
 }
-
