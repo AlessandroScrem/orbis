@@ -1,4 +1,4 @@
-use orbis_scene::{AssetReference, AssetReferenceError, Entity, SceneDocument, SceneFileError};
+use orbis_scene::{AssetReference, Entity, SceneDocument, SceneFileError};
 use std::env::temp_dir;
 use uuid::Uuid;
 
@@ -219,7 +219,7 @@ fn asset_reference_preserves_path_after_roundtrip() {
 
 #[test]
 fn asset_reference_rejects_absolute_path() {
-    let result = AssetReference::new("C:/models/cube.orbmesh");
+    let result = AssetReference::new("C:/models/cube");
 
     assert!(result.is_err());
 }
