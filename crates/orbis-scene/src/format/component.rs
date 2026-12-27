@@ -17,7 +17,11 @@ pub struct LightComponent {
 }
 
 #[derive(Serialize, Deserialize)]
-pub struct CameraComponent {}
+pub struct CameraComponent {
+    pub fov_y: f32,
+    pub near: f32,
+    pub far: f32,
+}
 
 #[derive(Serialize, Deserialize)]
 pub enum Component {

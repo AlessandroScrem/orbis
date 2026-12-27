@@ -1,4 +1,4 @@
-use orbis_scene::{AssetReference, Transform, MeshComponent, Entity, SceneDocument, SceneFileError, LightComponent};
+use orbis_scene::{AssetReference, Transform, MeshComponent, Entity, SceneDocument, SceneFileError, LightComponent, CameraComponent};
 use std::env::temp_dir;
 use uuid::Uuid;
 
@@ -319,4 +319,20 @@ fn light_preserves_values_after_roundtrip() {
     assert_eq!(deserialized.directional, true);
     assert_eq!(deserialized.cast_shadow, true);
     assert_eq!(deserialized.frustum, false);
+}
+
+#[test]
+fn camera_preserves_projection_values_after_roundtrip() {
+    let camera = CameraComponent {
+        fov_y: 1.0472,
+        near: 0.1,
+        far: 1000.0,
+    };
+
+    let serialized = ron::to_string(&camera).unwrap();
+    let deserialized: CameraComponent = ron::from_str(&serialized).unwrap();
+
+    assert_eq!(deserialized.fov_y, 1.0472);
+    assert_eq!(deserialized.near, 0.1);
+    assert_eq!(deserialized.far, 1000.0);
 }
