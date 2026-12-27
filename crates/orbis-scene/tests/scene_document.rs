@@ -136,3 +136,44 @@ fn scene_rejects_cycle_in_ancestor_hierarchy() {
 
     assert!(matches!(result, Err(HierarchyError::Cycle { .. })));
 }
+
+#[test]
+fn scene_rejects_cycle_of_three_entities() {
+    let mut document = SceneDocument::new("Test Scene");
+
+    let mut first = Entity::new("First");
+    let mut second = Entity::new("Second");
+    let mut third = Entity::new("Third");
+
+    first.parent = Some(second.id);
+    second.parent = Some(third.id);
+    third.parent = Some(first.id);
+
+    document.scene.entities.push(first);
+    document.scene.entities.push(second);
+    document.scene.entities.push(third);
+
+    assert!(matches!(
+        document.scene.validate_hierarchy(),
+        Err(HierarchyError::Cycle { .. })
+    ));
+}
+
+#[test]
+fn scene_rejects_duplicate_entity_ids() {
+    let mut document = SceneDocument::new("Test Scene");
+
+    let first = Entity::new("First");
+    let mut second = Entity::new("Second");
+    second.id = first.id;
+
+    document.scene.entities.push(first);
+    document.scene.entities.push(second);
+
+    assert_eq!(
+        document.scene.validate_hierarchy(),
+        Err(HierarchyError::DuplicateEntityId {
+            entity_id: document.scene.entities[0].id,
+        })
+    );
+}

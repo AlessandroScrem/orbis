@@ -17,6 +17,7 @@ pub enum HierarchyError {
     MissingParent { entity_id: Uuid, parent_id: Uuid },
     SelfParent { entity_id: Uuid },
     Cycle { entity_id: Uuid },
+    DuplicateEntityId { entity_id: Uuid },
 }
 
 impl Scene {
@@ -36,7 +37,11 @@ impl Scene {
         let mut entities_by_id = HashMap::with_capacity(self.entities.len());
 
         for entity in &self.entities {
-            entities_by_id.entry(entity.id).or_insert(entity);
+            if entities_by_id.insert(entity.id, entity).is_some() {
+                return Err(HierarchyError::DuplicateEntityId {
+                    entity_id: entity.id,
+                });
+            }
         }
 
         // Validate parent references.
