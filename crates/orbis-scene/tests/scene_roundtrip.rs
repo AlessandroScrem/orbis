@@ -235,3 +235,21 @@ fn asset_reference_rejects_absolute_path_after_deserialization() {
 
     assert!(result.is_err());
 }
+
+#[test]
+fn asset_reference_rejects_unc_path_after_deserialization() {
+    let serialized = r#"AssetReference(path:"\\\\server\\share\\cube")"#;
+
+    let result: Result<AssetReference, _> = ron::from_str(serialized);
+
+    assert!(result.is_err());
+}
+
+#[test]
+fn asset_reference_rejects_parent_directory_traversal() {
+    let serialized = r#"AssetReference(path:"../outside")"#;
+
+    let result: Result<AssetReference, _> = ron::from_str(serialized);
+
+    assert!(result.is_err());
+}
