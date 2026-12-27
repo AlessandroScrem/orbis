@@ -1,4 +1,4 @@
-use orbis_scene::{Entity, SceneDocument, SceneFileError};
+use orbis_scene::{AssetReference, AssetReferenceError, Entity, SceneDocument, SceneFileError};
 use std::env::temp_dir;
 use uuid::Uuid;
 
@@ -208,4 +208,21 @@ fn scene_document_does_not_overwrite_file_with_unsupported_version() {
     assert_eq!(contents, original_contents);
 
     std::fs::remove_file(path).unwrap();
+}
+
+#[test]
+fn asset_reference_preserves_path_after_roundtrip() {
+    let reference = AssetReference::new("assets/meshes/cube.glb").unwrap();
+
+    let serialized = ron::to_string(&reference).unwrap();
+    let deserialized: AssetReference = ron::from_str(&serialized).unwrap();
+
+    assert_eq!(deserialized.path(), "assets/meshes/cube.glb");
+}
+
+#[test]
+fn asset_reference_rejects_absolute_path() {
+    let result = AssetReference::new("C:/models/cube.orbmesh");
+
+    assert!(result.is_err());
 }
