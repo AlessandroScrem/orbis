@@ -1,6 +1,6 @@
 mod format;
 
 pub use format::{
-    AssetReference, AssetReferenceError, Entity, HierarchyError, Scene, SceneDocument,
-    SceneFileError, Transform, MeshComponent
+    AssetReference, AssetReferenceError, CameraComponent, Entity, HierarchyError, LightComponent,
+    MeshComponent, Scene, SceneDocument, SceneFileError, Transform,
 };

@@ -9,10 +9,15 @@ pub struct MeshComponent {
 }
 
 #[derive(Serialize, Deserialize)]
-struct LightComponent {}
+pub struct LightComponent { 
+    pub color: [f32; 3],
+    pub directional: bool,
+    pub cast_shadow: bool,
+    pub frustum: bool,
+}
 
 #[derive(Serialize, Deserialize)]
-struct CameraComponent {}
+pub struct CameraComponent {}
 
 #[derive(Serialize, Deserialize)]
 pub enum Component {

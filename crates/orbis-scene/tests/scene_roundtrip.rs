@@ -1,4 +1,4 @@
-use orbis_scene::{AssetReference, Transform, MeshComponent, Entity, SceneDocument, SceneFileError};
+use orbis_scene::{AssetReference, Transform, MeshComponent, Entity, SceneDocument, SceneFileError, LightComponent};
 use std::env::temp_dir;
 use uuid::Uuid;
 
@@ -301,4 +301,22 @@ fn mesh_preserves_asset_reference_after_roundtrip() {
         deserialized.asset.path(),
         "assets/meshes/cube"
     );
+}
+
+#[test]
+fn light_preserves_values_after_roundtrip() {
+    let light = LightComponent {
+        color: [0.8, 0.6, 0.4],
+        directional: true,
+        cast_shadow: true,
+        frustum: false,
+    };
+
+    let serialized = ron::to_string(&light).unwrap();
+    let deserialized: LightComponent = ron::from_str(&serialized).unwrap();
+
+    assert_eq!(deserialized.color, [0.8, 0.6, 0.4]);
+    assert_eq!(deserialized.directional, true);
+    assert_eq!(deserialized.cast_shadow, true);
+    assert_eq!(deserialized.frustum, false);
 }
