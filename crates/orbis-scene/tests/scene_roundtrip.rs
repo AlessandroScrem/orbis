@@ -1,6 +1,6 @@
 use orbis_scene::{
     AssetReference, CameraComponent, Component, Entity, LightComponent, MeshComponent,
-    SceneDocument, SceneFileError, Transform,
+    SceneDocument, SceneFileError, Transform, BoundingBox, MeshGeometry,
 };
 use std::env::temp_dir;
 use uuid::Uuid;
@@ -408,4 +408,21 @@ fn entity_preserves_all_components_after_roundtrip() {
         }
         _ => panic!("Expected Camera component"),
     }
+}
+
+#[test]
+fn mesh_geometry_preserves_indices_after_roundtrip() {
+    let geometry = MeshGeometry {
+        vertices: Vec::new(),
+        indices: vec![0, 2, 1, 1, 2, 3],
+        bounds: BoundingBox {
+            min: [0.0, 0.0, 0.0],
+            max: [1.0, 1.0, 1.0],
+        },
+    };
+
+    let serialized = ron::to_string(&geometry).unwrap();
+    let deserialized: MeshGeometry = ron::from_str(&serialized).unwrap();
+
+    assert_eq!(deserialized.indices, vec![0, 2, 1, 1, 2, 3]);
 }

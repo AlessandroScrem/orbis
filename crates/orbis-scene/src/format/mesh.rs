@@ -17,6 +17,13 @@ pub struct BoundingBox {
 }
 
 #[derive(Debug, Serialize, Deserialize)]
+pub struct MeshGeometry {
+    pub vertices: Vec<MeshVertexData>,
+    pub indices: Vec<u32>,
+    pub bounds: BoundingBox,
+}
+
+#[derive(Debug, Serialize, Deserialize)]
 pub struct MeshComponent {
     pub asset: AssetReference,
     pub submesh_index: usize,
