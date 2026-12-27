@@ -244,7 +244,7 @@ fn asset_reference_rejects_unc_path_after_deserialization() {
 
 #[test]
 fn asset_reference_rejects_parent_directory_traversal() {
-    let serialized = r#"AssetReference(path:"../outside")"#;
+   let serialized = r#"AssetReferenceData(path:"../outside")"#;
 
     let result: Result<AssetReference, _> = ron::from_str(serialized);
 

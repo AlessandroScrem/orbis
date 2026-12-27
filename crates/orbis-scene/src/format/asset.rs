@@ -4,6 +4,7 @@ use std::fmt;
 #[derive(Debug, PartialEq, Eq)]
 pub enum AssetReferenceError {
     AbsolutePath,
+    ParentDirectoryTraversal,
 }
 
 impl std::error::Error for AssetReferenceError {}
@@ -33,6 +34,9 @@ impl fmt::Display for AssetReferenceError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             Self::AbsolutePath => write!(f, "asset path must be relative"),
+            Self::ParentDirectoryTraversal => {
+                write!(f, "asset path must not traverse parent directories")
+            }
         }
     }
 }
@@ -47,6 +51,10 @@ impl AssetReference {
 
         if path.starts_with('/') || path.starts_with('\\') || has_windows_drive {
             return Err(AssetReferenceError::AbsolutePath);
+        }
+
+        if path.split(['/', '\\']).any(|component| component == "..") {
+            return Err(AssetReferenceError::ParentDirectoryTraversal);
         }
 
         Ok(Self { path })
