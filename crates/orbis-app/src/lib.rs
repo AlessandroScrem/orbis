@@ -3,6 +3,7 @@ mod camera;
 mod ecs;
 mod globals;
 mod scene;
+mod scene_format;
 
 pub mod editor;
 

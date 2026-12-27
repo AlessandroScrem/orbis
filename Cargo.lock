@@ -2784,6 +2784,7 @@ dependencies = [
  "legion",
  "log",
  "orbis-engine",
+ "orbis-scene",
  "serde",
  "serde_json",
 ]
