@@ -1,9 +1,8 @@
 use super::entity::Entity;
 use serde::{Deserialize, Serialize};
-use std::{collections::HashMap, fs};
 use std::path::Path;
+use std::{collections::HashMap, fs};
 use uuid::Uuid;
-
 
 #[derive(Serialize, Deserialize)]
 pub struct SceneDocument {
@@ -30,7 +29,35 @@ pub enum SceneFileError {
     Io(std::io::Error),
     Serialization(ron::Error),
     Deserialization(ron::error::SpannedError),
-    UnsupportedVersion(u32)
+    UnsupportedVersion(u32),
+}
+
+impl std::fmt::Display for SceneFileError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::Io(error) => write!(f, "I/O error: {error}"),
+            Self::Serialization(error) => {
+                write!(f, "Serialization error: {error}")
+            }
+            Self::Deserialization(error) => {
+                write!(f, "Deserialization error: {error}")
+            }
+            Self::UnsupportedVersion(version) => {
+                write!(f, "Unsupported scene format version: {version}")
+            }
+        }
+    }
+}
+
+impl std::error::Error for SceneFileError {
+    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
+        match self {
+            Self::Io(error) => Some(error),
+            Self::Serialization(error) => Some(error),
+            Self::Deserialization(error) => Some(error),
+            Self::UnsupportedVersion(_) => None,
+        }
+    }
 }
 
 impl Scene {
@@ -142,15 +169,14 @@ impl SceneDocument {
 
         fs::write(path, serialize).map_err(SceneFileError::Io)
     }
-    
+
     pub fn load_from_file(path: impl AsRef<Path>) -> Result<Self, SceneFileError> {
         let contents = fs::read_to_string(path).map_err(SceneFileError::Io)?;
-        let document: Self = 
-            ron::from_str(&contents).map_err(SceneFileError::Deserialization)?;
+        let document: Self = ron::from_str(&contents).map_err(SceneFileError::Deserialization)?;
 
-            if document.format_version != Self::FORMAT_VERSION {
-                return Err(SceneFileError::UnsupportedVersion(document.format_version));
-            }
+        if document.format_version != Self::FORMAT_VERSION {
+            return Err(SceneFileError::UnsupportedVersion(document.format_version));
+        }
 
         Ok(document)
     }
