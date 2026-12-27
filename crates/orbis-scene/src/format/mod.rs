@@ -12,6 +12,6 @@ pub use camera::CameraComponent;
 pub use component::Component;
 pub use entity::Entity;
 pub use light::LightComponent;
-pub use mesh::{MeshComponent, MeshGeometry, MeshVertexData, BoundingBox};
+pub use mesh::{MeshComponent, MeshGeometry, MeshSubmesh, MeshVertexData, BoundingBox};
 pub use scene::{HierarchyError, Scene, SceneDocument, SceneFileError};
 pub use transform::Transform;
