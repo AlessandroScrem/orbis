@@ -11,11 +11,35 @@ pub struct Scene {
     pub entities: Vec<Entity>,
 }
 
+#[derive(Debug, PartialEq, Eq)]
+pub enum HierarchyError {
+    MissingParent {
+        entity_id: Uuid,
+        parent_id: Uuid,
+    },
+}
+
 impl Scene {
     pub fn children_of(&self, parent_id: Uuid) -> impl Iterator<Item = &Entity> {
         self.entities
             .iter()
             .filter(move |entity| entity.parent == Some(parent_id))
+    }
+
+    pub fn validate_hierarchy(&self) -> Result<(), HierarchyError> {
+        for entity in &self.entities {
+            let Some(parent_id) = entity.parent else {
+                continue;
+            };
+
+            if !self.entities.iter().any(|candidate| candidate.id == parent_id) {
+                return Err(HierarchyError::MissingParent {
+                    entity_id: entity.id,
+                    parent_id,
+                });
+            }
+        }
+        Ok(())
     }
 }
 

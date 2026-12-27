@@ -1,3 +1,3 @@
 mod format;
 
-pub use format::{Entity, Scene, SceneDocument};
+pub use format::{HierarchyError,Entity, Scene, SceneDocument};

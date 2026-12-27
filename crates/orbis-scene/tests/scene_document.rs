@@ -1,4 +1,4 @@
-use orbis_scene::{Entity, SceneDocument};
+use orbis_scene::{HierarchyError, Entity, SceneDocument};
 
 #[test]
 fn new_scene_document_is_empty_and_uses_current_format_version() {
@@ -37,11 +37,36 @@ fn scene_returns_direct_children_of_entity() {
     document.scene.entities.push(child);
     document.scene.entities.push(unrelated);
 
-    let children: Vec<_> = document
-        .scene
-        .children_of(parent_id)
-        .collect();
+    let children: Vec<_> = document.scene.children_of(parent_id).collect();
 
     assert_eq!(children.len(), 1);
     assert_eq!(children[0].name, "Child");
+}
+
+#[test]
+fn scene_rejects_missing_parent_reference() {
+    let mut document = SceneDocument::new("Test Scene");
+
+    let parent = Entity::new("Parent");
+    let mut child = Entity::new("Child");
+    child.parent = Some(parent.id);
+
+    document.scene.entities.push(child);
+
+    assert!(document.scene.validate_hierarchy().is_err());
+
+}
+
+#[test]
+fn scene_accepts_valid_parent_reference() {
+    let mut document = SceneDocument::new("Test Scene");
+
+    let parent = Entity::new("Parent");
+    let mut child = Entity::new("Child");
+    child.parent = Some(parent.id);
+
+    document.scene.entities.push(parent);
+    document.scene.entities.push(child);
+
+    assert_eq!(document.scene.validate_hierarchy(), Ok(()));
 }
