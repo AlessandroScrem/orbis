@@ -17,6 +17,9 @@ pub enum HierarchyError {
         entity_id: Uuid,
         parent_id: Uuid,
     },
+    SelfParent {
+        entity_id: Uuid,
+    },
 }
 
 impl Scene {
@@ -31,6 +34,12 @@ impl Scene {
             let Some(parent_id) = entity.parent else {
                 continue;
             };
+            
+            if parent_id == entity.id {
+                return Err(HierarchyError::SelfParent {
+                    entity_id: entity.id,
+                });
+            }
 
             if !self.entities.iter().any(|candidate| candidate.id == parent_id) {
                 return Err(HierarchyError::MissingParent {

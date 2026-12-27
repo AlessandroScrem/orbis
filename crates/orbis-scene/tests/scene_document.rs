@@ -70,3 +70,20 @@ fn scene_accepts_valid_parent_reference() {
 
     assert_eq!(document.scene.validate_hierarchy(), Ok(()));
 }
+
+#[test]
+fn scene_rejects_entity_as_its_own_parent() {
+    let mut document = SceneDocument::new("Test Scene");
+
+    let mut entity = Entity::new("Cube");
+    entity.parent = Some(entity.id);
+
+    document.scene.entities.push(entity);
+
+    assert_eq!(
+        document.scene.validate_hierarchy(),
+        Err(HierarchyError::SelfParent {
+            entity_id: document.scene.entities[0].id,
+        })
+    );
+}
