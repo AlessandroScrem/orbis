@@ -134,6 +134,10 @@ impl SceneDocument {
     }
 
     pub fn save_to_file(&self, path: impl AsRef<Path>) -> Result<(), SceneFileError> {
+        if self.format_version != Self::FORMAT_VERSION {
+            return Err(SceneFileError::UnsupportedVersion(self.format_version));
+        }
+
         let serialize = ron::to_string(self).map_err(SceneFileError::Serialization)?;
 
         fs::write(path, serialize).map_err(SceneFileError::Io)

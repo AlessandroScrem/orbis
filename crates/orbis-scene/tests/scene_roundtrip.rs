@@ -133,3 +133,18 @@ fn scene_document_rejects_unsupported_format_version() {
 
     std::fs::remove_file(path).unwrap();
 }
+
+#[test]
+fn scene_document_rejects_unsupported_format_version_when_saving() {
+    let path = temp_dir().join(format!("orbis-version-{}.ron", Uuid::new_v4()));
+
+    let mut document = SceneDocument::new("Test Scene");
+    document.format_version = 999;
+
+    assert!(matches!(
+        document.save_to_file(&path),
+        Err(SceneFileError::UnsupportedVersion(999))
+    ));
+
+    assert!(!path.exists());
+}
