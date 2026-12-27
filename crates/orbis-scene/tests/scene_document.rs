@@ -11,6 +11,13 @@ fn new_scene_document_is_empty_and_uses_current_format_version() {
 }
 
 #[test]
+fn scene_accepts_empty_hierarchy() {
+    let document = SceneDocument::new("Empty Scene");
+
+    assert_eq!(document.scene.validate_hierarchy(), Ok(()));
+}
+
+#[test]
 fn scene_can_contain_entities() {
     let mut document = SceneDocument::new("Test Scene");
     let entity = Entity::new("Cube");

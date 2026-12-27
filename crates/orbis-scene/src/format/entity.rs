@@ -1,6 +1,8 @@
 use super::component::Component;
 use uuid::Uuid;
+use serde::{Serialize, Deserialize};
 
+#[derive(Serialize, Deserialize)]
 pub struct Entity {
     pub id: Uuid,
     pub name: String,

@@ -1,12 +1,15 @@
 use super::entity::Entity;
 use std::collections::HashMap;
 use uuid::Uuid;
+use serde::{Serialize, Deserialize};
 
+#[derive(Serialize, Deserialize)]
 pub struct SceneDocument {
     pub format_version: u32,
     pub scene: Scene,
 }
 
+#[derive(Serialize, Deserialize)]
 pub struct Scene {
     pub name: String,
     pub entities: Vec<Entity>,
