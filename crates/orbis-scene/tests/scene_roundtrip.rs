@@ -187,10 +187,7 @@ fn scene_document_returns_io_error_when_saving_to_missing_directory() {
 
 #[test]
 fn scene_document_does_not_overwrite_file_with_unsupported_version() {
-    let path = temp_dir().join(format!(
-        "orbis-preserve-{}.ron",
-        Uuid::new_v4()
-    ));
+    let path = temp_dir().join(format!("orbis-preserve-{}.ron", Uuid::new_v4()));
 
     let original_contents = "existing file contents";
     std::fs::write(&path, original_contents).unwrap();
@@ -250,6 +247,8 @@ fn asset_reference_rejects_parent_directory_traversal() {
     let serialized = r#"AssetReference(path:"../outside")"#;
 
     let result: Result<AssetReference, _> = ron::from_str(serialized);
+
+    println!("Deserialization result: {result:?}");
 
     assert!(result.is_err());
 }
