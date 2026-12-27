@@ -3,6 +3,14 @@ use serde::{Deserialize, Serialize};
 use super::AssetReference;
 
 #[derive(Debug, Serialize, Deserialize)]
+pub struct MeshVertexData {
+    pub position: [f32; 3],
+    pub normal: [f32; 3],
+    pub tangent: [f32; 4],
+    pub uv: [f32; 4],
+}
+
+#[derive(Debug, Serialize, Deserialize)]
 pub struct MeshComponent {
     pub asset: AssetReference,
     pub submesh_index: usize,

@@ -1,10 +1,11 @@
 use std::path::PathBuf;
 
 use crate::ecs::components::{LightComponent as RuntimeLightComponent, TransformComponent};
-use orbis_scene::{Transform, LightComponent, AssetReference, MeshComponent, CameraComponent};
+use orbis_engine::assets::MeshVertexData as RuntimeMeshVertexData;
 
+use orbis_scene::{AssetReference, LightComponent, Transform};
 
-pub (crate) fn resolve_asset_reference(asset: &AssetReference) -> PathBuf {
+pub(crate) fn resolve_asset_reference(asset: &AssetReference) -> PathBuf {
     orbis_engine::asset_path(asset.path())
 }
 
@@ -39,6 +40,17 @@ pub(crate) fn to_persistent_light(light: &RuntimeLightComponent) -> LightCompone
         directional: light.directional,
         cast_shadow: light.cast_shadow,
         frustum: light.frustum,
+    }
+}
+
+pub(crate) fn to_persistent_mesh_vertex(
+    vertex: &RuntimeMeshVertexData,
+) -> orbis_scene::MeshVertexData {
+    orbis_scene::MeshVertexData {
+        position: vertex.position,
+        normal: vertex.normal,
+        tangent: vertex.tangent,
+        uv: vertex.uv,
     }
 }
 
@@ -112,16 +124,27 @@ fn runtime_light_converts_to_persistent_light() {
 }
 
 #[test]
+fn runtime_mesh_vertex_converts_to_persistent_mesh_vertex() {
+    let runtime = RuntimeMeshVertexData {
+        position: [1.0, 2.0, 3.0],
+        normal: [0.0, 1.0, 0.0],
+        tangent: [1.0, 0.0, 0.0, 1.0],
+        uv: [0.25, 0.75, 0.0, 0.0],
+    };
+
+    let persistent = to_persistent_mesh_vertex(&runtime);
+
+    assert_eq!(persistent.position, runtime.position);
+    assert_eq!(persistent.normal, runtime.normal);
+    assert_eq!(persistent.tangent, runtime.tangent);
+    assert_eq!(persistent.uv, runtime.uv);
+}
+
+#[test]
 fn asset_reference_resolves_relative_to_assets_directory() {
     let asset = AssetReference::new("models/cube/cube.gltf").unwrap();
 
     let path = resolve_asset_reference(&asset);
 
-    assert!(
-        path.is_file(),
-        "Asset not found: {}",
-        path.display()
-    );
+    assert!(path.is_file(), "Asset not found: {}", path.display());
 }
-
-
