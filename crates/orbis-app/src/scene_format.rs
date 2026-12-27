@@ -1,5 +1,12 @@
+use std::path::PathBuf;
+
 use crate::ecs::components::{LightComponent as RuntimeLightComponent, TransformComponent};
-use orbis_scene::{Transform, LightComponent, MeshComponent, CameraComponent};
+use orbis_scene::{Transform, LightComponent, AssetReference, MeshComponent, CameraComponent};
+
+
+pub (crate) fn resolve_asset_reference(asset: &AssetReference) -> PathBuf {
+    orbis_engine::asset_path(asset.path())
+}
 
 pub(crate) fn to_runtime_transform(transform: &Transform) -> TransformComponent {
     TransformComponent {
@@ -103,3 +110,18 @@ fn runtime_light_converts_to_persistent_light() {
     assert!(persistent.cast_shadow);
     assert!(!persistent.frustum);
 }
+
+#[test]
+fn asset_reference_resolves_relative_to_assets_directory() {
+    let asset = AssetReference::new("models/cube/cube.gltf").unwrap();
+
+    let path = resolve_asset_reference(&asset);
+
+    assert!(
+        path.is_file(),
+        "Asset not found: {}",
+        path.display()
+    );
+}
+
+
