@@ -110,16 +110,31 @@ impl MenuBarUi {
                     commands.send(EditorCommand::Scene(SceneCommand::Clear));
                 }
                 "file.open" => {
-                    if let Some(path) = file_open(FileFilter::Scene) {
+                    if let Some(path) = file_open_in_directory(
+                        FileFilter::Scene,
+                        Some(&self.scene_settings.scene_directory),
+                    ) {
                         commands.send(EditorCommand::Scene(SceneCommand::Open(path)));
                     }
                 }
                 "file.save_as" => {
-                    if let Some(path) = file_save(FileFilter::SceneSave) {
+                    if let Some(path) = file_save_in_directory(
+                        FileFilter::SceneSave,
+                        Some(&self.scene_settings.scene_directory),
+                    ) {
                         commands.send(EditorCommand::Scene(SceneCommand::SaveAs(path)));
                     }
                 }
-                "file.save" => commands.send(EditorCommand::Scene(SceneCommand::Save)),
+                "file.save" => {
+                    if self.scene_settings.current_file.is_some() {
+                        commands.send(EditorCommand::Scene(SceneCommand::Save));
+                    } else if let Some(path) = file_save_in_directory(
+                        FileFilter::SceneSave,
+                        Some(&self.scene_settings.scene_directory),
+                    ) {
+                        commands.send(EditorCommand::Scene(SceneCommand::SaveAs(path)));
+                    }
+                },
                 "file.demo_cube" => {
                     commands.send(EditorCommand::Scene(SceneCommand::CreateDemoCube));
                 }
@@ -194,13 +209,29 @@ impl FileFilter {
 }
 
 pub fn file_save(filter: FileFilter) -> Option<PathBuf> {
+    file_save_in_directory(filter, None)
+}
+
+fn file_save_in_directory(filter: FileFilter, directory: Option<&PathBuf>) -> Option<PathBuf> {
     let (name, ext) = filter.as_args();
-    rfd::FileDialog::new().add_filter(name, ext).save_file()
+    let mut dialog = rfd::FileDialog::new().add_filter(name, ext);
+    if let Some(directory) = directory.filter(|path| path.is_dir()) {
+        dialog = dialog.set_directory(directory);
+    }
+    dialog.save_file()
 }
 
 pub fn file_open(filter: FileFilter) -> Option<PathBuf> {
+    file_open_in_directory(filter, None)
+}
+
+fn file_open_in_directory(filter: FileFilter, directory: Option<&PathBuf>) -> Option<PathBuf> {
     let (name, ext) = filter.as_args();
-    rfd::FileDialog::new().add_filter(name, ext).pick_file()
+    let mut dialog = rfd::FileDialog::new().add_filter(name, ext);
+    if let Some(directory) = directory.filter(|path| path.is_dir()) {
+        dialog = dialog.set_directory(directory);
+    }
+    dialog.pick_file()
 }
 
 #[cfg(test)]
