@@ -47,7 +47,10 @@ pub fn handle_scene_event(app: &mut App, event: SceneEvent) {
             app.editor_scene_revision = app.editor_scene_revision.wrapping_add(1);
         }
         SceneEvent::SaveAs(path) => match app.current_scene.save_persistent_scene(&path, &app.asset_store) {
-            Ok(()) => add_recent_file(app, path),
+            Ok(()) => {
+                log::info!("Scene saved: {}", path.display());
+                add_recent_file(app, path);
+            }
             Err(error) => {
                 log::warn!("Failed to save scene '{}': {error}", path.display());
             }
@@ -55,6 +58,7 @@ pub fn handle_scene_event(app: &mut App, event: SceneEvent) {
         SceneEvent::Save => match app.current_scene.save(&app.asset_store) {
             Ok(()) => {
                 if let Some(path) = app.current_scene.filename.clone() {
+                    log::info!("Scene saved: {path}");
                     add_recent_file(app, path.into());
                 }
             }
@@ -69,8 +73,14 @@ pub fn handle_scene_event(app: &mut App, event: SceneEvent) {
                 path.display()
             );
             if let Ok(document) = document {
+                let entity_count = document.scene.entities.len();
                 match app.current_scene.open_persistent_scene(&path, document, &mut app.asset_store) {
                     Ok(()) => {
+                        log::info!(
+                            "Scene loaded: {} ({} entities)",
+                            path.display(),
+                            entity_count
+                        );
                         app.selected.clear();
                         add_recent_file(app, path);
                         app.editor_scene_revision = app.editor_scene_revision.wrapping_add(1);
@@ -83,6 +93,7 @@ pub fn handle_scene_event(app: &mut App, event: SceneEvent) {
             } else {
                 match app.current_scene.open_scene(&path) {
                     Ok(events) => {
+                        log::info!("Scene loaded: {}", path.display());
                         app.current_scene.clear_scene(&mut app.asset_store);
                         app.selected.clear();
                         for event in events {
