@@ -32,3 +32,12 @@ The local dependency chain is:
 The glTF importer first resolves source texture references, including the `TextureUsage` distinction, then stores local texture references in each loaded material. Mesh submeshes refer to local material IDs. The importer does not construct `MeshAsset`, `MaterialAsset`, or `TextureAsset` instances and never calls `AssetStore::create_*`.
 
 During registration, AssetStore creates global IDs and translates each local reference. One source texture used with different usages remains represented by separate loaded texture entries, while repeated references with the same source texture and usage share one local ID.
+
+## Runtime asset paths
+
+Runtime assets are resolved by `orbis_engine::asset_path()`:
+
+- When `ORBIS_WORKSPACE_DIR` is set, assets are loaded from `$ORBIS_WORKSPACE_DIR/assets`. The VS Code launch configuration sets it to the workspace root.
+- When the variable is absent, assets are loaded from the `assets` directory beside the executable. Release packaging copies the workspace assets into that location.
+
+The build does not copy runtime assets into Cargo's `target` directory. Only the release packaging steps assemble the distribution asset directory. There is no fallback between the two locations.
