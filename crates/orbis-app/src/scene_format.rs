@@ -199,7 +199,28 @@ pub(crate) fn to_loaded_scene(
                 .emissive_texture
                 .as_ref()
                 .map(to_loaded_texture_info),
-            ..Default::default()
+            ior: material.ior,
+            sheen: material.sheen.map(|sheen| orbis_engine::assets::loaded_scene::SheenExt {
+                color_factor: sheen.color_factor,
+                roughness_factor: sheen.roughness_factor,
+            }),
+            transmission: material.transmission.map(|transmission| {
+                orbis_engine::assets::loaded_scene::TransmissionExt {
+                    factor: transmission.factor,
+                    texture: transmission.texture.as_ref().map(to_loaded_texture_info),
+                }
+            }),
+            volume: material.volume.map(|volume| {
+                orbis_engine::assets::loaded_scene::VolumeExt {
+                    thickness_factor: volume.thickness_factor,
+                    attenuation_distance: volume.attenuation_distance,
+                    attenuation_color: volume.attenuation_color,
+                    thickness_texture: volume
+                        .thickness_texture
+                        .as_ref()
+                        .map(to_loaded_texture_info),
+                }
+            }),
         })
         .collect();
 
@@ -372,6 +393,29 @@ pub(crate) fn to_persistent_model(
                     .emissive_texture
                     .as_ref()
                     .map(to_persistent_texture_reference),
+                ior: material.ior,
+                sheen: material.sheen.as_ref().map(|sheen| orbis_scene::SheenData {
+                    color_factor: sheen.color_factor,
+                    roughness_factor: sheen.roughness_factor,
+                }),
+                transmission: material.transmission.as_ref().map(|transmission| {
+                    orbis_scene::TransmissionData {
+                        factor: transmission.factor,
+                        texture: transmission
+                            .texture
+                            .as_ref()
+                            .map(to_persistent_texture_reference),
+                    }
+                }),
+                volume: material.volume.as_ref().map(|volume| orbis_scene::VolumeData {
+                    thickness_factor: volume.thickness_factor,
+                    attenuation_distance: volume.attenuation_distance,
+                    attenuation_color: volume.attenuation_color,
+                    thickness_texture: volume
+                        .thickness_texture
+                        .as_ref()
+                        .map(to_persistent_texture_reference),
+                }),
             })
         })
         .collect::<anyhow::Result<Vec<_>>>()?;
