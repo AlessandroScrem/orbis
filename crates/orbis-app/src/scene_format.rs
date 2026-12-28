@@ -412,15 +412,39 @@ fn persistent_model_converts_to_loaded_scene_preserving_local_references() {
                     scale: [2.0, 3.0],
                 }),
             }),
-            normal_texture: None,
-            metallic_roughness_texture: None,
-            occlusion_texture: None,
-            emissive_texture: None,
+            normal_texture: Some(orbis_scene::NormalTextureData {
+                reference: orbis_scene::TextureReference {
+                    texture_index: 1,
+                    tex_coord: 0,
+                    transform: None,
+                },
+                scale: 0.75,
+            }),
+            metallic_roughness_texture: Some(orbis_scene::TextureReference {
+                texture_index: 2,
+                tex_coord: 1,
+                transform: None,
+            }),
+            occlusion_texture: Some(orbis_scene::OcclusionTextureData {
+                reference: orbis_scene::TextureReference {
+                    texture_index: 3,
+                    tex_coord: 0,
+                    transform: None,
+                },
+                strength: 0.6,
+            }),
+            emissive_texture: Some(orbis_scene::TextureReference {
+                texture_index: 4,
+                tex_coord: 1,
+                transform: None,
+            }),
         }],
-        textures: vec![orbis_scene::TextureData {
-            pixels: vec![255, 128, 64, 255],
-            size: (1, 1),
-        }],
+        textures: (0..5)
+            .map(|index| orbis_scene::TextureData {
+                pixels: vec![index as u8, 128, 64, 255],
+                size: (1, 1),
+            })
+            .collect(),
     };
 
     let loaded = to_loaded_scene(model, "test-model".into());
@@ -439,16 +463,39 @@ fn persistent_model_converts_to_loaded_scene_preserving_local_references() {
         orbis_engine::assets::loaded_scene::AlphaMode::Blend
     ));
 
-    let texture = loaded.materials[0].base_texture.as_ref().unwrap();
-    assert_eq!(texture.image_index, 0);
-    assert_eq!(texture.tex_coord, 1);
-    let transform = texture.transform.as_ref().unwrap();
+    let material = &loaded.materials[0];
+
+    let base_color = material.base_texture.as_ref().unwrap();
+    assert_eq!(base_color.image_index, 0);
+    assert_eq!(base_color.tex_coord, 1);
+    let transform = base_color.transform.as_ref().unwrap();
     assert_eq!(transform.offset, [0.25, 0.5]);
     assert_eq!(transform.rotation, 1.0);
     assert_eq!(transform.scale, [2.0, 3.0]);
 
-    assert_eq!(loaded.textures.len(), 1);
-    let pixels = &loaded.textures[0].as_ref().unwrap().pixels;
-    assert_eq!(pixels, &[255, 128, 64, 255]);
+    let (normal, normal_scale) = material.normal_texture.as_ref().unwrap();
+    assert_eq!(normal.image_index, 1);
+    assert_eq!(normal.tex_coord, 0);
+    assert_eq!(*normal_scale, 0.75);
+
+    let metallic_roughness = material.metallic_roughness_texture.as_ref().unwrap();
+    assert_eq!(metallic_roughness.image_index, 2);
+    assert_eq!(metallic_roughness.tex_coord, 1);
+
+    let (occlusion, occlusion_strength) = material.occlusion_texture.as_ref().unwrap();
+    assert_eq!(occlusion.image_index, 3);
+    assert_eq!(occlusion.tex_coord, 0);
+    assert_eq!(*occlusion_strength, 0.6);
+
+    let emissive = material.emissive_texture.as_ref().unwrap();
+    assert_eq!(emissive.image_index, 4);
+    assert_eq!(emissive.tex_coord, 1);
+
+    assert_eq!(loaded.textures.len(), 5);
+    for (index, texture) in loaded.textures.iter().enumerate() {
+        let texture = texture.as_ref().unwrap();
+        assert_eq!(texture.size, (1, 1));
+        assert_eq!(texture.pixels, &[index as u8, 128, 64, 255]);
+    }
 }
 }
