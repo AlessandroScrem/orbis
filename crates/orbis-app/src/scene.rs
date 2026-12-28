@@ -119,7 +119,7 @@ impl Scene {
                 continue;
             }
             let entry = self.world.entry_ref(entity)
-                .ok_or_else(|| anyhow::anyhow!("Scene hierarchy contains a missing entity"))?;
+                .map_err(|_| anyhow::anyhow!("Scene hierarchy contains a missing entity"))?;
             let hierarchy = entry.get_component::<HierarchyComponent>()
                 .map_err(|_| anyhow::anyhow!("Scene entity has no hierarchy component"))?;
             pending.extend(hierarchy.children.iter().copied());
@@ -128,7 +128,7 @@ impl Scene {
 
         let mut ids = HashMap::with_capacity(ordered.len());
         for entity in ordered.iter().copied() {
-            let existing = self.world.entry_ref(entity).and_then(|entry| {
+            let existing = self.world.entry_ref(entity).ok().and_then(|entry| {
                 entry.get_component::<PersistentIdComponent>().ok().map(|component| component.id)
             });
             let id = existing.unwrap_or_else(Uuid::new_v4);
@@ -144,7 +144,7 @@ impl Scene {
 
         for runtime_entity in ordered {
             let entry = self.world.entry_ref(runtime_entity)
-                .ok_or_else(|| anyhow::anyhow!("Scene hierarchy contains a missing entity"))?;
+                .map_err(|_| anyhow::anyhow!("Scene hierarchy contains a missing entity"))?;
             let tag = entry.get_component::<TagComponent>()
                 .map_err(|_| anyhow::anyhow!("Scene entity has no tag component"))?;
             let transform = entry.get_component::<TransformComponent>()
@@ -316,7 +316,7 @@ fn spawn_persistent_entities(
     // Register each referenced model once. The returned mesh IDs are temporary
     // roots; each ECS mesh component acquires its own reference below.
     let mut model_meshes = HashMap::<String, Vec<orbis_engine::assets::MeshId>>::new();
-    let mut registered_roots = Vec::new();
+    let mut registered_roots = Vec::<orbis_engine::assets::MeshId>::new();
 
     for entity in &scene.entities {
         for component in &entity.components {
