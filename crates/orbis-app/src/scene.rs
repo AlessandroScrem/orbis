@@ -977,4 +977,54 @@ mod tests {
         assert!(asset_store.textures.get(texture_id).is_some());
     }
 
+
+    #[test]
+    fn demo_cube_scene_saves_and_reloads_with_mesh_material_texture_and_transform() {
+        let scene_path = std::env::temp_dir().join(format!(
+            "orbis-scene-roundtrip-{}.ron",
+            uuid::Uuid::new_v4()
+        ));
+        let model_path = orbis_engine::asset_path("models/demo-cube.orbis.ron");
+        let mut scene = Scene::default();
+        let mut asset_store = AssetStore::default();
+        let transform = TransformComponent {
+            position: [3.0, 4.0, 5.0],
+            rotation: [0.1, 0.2, 0.3],
+            scale: [2.0, 2.0, 2.0],
+        };
+
+        spawn_demo_cube(&mut scene.world, &mut asset_store, transform.clone());
+        scene.save_persistent_scene(&scene_path, &asset_store).unwrap();
+
+        scene.clear_scene(&mut asset_store);
+        assert!(asset_store.meshes.is_empty());
+        assert!(asset_store.materials.is_empty());
+        assert!(asset_store.textures.is_empty());
+
+        scene.open_persistent_scene(&scene_path, &mut asset_store).unwrap();
+
+        let mut query = <(&MeshComponent, &TagComponent, &TransformComponent, &SceneComponent)>::query();
+        let entities: Vec<_> = query.iter(&scene.world).collect();
+        assert_eq!(entities.len(), 1);
+        let (mesh_component, tag, loaded_transform, scene_component) = entities[0];
+        assert_eq!(tag.name, "Demo Cube");
+        assert_eq!(loaded_transform.position, transform.position);
+        assert_eq!(loaded_transform.rotation, transform.rotation);
+        assert_eq!(loaded_transform.scale, transform.scale);
+        assert_eq!(scene_component.path, scene_path.file_stem().unwrap().to_string_lossy());
+
+        let mesh = asset_store.meshes.get(mesh_component.handle).unwrap();
+        assert_eq!(mesh.desc.vertices.len(), 24);
+        assert_eq!(mesh.desc.indices.len(), 36);
+        let material_id = mesh.desc.submeshes[0].material;
+        let material = asset_store.materials.get(material_id).unwrap();
+        let texture_id = material.desc.texture(MaterialTextureSlot::BaseColor).unwrap();
+        let texture = asset_store.textures.get(texture_id).unwrap();
+        assert!(texture.cpu_data.as_ref().is_some_and(|pixels| !pixels.is_empty()));
+
+        scene.clear_scene(&mut asset_store);
+        let _ = std::fs::remove_file(scene_path);
+        let _ = std::fs::remove_file(model_path);
+    }
+
 }
