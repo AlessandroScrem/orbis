@@ -46,13 +46,13 @@ pub fn handle_scene_event(app: &mut App, event: SceneEvent) {
             app.selected.clear();
             app.editor_scene_revision = app.editor_scene_revision.wrapping_add(1);
         }
-        SceneEvent::SaveAs(path) => match app.current_scene.save_scene_json(&path) {
+        SceneEvent::SaveAs(path) => match app.current_scene.save_persistent_scene(&path, &app.asset_store) {
             Ok(()) => add_recent_file(app, path),
             Err(error) => {
                 log::warn!("Failed to save scene '{}': {error}", path.display());
             }
         },
-        SceneEvent::Save => match app.current_scene.save() {
+        SceneEvent::Save => match app.current_scene.save(&app.asset_store) {
             Ok(()) => {
                 if let Some(path) = app.current_scene.filename.clone() {
                     add_recent_file(app, path.into());
