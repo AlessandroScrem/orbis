@@ -82,19 +82,14 @@ impl AssetStore {
         id
     }
 
-    /// Transfers the CPU pixel payload to the asynchronous GPU upload job.
-    /// The immutable descriptor remains in the store as the texture identity.
-    pub(crate) fn take_texture_data(&mut self, id: TextureId) -> Option<Vec<u8>> {
-        let pixels = self.textures.get_mut(id)?.cpu_data.take()?;
-        self.stats.textures.estimated_bytes = self
-            .stats
-            .textures
-            .estimated_bytes
-            .saturating_sub(pixels.len());
-        Some(pixels)
+    /// Copies the CPU pixel payload for the asynchronous GPU upload job.
+    /// The asset store retains the original pixels as the authoritative data.
+    pub(crate) fn take_texture_data(&self, id: TextureId) -> Option<Vec<u8>> {
+        self.textures.get(id)?.cpu_data.clone()
     }
 
-    /// Restores CPU pixels when an in-memory texture cannot be decoded/uploaded.
+    /// Retains decoded CPU pixels and accounts for their memory.
+    /// This also caches file-backed textures after their first successful decode.
     pub(crate) fn restore_texture_data(&mut self, id: TextureId, pixels: Vec<u8>) {
         let Some(asset) = self.textures.get_mut(id) else {
             return;
@@ -387,7 +382,7 @@ mod tests {
     }
 
     #[test]
-    fn taking_texture_pixels_transfers_ownership_and_can_restore_on_failure() {
+    fn taking_texture_pixels_keeps_cpu_data_and_resource_stats_unchanged() {
         let mut store = AssetStore::default();
         let usage = TextureUsage::Albedo;
         let id = store.create_texture(TextureAsset::from_data(
@@ -401,14 +396,14 @@ mod tests {
 
         assert_eq!(store.stats.textures.estimated_bytes, 4);
         let pixels = store.take_texture_data(id).unwrap();
-        assert!(store.textures.get(id).unwrap().cpu_data.is_none());
-        assert_eq!(store.stats.textures.estimated_bytes, 0);
-
-        store.restore_texture_data(id, pixels);
+        assert_eq!(pixels, vec![1, 2, 3, 4]);
         assert_eq!(
             store.textures.get(id).unwrap().cpu_data.as_deref(),
             Some(&[1, 2, 3, 4][..])
         );
+        assert_eq!(store.stats.textures.estimated_bytes, 4);
+
+        store.restore_texture_data(id, pixels);
         assert_eq!(store.stats.textures.estimated_bytes, 4);
     }
 
