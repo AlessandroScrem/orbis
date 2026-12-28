@@ -73,6 +73,7 @@ fn register_textures(
     materials: &[LoadedMaterial],
 ) -> (Vec<Vec<RegisteredTexture>>, Vec<TextureId>) {
     let mut texture_roots = Vec::<TextureId>::new();
+    let mut registered_images = std::collections::HashMap::new();
     let mut material_textures = Vec::<Vec<RegisteredTexture>>::with_capacity(materials.len());
 
     for material in materials {
@@ -82,16 +83,22 @@ fn register_textures(
                 unreachable!("Scene references are validated before registration");
             };
             let usage = crate::assets::texture_asset::TextureUsage::from(slot);
-            let asset = TextureAsset::from_data(
-                texture.pixels.clone(),
-                texture.size,
-                usage.color_space(),
-                usage,
-                SamplerDesc::default(),
-                true,
-            );
-            let id = asset_store.create_texture(asset);
-            texture_roots.push(id);
+            let id = if let Some(id) = registered_images.get(&(info.image_index, usage)) {
+                *id
+            } else {
+                let asset = TextureAsset::from_data(
+                    texture.pixels.clone(),
+                    texture.size,
+                    usage.color_space(),
+                    usage,
+                    SamplerDesc::default(),
+                    true,
+                );
+                let id = asset_store.create_texture(asset);
+                registered_images.insert((info.image_index, usage), id);
+                texture_roots.push(id);
+                id
+            };
             registered.push(RegisteredTexture {
                 slot,
                 id,
