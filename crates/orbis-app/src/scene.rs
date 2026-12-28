@@ -216,6 +216,14 @@ fn spawn_persistent_entities(
             });
         }
 
+        for component in &persistent_entity.components {
+            if let orbis_scene::Component::Light(light) = component
+                && let Some(mut entry) = world.entry(entity)
+            {
+                entry.add_component(crate::scene_format::to_runtime_light(light));
+            }
+        }
+
         entities.insert(persistent_entity.id, entity);
     }
 
@@ -652,6 +660,8 @@ mod tests {
         assert_eq!(root_transform.scale, [2.0, 2.0, 2.0]);
         assert_eq!(root_hierarchy.parent, None);
         assert_eq!(root_hierarchy.children, vec![child_entity]);
+        let root_scene = root_entry.get_component::<SceneComponent>().unwrap();
+        assert_eq!(root_scene.path, "Test scene");
 
         let child_entry = world.entry_ref(child_entity).unwrap();
         let child_tag = child_entry.get_component::<TagComponent>().unwrap();
@@ -661,6 +671,37 @@ mod tests {
         assert_eq!(child_transform.position, [4.0, 5.0, 6.0]);
         assert_eq!(child_hierarchy.parent, Some(root_entity));
         assert!(child_hierarchy.children.is_empty());
+    }
+
+
+    #[test]
+    fn persistent_scene_entities_rebuild_runtime_lights() {
+        let mut entity = orbis_scene::Entity::new("Directional light");
+        entity.components.push(orbis_scene::Component::Light(
+            orbis_scene::LightComponent {
+                color: [0.8, 0.6, 0.4],
+                directional: true,
+                cast_shadow: true,
+                frustum: false,
+            },
+        ));
+        let entity_id = entity.id;
+        let persistent_scene = orbis_scene::Scene {
+            name: "Lighting scene".into(),
+            entities: vec![entity],
+        };
+        let mut world = World::default();
+
+        let entities = spawn_persistent_entities(&persistent_scene, &mut world);
+        let entry = world.entry_ref(entities[&entity_id]).unwrap();
+        let light = entry
+            .get_component::<crate::ecs::components::LightComponent>()
+            .unwrap();
+
+        assert_eq!(light.color, [0.8, 0.6, 0.4]);
+        assert!(light.directional);
+        assert!(light.cast_shadow);
+        assert!(!light.frustum);
     }
 
 }
