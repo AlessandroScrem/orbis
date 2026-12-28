@@ -183,7 +183,10 @@ pub fn asset_path(path: impl AsRef<std::path::Path>) -> std::path::PathBuf {
     }
 }
 
-fn packaged_asset_path(path: &std::path::Path, executable_dir: &std::path::Path) -> Option<std::path::PathBuf> {
+fn packaged_asset_path(
+    path: &std::path::Path,
+    executable_dir: &std::path::Path,
+) -> Option<std::path::PathBuf> {
     executable_dir
         .ancestors()
         .map(|directory| directory.join("assets").join(path))
