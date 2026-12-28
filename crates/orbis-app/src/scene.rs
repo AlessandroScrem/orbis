@@ -540,6 +540,7 @@ pub fn spawn_scene(
     let RegisteredScene {
         meshes: mesh_ids,
         nodes,
+        ..
     } = registered;
 
     let mut mesh_node_indices = Vec::new();
