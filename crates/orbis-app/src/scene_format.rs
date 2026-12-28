@@ -623,4 +623,23 @@ fn persistent_model_converts_to_loaded_scene_preserving_local_references() {
         assert_eq!(model.textures.len(), 1);
         assert!(!model.textures[0].pixels.is_empty());
     }
+
+    #[test]
+    fn persistent_cube_model_roundtrips_through_asset_file() {
+        let model = to_persistent_model(&crate::scene::demo_cube_scene()).unwrap();
+        let relative_path = format!("models/orbis-test-{}.ron", uuid::Uuid::new_v4());
+        let asset = AssetReference::new(relative_path).unwrap();
+        let path = resolve_asset_reference(&asset);
+
+        save_persistent_model(&model, &path).unwrap();
+        let loaded = load_persistent_model(&asset).unwrap();
+        std::fs::remove_file(&path).unwrap();
+
+        assert_eq!(loaded.meshes.len(), 1);
+        assert_eq!(loaded.meshes[0].geometry.vertices.len(), 24);
+        assert_eq!(loaded.meshes[0].geometry.indices.len(), 36);
+        assert_eq!(loaded.materials.len(), 1);
+        assert_eq!(loaded.textures.len(), 1);
+        assert_eq!(loaded.textures[0].pixels, model.textures[0].pixels);
+    }
 }
