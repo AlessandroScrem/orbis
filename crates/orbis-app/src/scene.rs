@@ -515,7 +515,7 @@ fn spawn_persistent_entities(
     }
 
     log::debug!(
-        "Scene load [ECS hierarchy reconstruction + temporary asset release]: {:.3} ms",
+        "Scene load [ECS hierarchy reconstruction]: {:.3} ms",
         hierarchy_started.elapsed().as_secs_f64() * 1000.0
     );
 
