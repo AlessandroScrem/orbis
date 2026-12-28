@@ -295,3 +295,82 @@ fn asset_reference_resolves_relative_to_assets_directory() {
 
     assert!(path.is_file(), "Asset not found: {}", path.display());
 }
+
+
+#[test]
+fn persistent_model_converts_to_loaded_scene_preserving_local_references() {
+    let model = orbis_scene::ModelData {
+        meshes: vec![orbis_scene::MeshData {
+            geometry: orbis_scene::MeshGeometry {
+                vertices: vec![orbis_scene::MeshVertexData {
+                    position: [1.0, 2.0, 3.0],
+                    normal: [0.0, 1.0, 0.0],
+                    tangent: [1.0, 0.0, 0.0, 1.0],
+                    uv: [0.5, 0.25, 0.0, 0.0],
+                }],
+                indices: vec![0, 1, 2],
+                bounds: orbis_scene::BoundingBox {
+                    min: [0.0; 3],
+                    max: [1.0; 3],
+                },
+            },
+            submeshes: vec![orbis_scene::MeshSubmesh {
+                index_range: [0, 3],
+                material_index: 0,
+            }],
+        }],
+        materials: vec![orbis_scene::MaterialData {
+            name: "TestMaterial".into(),
+            base_color_factor: [0.8, 0.7, 0.6, 1.0],
+            alpha_mode: orbis_scene::MaterialAlphaMode::Blend,
+            roughness_factor: 0.4,
+            metallic_factor: 0.2,
+            emissive_factor: [0.1, 0.2, 0.3],
+            base_color_texture: Some(orbis_scene::TextureReference {
+                texture_index: 0,
+                tex_coord: 1,
+                transform: Some(orbis_scene::TextureTransformData {
+                    offset: [0.25, 0.5],
+                    rotation: 1.0,
+                    scale: [2.0, 3.0],
+                }),
+            }),
+            normal_texture: None,
+            metallic_roughness_texture: None,
+            occlusion_texture: None,
+            emissive_texture: None,
+        }],
+        textures: vec![orbis_scene::TextureData {
+            pixels: vec![255, 128, 64, 255],
+            size: (1, 1),
+        }],
+    };
+
+    let loaded = to_loaded_scene(model, "test-model".into());
+
+    assert_eq!(loaded.name, "test-model");
+    assert_eq!(loaded.meshes.len(), 1);
+    assert_eq!(loaded.meshes[0].name, "test-model/mesh_0");
+    assert_eq!(loaded.meshes[0].indices, vec![0, 1, 2]);
+    assert_eq!(loaded.meshes[0].submeshes[0].material, 0);
+
+    assert_eq!(loaded.materials.len(), 1);
+    assert_eq!(loaded.materials[0].name, "TestMaterial");
+    assert_eq!(loaded.materials[0].base_color_factor, [0.8, 0.7, 0.6, 1.0]);
+    assert!(matches!(
+        loaded.materials[0].alpha_mode,
+        orbis_engine::assets::loaded_scene::AlphaMode::Blend
+    ));
+
+    let texture = loaded.materials[0].base_texture.as_ref().unwrap();
+    assert_eq!(texture.image_index, 0);
+    assert_eq!(texture.tex_coord, 1);
+    let transform = texture.transform.as_ref().unwrap();
+    assert_eq!(transform.offset, [0.25, 0.5]);
+    assert_eq!(transform.rotation, 1.0);
+    assert_eq!(transform.scale, [2.0, 3.0]);
+
+    assert_eq!(loaded.textures.len(), 1);
+    let pixels = &loaded.textures[0].as_ref().unwrap().pixels;
+    assert_eq!(pixels, &[255, 128, 64, 255]);
+}
