@@ -524,6 +524,7 @@ fn model_data_preserves_materials_and_mesh_references_after_roundtrip() {
                 roughness_factor: 0.5,
                 metallic_factor: 0.0,
                 emissive_factor: [0.0; 3],
+                base_color_texture: None,
             },
             MaterialData {
                 name: "Metal".to_string(),
@@ -532,6 +533,7 @@ fn model_data_preserves_materials_and_mesh_references_after_roundtrip() {
                 roughness_factor: 0.2,
                 metallic_factor: 1.0,
                 emissive_factor: [0.1, 0.1, 0.1],
+                base_color_texture: None,
             },
         ],
         textures: vec![],
@@ -589,5 +591,41 @@ fn model_data_preserves_texture_pixels_and_dimensions_after_roundtrip() {
     assert_eq!(
         deserialized.textures[0].pixels,
         model.textures[0].pixels
+    );
+}
+
+#[test]
+fn model_data_preserves_material_texture_reference_after_roundtrip() {
+    use orbis_scene::{
+        MaterialAlphaMode, MaterialData, ModelData, TextureData, TextureReference,
+    };
+
+    let model = ModelData {
+        meshes: vec![],
+        materials: vec![MaterialData {
+            name: "Textured".to_string(),
+            base_color_factor: [1.0; 4],
+            alpha_mode: MaterialAlphaMode::Opaque,
+            roughness_factor: 0.5,
+            metallic_factor: 0.0,
+            emissive_factor: [0.0; 3],
+            base_color_texture: Some(TextureReference { texture_index: 0 }),
+        }],
+        textures: vec![TextureData {
+            pixels: vec![255, 0, 0, 255],
+            size: (1, 1),
+        }],
+    };
+
+    let serialized = ron::to_string(&model).unwrap();
+    let deserialized: ModelData = ron::from_str(&serialized).unwrap();
+
+    assert_eq!(
+        deserialized.materials[0]
+            .base_color_texture
+            .as_ref()
+            .unwrap()
+            .texture_index,
+        0
     );
 }
