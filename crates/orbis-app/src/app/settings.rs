@@ -120,7 +120,7 @@ impl Settings {
         migrated |= settings.recent_files.len() != previous_count;
 
         if migrated {
-            log::info!("Migrated recent-file paths to paths relative to the assets directory");
+            log::info!("Migrated recent-file paths to be relative to the asset root");
             if let Err(error) = settings.save() {
                 log::warn!("Failed to save migrated settings: {error}");
             }
