@@ -156,7 +156,14 @@ pub fn asset_path(path: impl AsRef<std::path::Path>) -> std::path::PathBuf {
         .filter(|value| !value.is_empty())
         .map(std::path::PathBuf::from);
 
-    asset_root(workspace_dir.as_deref(), executable_dir).join(path)
+    let root = asset_root(workspace_dir.as_deref(), executable_dir);
+
+    static ASSET_ROOT_LOG: std::sync::Once = std::sync::Once::new();
+    ASSET_ROOT_LOG.call_once(|| {
+        log::info!("Using asset directory: {}", root.display());
+    });
+
+    root.join(path)
 }
 
 fn asset_root(
