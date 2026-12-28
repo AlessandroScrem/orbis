@@ -8,6 +8,7 @@ mod scene;
 mod transform;
 mod model;
 mod material;
+mod texture;
 
 pub use asset::{AssetReference, AssetReferenceError};
 pub use camera::CameraComponent;
@@ -19,3 +20,4 @@ pub use scene::{HierarchyError, Scene, SceneDocument, SceneFileError};
 pub use transform::Transform;
 pub use model::ModelData;
 pub use material::{MaterialData, MaterialAlphaMode};
+pub use texture::TextureData;

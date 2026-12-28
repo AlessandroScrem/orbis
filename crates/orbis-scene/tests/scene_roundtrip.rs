@@ -456,7 +456,8 @@ fn model_data_preserves_multiple_meshes_after_roundtrip() {
                 }],
             },
         ],
-        materials: vec![]
+        materials: vec![],
+        textures: vec![],
     };
 
     let serialized = ron::to_string(&model).unwrap();
@@ -533,6 +534,7 @@ fn model_data_preserves_materials_and_mesh_references_after_roundtrip() {
                 emissive_factor: [0.1, 0.1, 0.1],
             },
         ],
+        textures: vec![],
     };
 
     let serialized = ron::to_string(&model).unwrap();
@@ -559,4 +561,33 @@ fn model_data_preserves_materials_and_mesh_references_after_roundtrip() {
 
     assert_eq!(deserialized.meshes[0].submeshes[0].material_index, 0);
     assert_eq!(deserialized.meshes[1].submeshes[0].material_index, 1);
+}
+
+#[test]
+fn model_data_preserves_texture_pixels_and_dimensions_after_roundtrip() {
+    use orbis_scene::{ModelData, TextureData};
+
+    let model = ModelData {
+        meshes: vec![],
+        materials: vec![],
+        textures: vec![TextureData {
+            pixels: vec![
+                255, 0, 0, 255,
+                0, 255, 0, 255,
+                0, 0, 255, 255,
+                255, 255, 255, 255,
+            ],
+            size: (2, 2),
+        }],
+    };
+
+    let serialized = ron::to_string(&model).unwrap();
+    let deserialized: ModelData = ron::from_str(&serialized).unwrap();
+
+    assert_eq!(deserialized.textures.len(), 1);
+    assert_eq!(deserialized.textures[0].size, (2, 2));
+    assert_eq!(
+        deserialized.textures[0].pixels,
+        model.textures[0].pixels
+    );
 }
