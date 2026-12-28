@@ -250,7 +250,11 @@ impl Scene {
         asset_store: &mut AssetStore,
     ) -> anyhow::Result<()> {
         let document = orbis_scene::SceneDocument::load_from_file(&filename)?;
-        spawn_persistent_entities(&document.scene, &mut self.world, asset_store)?;
+        let mut world = World::default();
+        spawn_persistent_entities(&document.scene, &mut world, asset_store)?;
+
+        self.clear_scene(asset_store);
+        self.world = world;
         self.filename = Some(filename.as_ref().to_string_lossy().to_string());
         self.dirty = true;
         Ok(())
@@ -775,6 +779,50 @@ pub(crate) fn spawn_demo_cube(
     transform: TransformComponent,
 ) {
     spawn_scene(world, demo_cube_scene(), asset_store, transform);
+    #[test]
+    fn failed_persistent_scene_open_preserves_current_scene() {
+        let scene_path = std::env::temp_dir().join(format!(
+            "orbis-invalid-model-scene-{}.ron",
+            uuid::Uuid::new_v4()
+        ));
+        let missing_model = format!(
+            "models/missing-model-{}.orbis.ron",
+            uuid::Uuid::new_v4()
+        );
+        let mut entity = orbis_scene::Entity::new("Missing model");
+        entity.components.push(orbis_scene::Component::Mesh(
+            orbis_scene::MeshComponent {
+                asset: orbis_scene::AssetReference::new(missing_model).unwrap(),
+                submesh_index: 0,
+            },
+        ));
+        let mut document = orbis_scene::SceneDocument::new("Invalid model scene");
+        document.scene.entities.push(entity);
+        document.save_to_file(&scene_path).unwrap();
+
+        let mut scene = Scene::default();
+        let mut asset_store = AssetStore::default();
+        spawn_demo_cube(
+            &mut scene.world,
+            &mut asset_store,
+            TransformComponent::default(),
+        );
+
+        let result = scene.open_persistent_scene(&scene_path, &mut asset_store);
+
+        assert!(result.is_err());
+        let mut query = <&TagComponent>::query();
+        assert_eq!(
+            query.iter(&scene.world).map(|tag| tag.name.as_str()).collect::<Vec<_>>(),
+            vec!["Demo Cube"]
+        );
+
+        scene.clear_scene(&mut asset_store);
+        let _ = fs::remove_file(scene_path);
+        let model_path = orbis_engine::asset_path("models/demo-cube.orbis.ron");
+        let _ = fs::remove_file(model_path);
+    }
+
 }
 
 #[cfg(test)]
