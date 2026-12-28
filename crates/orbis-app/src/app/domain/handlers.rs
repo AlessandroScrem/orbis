@@ -61,7 +61,14 @@ pub fn handle_scene_event(app: &mut App, event: SceneEvent) {
             Err(error) => log::warn!("Failed to save current scene: {error}"),
         },
         SceneEvent::Open(path) => {
-            if orbis_scene::SceneDocument::load_from_file(&path).is_ok() {
+            let format_check_started = std::time::Instant::now();
+            let is_native_scene = orbis_scene::SceneDocument::load_from_file(&path).is_ok();
+            log::debug!(
+                "Scene load [format detection]: {:.3} ms ({})",
+                format_check_started.elapsed().as_secs_f64() * 1000.0,
+                path.display()
+            );
+            if is_native_scene {
                 match app.current_scene.open_persistent_scene(&path, &mut app.asset_store) {
                     Ok(()) => {
                         app.selected.clear();
