@@ -691,8 +691,31 @@ mod tests {
                     tex_coord: 1,
                     transform: None,
                 }),
+                ior: Some(1.33),
+                sheen: Some(orbis_scene::SheenData {
+                    color_factor: Some([0.2, 0.4, 0.6]),
+                    roughness_factor: Some(0.35),
+                }),
+                transmission: Some(orbis_scene::TransmissionData {
+                    factor: 0.8,
+                    texture: Some(orbis_scene::TextureReference {
+                        texture_index: 5,
+                        tex_coord: 1,
+                        transform: None,
+                    }),
+                }),
+                volume: Some(orbis_scene::VolumeData {
+                    thickness_factor: 0.7,
+                    attenuation_distance: 2.5,
+                    attenuation_color: [0.9, 0.8, 0.7],
+                    thickness_texture: Some(orbis_scene::TextureReference {
+                        texture_index: 6,
+                        tex_coord: 0,
+                        transform: None,
+                    }),
+                }),
             }],
-            textures: (0..5)
+            textures: (0..7)
                 .map(|index| orbis_scene::TextureData {
                     pixels: vec![index as u8, 128, 64, 255],
                     size: (1, 1),
@@ -744,7 +767,36 @@ mod tests {
         assert_eq!(emissive.image_index, 4);
         assert_eq!(emissive.tex_coord, 1);
 
-        assert_eq!(loaded.textures.len(), 5);
+        assert_eq!(material.ior, Some(1.33));
+        let sheen = material.sheen.as_ref().unwrap();
+        assert_eq!(sheen.color_factor, Some([0.2, 0.4, 0.6]));
+        assert_eq!(sheen.roughness_factor, Some(0.35));
+        let transmission = material.transmission.as_ref().unwrap();
+        assert_eq!(transmission.factor, 0.8);
+        assert_eq!(transmission.texture.as_ref().unwrap().image_index, 5);
+        let volume = material.volume.as_ref().unwrap();
+        assert_eq!(volume.thickness_factor, 0.7);
+        assert_eq!(volume.attenuation_distance, 2.5);
+        assert_eq!(volume.attenuation_color, [0.9, 0.8, 0.7]);
+        assert_eq!(volume.thickness_texture.as_ref().unwrap().image_index, 6);
+
+        let persisted = to_persistent_model(&loaded).unwrap();
+        let persisted_material = &persisted.materials[0];
+        assert_eq!(persisted_material.ior, Some(1.33));
+        assert_eq!(
+            persisted_material.sheen.as_ref().unwrap().color_factor,
+            Some([0.2, 0.4, 0.6])
+        );
+        assert_eq!(
+            persisted_material.transmission.as_ref().unwrap().texture.as_ref().unwrap().texture_index,
+            5
+        );
+        assert_eq!(
+            persisted_material.volume.as_ref().unwrap().thickness_texture.as_ref().unwrap().texture_index,
+            6
+        );
+
+        assert_eq!(loaded.textures.len(), 7);
         for (index, texture) in loaded.textures.iter().enumerate() {
             let texture = texture.as_ref().unwrap();
             assert_eq!(texture.size, (1, 1));
