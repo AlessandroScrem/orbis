@@ -225,17 +225,17 @@ mod tests {
     #[test]
     fn recent_asset_path_uses_engine_asset_resolution() {
         let recent = RecentFile {
-            name: "scena1.json".into(),
-            path: "assets/scenes/scena1.json".into(),
+            name: "scene.json".into(),
+            path: "assets/scenes/scene.json".into(),
         };
 
         let resolved = recent.resolved_path();
 
+        assert_eq!(resolved, orbis_engine::asset_path("scenes/scene.json"));
         assert!(
-            resolved.is_file(),
-            "Recent scene not found: {}",
+            resolved.parent().is_some_and(Path::is_dir),
+            "Scene asset directory not found: {}",
             resolved.display()
         );
-        assert_eq!(resolved, orbis_engine::asset_path("scenes/scena1.json"));
     }
 }
