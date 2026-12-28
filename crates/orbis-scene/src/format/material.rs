@@ -2,10 +2,11 @@ use serde::{Deserialize, Serialize};
 
 use super::{TextureReference, NormalTextureData, OcclusionTextureData};
 
-#[derive(Debug, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Serialize, Deserialize, PartialEq)]
 pub enum MaterialAlphaMode {
     Opaque,
-    Blend
+    Mask { alpha_cutoff: f32 },
+    Blend,
 }
 
 #[derive(Debug, Serialize, Deserialize)]
