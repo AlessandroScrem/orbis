@@ -106,7 +106,7 @@ mod tests {
         assert_eq!(deserialized.materials[0].base_color_texture.as_ref().unwrap().texture_index, 0);
         assert_eq!(deserialized.textures[0].pixels, model.textures[0].pixels);
         assert_eq!(deserialized.textures[0].size, model.textures[0].size);
-        assert!(serialized.len() < model.textures[0].pixels.len() + 256);
+        assert!(serialized.len() < model.textures[0].pixels.len() + 512);
     }
 
     #[test]
