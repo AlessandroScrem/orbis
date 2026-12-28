@@ -149,6 +149,9 @@ pub(crate) fn to_loaded_scene(
             alpha_mode: match material.alpha_mode {
                 orbis_scene::MaterialAlphaMode::Opaque => AlphaMode::Opaque,
                 orbis_scene::MaterialAlphaMode::Blend => AlphaMode::Blend,
+                orbis_scene::MaterialAlphaMode::Mask { alpha_cutoff } => {
+                    AlphaMode::Mask { alpha_cutoff }
+                }
             },
             roughness_factor: material.roughness_factor,
             metallic_factor: material.metallic_factor,
@@ -250,9 +253,9 @@ pub(crate) fn to_persistent_model(
         let alpha_mode = match &material.alpha_mode {
             AlphaMode::Opaque => MaterialAlphaMode::Opaque,
             AlphaMode::Blend => MaterialAlphaMode::Blend,
-            AlphaMode::Mask { .. } => anyhow::bail!(
-                "Persistent scene format does not support masked material alpha"
-            ),
+            AlphaMode::Mask { alpha_cutoff } => {
+                MaterialAlphaMode::Mask { alpha_cutoff: *alpha_cutoff }
+            },
         };
         Ok(MaterialData {
             name: material.name.clone(),
