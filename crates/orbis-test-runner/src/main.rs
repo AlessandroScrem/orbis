@@ -15,27 +15,9 @@ struct Totals {
 
 impl Totals {
     fn add_summary(&mut self, line: &str) {
-        let Some(summary) = line.split("test result: ").nth(1) else {
+        let Some(values) = parse_summary(line) else {
             return;
         };
-
-        let mut values = [0_u64; 5];
-        for (index, label) in ["passed;", "failed;", "ignored;", "measured;", "filtered out;"]
-            .iter()
-            .enumerate()
-        {
-            let Some(position) = summary.find(label) else {
-                return;
-            };
-            let number = summary[..position]
-                .split_whitespace()
-                .last()
-                .and_then(|value| value.parse::<u64>().ok());
-            let Some(number) = number else {
-                return;
-            };
-            values[index] = number;
-        }
 
         self.suites += 1;
         self.passed += values[0];
@@ -43,6 +25,63 @@ impl Totals {
         self.ignored += values[2];
         self.measured += values[3];
         self.filtered += values[4];
+    }
+}
+
+fn parse_summary(line: &str) -> Option<[u64; 5]> {
+    let summary = line.split("test result: ").nth(1)?;
+    let mut values = [0_u64; 5];
+
+    for (index, label) in ["passed;", "failed;", "ignored;", "measured;", "filtered out;"]
+        .iter()
+        .enumerate()
+    {
+        let position = summary.find(label)?;
+        values[index] = summary[..position]
+            .split_whitespace()
+            .last()?
+            .parse()
+            .ok()?;
+    }
+
+    Some(values)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{Totals, parse_summary};
+
+    #[test]
+    fn parses_successful_test_summary() {
+        assert_eq!(
+            parse_summary(
+                "test result: ok. 40 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 0.01s"
+            ),
+            Some([40, 0, 2, 0, 0])
+        );
+    }
+
+    #[test]
+    fn parses_failed_test_summary() {
+        assert_eq!(
+            parse_summary(
+                "test result: FAILED. 3 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s"
+            ),
+            Some([3, 1, 0, 0, 0])
+        );
+    }
+
+    #[test]
+    fn aggregates_multiple_test_suites() {
+        let mut totals = Totals::default();
+        totals.add_summary("test result: ok. 5 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out;");
+        totals.add_summary("test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 2 filtered out;");
+
+        assert_eq!(totals.suites, 2);
+        assert_eq!(totals.passed, 12);
+        assert_eq!(totals.failed, 0);
+        assert_eq!(totals.ignored, 1);
+        assert_eq!(totals.filtered, 2);
     }
 }
 
