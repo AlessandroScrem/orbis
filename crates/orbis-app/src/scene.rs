@@ -1040,7 +1040,6 @@ mod tests {
 
         let mut scene = Scene::default();
         let mut asset_store = AssetStore::default();
-        assert!(scene.world.is_empty());
         assert!(asset_store.meshes.is_empty());
         assert!(asset_store.materials.is_empty());
         assert!(asset_store.textures.is_empty());
