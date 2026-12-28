@@ -65,10 +65,20 @@ fn copy_assets_to_target(source: &Path) {
         .ancestors()
         .nth(4)
         .expect("Cargo OUT_DIR is not inside target/<profile>/build/<package>/out");
+
     let target_assets = target_dir.join("assets");
+    let marker = target_assets.join(".orbis-assets");
+
+    println!("cargo:rerun-if-changed={}", marker.display());
+
+    if marker.exists() {
+        return;
+    }
 
     copy_dir_all(source, &target_assets)
         .unwrap_or_else(|error| panic!("Failed to copy assets to {}: {error}", target_assets.display()));
+
+    fs::write(&marker, "ORBIS assets").unwrap();
 }
 
 fn copy_dir_all(source: &Path, destination: &Path) -> std::io::Result<()> {
