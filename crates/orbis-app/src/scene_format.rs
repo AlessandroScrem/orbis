@@ -1,6 +1,6 @@
 use std::path::PathBuf;
 
-use crate::ecs::components::{LightComponent as RuntimeLightComponent, TransformComponent};
+use crate::ecs::components::{CameraComponent as RuntimeCameraComponent, LightComponent as RuntimeLightComponent, TransformComponent};
 use orbis_engine::BoundingBox as RuntimeBoundingBox;
 use orbis_engine::assets::MeshVertexData as RuntimeMeshVertexData;
 
@@ -23,6 +23,26 @@ pub(crate) fn to_persistent_transform(transform: &TransformComponent) -> orbis_s
         translation: transform.position,
         rotation: transform.rotation,
         scale: transform.scale,
+    }
+}
+
+pub(crate) fn to_runtime_camera(
+    camera: &orbis_scene::CameraComponent,
+) -> RuntimeCameraComponent {
+    RuntimeCameraComponent {
+        fov_y: camera.fov_y,
+        near: camera.near,
+        far: camera.far,
+    }
+}
+
+pub(crate) fn to_persistent_camera(
+    camera: &RuntimeCameraComponent,
+) -> orbis_scene::CameraComponent {
+    orbis_scene::CameraComponent {
+        fov_y: camera.fov_y,
+        near: camera.near,
+        far: camera.far,
     }
 }
 
