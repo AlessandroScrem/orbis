@@ -562,7 +562,7 @@ fn persist_model_source(source_path: &Path) -> anyhow::Result<String> {
         _ => {}
     }
 
-    let loaded = load_gltf(source_path.to_path_buf())
+    let loaded = load_gltf(source_path)
         .ok_or_else(|| anyhow::anyhow!("Failed to reload imported model '{}'", source_path.display()))?;
     let model = crate::scene_format::to_persistent_model(&loaded)?;
 
