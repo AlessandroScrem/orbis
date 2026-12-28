@@ -133,7 +133,7 @@ impl Scene {
             });
             let id = existing.unwrap_or_else(Uuid::new_v4);
             if existing.is_none()
-                && let Ok(mut entry) = self.world.entry_mut(entity)
+                && let Some(mut entry) = self.world.entry(entity)
             {
                 entry.add_component(PersistentIdComponent { id });
             }
