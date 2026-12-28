@@ -409,11 +409,11 @@ mod tests {
                 vertices: Vec::new(),
                 indices: Vec::new(),
                 submeshes: vec![
-                    SubMesh {
+                    LoadedSubMesh {
                         index_range: 0..3,
                         material: 0,
                     },
-                    SubMesh {
+                    LoadedSubMesh {
                         index_range: 3..6,
                         material: 1,
                     },
