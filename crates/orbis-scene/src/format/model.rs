@@ -143,10 +143,29 @@ mod tests {
                 metallic_roughness_texture: None,
                 occlusion_texture: None,
                 emissive_texture: None,
-                ior: None,
-                sheen: None,
-                transmission: None,
-                volume: None,
+                ior: Some(1.33),
+                sheen: Some(super::super::SheenData {
+                    color_factor: Some([0.1, 0.2, 0.3]),
+                    roughness_factor: Some(0.4),
+                }),
+                transmission: Some(super::super::TransmissionData {
+                    factor: 0.75,
+                    texture: Some(TextureReference {
+                        texture_index: 0,
+                        tex_coord: 1,
+                        transform: None,
+                    }),
+                }),
+                volume: Some(super::super::VolumeData {
+                    thickness_factor: 0.5,
+                    attenuation_distance: 3.0,
+                    attenuation_color: [0.8, 0.7, 0.6],
+                    thickness_texture: Some(TextureReference {
+                        texture_index: 0,
+                        tex_coord: 0,
+                        transform: None,
+                    }),
+                }),
             }],
             textures: vec![TextureData {
                 pixels: (0..=255).cycle().take(1024 * 1024).collect(),
@@ -165,6 +184,19 @@ mod tests {
         assert_eq!(deserialized.meshes[0].geometry.indices, vec![0, 1, 2]);
         assert_eq!(deserialized.meshes[0].submeshes[0].material_index, 0);
         assert_eq!(deserialized.materials[0].name, "Binary material");
+        assert_eq!(deserialized.materials[0].ior, Some(1.33));
+        assert_eq!(
+            deserialized.materials[0].sheen.as_ref().unwrap().color_factor,
+            Some([0.1, 0.2, 0.3])
+        );
+        assert_eq!(
+            deserialized.materials[0].transmission.as_ref().unwrap().factor,
+            0.75
+        );
+        assert_eq!(
+            deserialized.materials[0].volume.as_ref().unwrap().thickness_factor,
+            0.5
+        );
         assert_eq!(
             deserialized.materials[0].base_color_factor,
             [0.8, 0.7, 0.6, 1.0]
