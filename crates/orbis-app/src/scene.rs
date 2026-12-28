@@ -544,4 +544,58 @@ mod tests {
         assert_eq!(asset_store.materials.len(), 0);
         assert_eq!(asset_store.textures.len(), 0);
     }
+    #[test]
+    fn persistent_scene_entities_rebuild_runtime_names_transforms_and_hierarchy() {
+        let mut root = orbis_scene::Entity::new("Root");
+        let mut child = orbis_scene::Entity::new("Child");
+        let root_id = root.id;
+        let child_id = child.id;
+        child.parent = Some(root_id);
+
+        root.components.push(orbis_scene::Component::Transform(
+            orbis_scene::Transform {
+                translation: [1.0, 2.0, 3.0],
+                rotation: [0.1, 0.2, 0.3],
+                scale: [2.0, 2.0, 2.0],
+            },
+        ));
+        child.components.push(orbis_scene::Component::Transform(
+            orbis_scene::Transform {
+                translation: [4.0, 5.0, 6.0],
+                rotation: [0.4, 0.5, 0.6],
+                scale: [1.0, 1.0, 1.0],
+            },
+        ));
+
+        let persistent_scene = orbis_scene::Scene {
+            name: "Test scene".into(),
+            entities: vec![root, child],
+        };
+        let mut world = World::default();
+
+        let entities = spawn_persistent_entities(&persistent_scene, &mut world);
+
+        let root_entity = entities[&root_id];
+        let child_entity = entities[&child_id];
+        let root_entry = world.entry_ref(root_entity).unwrap();
+        let root_tag = root_entry.get_component::<TagComponent>().unwrap();
+        let root_transform = root_entry.get_component::<TransformComponent>().unwrap();
+        let root_hierarchy = root_entry.get_component::<HierarchyComponent>().unwrap();
+        assert_eq!(root_tag.name, "Root");
+        assert_eq!(root_transform.position, [1.0, 2.0, 3.0]);
+        assert_eq!(root_transform.rotation, [0.1, 0.2, 0.3]);
+        assert_eq!(root_transform.scale, [2.0, 2.0, 2.0]);
+        assert_eq!(root_hierarchy.parent, None);
+        assert_eq!(root_hierarchy.children, vec![child_entity]);
+
+        let child_entry = world.entry_ref(child_entity).unwrap();
+        let child_tag = child_entry.get_component::<TagComponent>().unwrap();
+        let child_transform = child_entry.get_component::<TransformComponent>().unwrap();
+        let child_hierarchy = child_entry.get_component::<HierarchyComponent>().unwrap();
+        assert_eq!(child_tag.name, "Child");
+        assert_eq!(child_transform.position, [4.0, 5.0, 6.0]);
+        assert_eq!(child_hierarchy.parent, Some(root_entity));
+        assert!(child_hierarchy.children.is_empty());
+    }
+
 }
