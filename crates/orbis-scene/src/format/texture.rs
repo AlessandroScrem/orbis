@@ -26,6 +26,12 @@ pub struct NormalTextureData {
     pub scale: f32,
 }
 
+#[derive(Debug, Serialize, Deserialize)]
+pub struct OcclusionTextureData {
+    pub reference: TextureReference,
+    pub strength: f32,
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
