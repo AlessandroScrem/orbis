@@ -300,7 +300,11 @@ impl App {
                 )
             })
             .collect();
-        SceneSettingsData { recent }
+        SceneSettingsData {
+            recent,
+            current_file: self.current_scene.filename.as_ref().map(std::path::PathBuf::from),
+            scene_directory: orbis_engine::asset_path("scenes"),
+        }
     }
 }
 
