@@ -231,7 +231,7 @@ macro_rules! project_path {
 mod asset_path_tests {
     use std::{
         fs,
-        path::{Path, PathBuf},
+        path::Path,
         time::{SystemTime, UNIX_EPOCH},
     };
 
