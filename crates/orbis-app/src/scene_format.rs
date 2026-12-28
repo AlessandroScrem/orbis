@@ -109,6 +109,84 @@ pub(crate) fn to_loaded_mesh(
     }
 }
 
+
+fn to_loaded_texture_info(
+    reference: &orbis_scene::TextureReference,
+) -> orbis_engine::assets::loaded_scene::TextureInfo {
+    use orbis_engine::assets::loaded_scene::{TextureInfo, TextureTransform};
+
+    TextureInfo {
+        image_index: reference.texture_index as usize,
+        tex_coord: reference.tex_coord,
+        transform: reference.transform.as_ref().map(|transform| TextureTransform {
+            offset: transform.offset,
+            rotation: transform.rotation,
+            scale: transform.scale,
+        }),
+    }
+}
+
+pub(crate) fn to_loaded_scene(
+    model: orbis_scene::ModelData,
+    name: String,
+) -> orbis_engine::assets::LoadedScene {
+    use orbis_engine::assets::loaded_scene::AlphaMode;
+    use orbis_engine::assets::{LoadedMaterial, LoadedScene, LoadedTexture};
+
+    let meshes = model
+        .meshes
+        .iter()
+        .enumerate()
+        .map(|(index, mesh)| to_loaded_mesh(mesh, format!("{name}/mesh_{index}")))
+        .collect();
+
+    let materials = model
+        .materials
+        .into_iter()
+        .map(|material| LoadedMaterial {
+            name: material.name,
+            base_color_factor: material.base_color_factor,
+            alpha_mode: match material.alpha_mode {
+                orbis_scene::MaterialAlphaMode::Opaque => AlphaMode::Opaque,
+                orbis_scene::MaterialAlphaMode::Blend => AlphaMode::Blend,
+            },
+            roughness_factor: material.roughness_factor,
+            metallic_factor: material.metallic_factor,
+            emissive_factor: material.emissive_factor,
+            base_texture: material.base_color_texture.as_ref().map(to_loaded_texture_info),
+            normal_texture: material.normal_texture.as_ref().map(|texture| {
+                (to_loaded_texture_info(&texture.reference), texture.scale)
+            }),
+            metallic_roughness_texture: material
+                .metallic_roughness_texture
+                .as_ref()
+                .map(to_loaded_texture_info),
+            occlusion_texture: material.occlusion_texture.as_ref().map(|texture| {
+                (to_loaded_texture_info(&texture.reference), texture.strength)
+            }),
+            emissive_texture: material.emissive_texture.as_ref().map(to_loaded_texture_info),
+            ..Default::default()
+        })
+        .collect();
+
+    let textures = model
+        .textures
+        .into_iter()
+        .map(|texture| Some(LoadedTexture {
+            pixels: texture.pixels,
+            size: texture.size,
+        }))
+        .collect();
+
+    LoadedScene {
+        meshes,
+        materials,
+        textures,
+        nodes: Vec::new(),
+        name,
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
