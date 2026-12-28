@@ -783,4 +783,51 @@ mod tests {
         assert!(!light.frustum);
     }
 
+
+    #[test]
+    fn persistent_scene_rebuilds_cube_mesh_from_model_asset() {
+        let model = crate::scene_format::to_persistent_model(&demo_cube_scene()).unwrap();
+        let relative_path = format!("models/orbis-test-{}.ron", uuid::Uuid::new_v4());
+        let asset = orbis_scene::AssetReference::new(relative_path).unwrap();
+        let model_path = crate::scene_format::resolve_asset_reference(&asset);
+        crate::scene_format::save_persistent_model(&model, &model_path).unwrap();
+
+        let mut entity = orbis_scene::Entity::new("Persistent Cube");
+        let entity_id = entity.id;
+        entity.components.push(orbis_scene::Component::Mesh(
+            orbis_scene::MeshComponent {
+                asset,
+                submesh_index: 0,
+            },
+        ));
+        let persistent_scene = orbis_scene::Scene {
+            name: "Persistent cube scene".into(),
+            entities: vec![entity],
+        };
+
+        let mut world = World::default();
+        let mut asset_store = AssetStore::default();
+        let entities =
+            spawn_persistent_entities(&persistent_scene, &mut world, &mut asset_store).unwrap();
+        std::fs::remove_file(&model_path).unwrap();
+
+        let runtime_entity = entities[&entity_id];
+        let entry = world.entry_ref(runtime_entity).unwrap();
+        let tag = entry.get_component::<TagComponent>().unwrap();
+        let mesh_component = entry.get_component::<MeshComponent>().unwrap();
+        assert_eq!(tag.name, "Persistent Cube");
+
+        let mesh = asset_store.meshes.get(mesh_component.handle).unwrap();
+        assert_eq!(mesh.desc.vertices.len(), 24);
+        assert_eq!(mesh.desc.indices.len(), 36);
+        assert_eq!(mesh.desc.submeshes.len(), 1);
+        let material_id = mesh.desc.submeshes[0].material;
+        let material = asset_store.materials.get(material_id).unwrap();
+        let texture_id = material
+            .desc
+            .texture(MaterialTextureSlot::BaseColor)
+            .unwrap();
+        assert!(asset_store.textures.get(texture_id).is_some());
+    }
+
 }
