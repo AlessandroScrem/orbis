@@ -1147,8 +1147,6 @@ mod tests {
 
         scene.clear_scene(&mut asset_store);
         let _ = fs::remove_file(scene_path);
-        let model_path = orbis_engine::asset_path("models/demo-cube.orbis.ron");
-        let _ = fs::remove_file(model_path);
     }
 
 }
