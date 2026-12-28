@@ -1,0 +1,2 @@
+[env]
+ORBIS_WORKSPACE_DIR = { value = ".", relative = true, force = true }
