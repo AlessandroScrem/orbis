@@ -20,7 +20,7 @@ impl MenuBarUi {
             menu_item("file.save", "Save", "file.save"),
             UiNode::new("file.separator.1", UiNodeKind::Separator),
             menu_item("file.demo_cube", "Create Demo Cube", "file.demo_cube"),
-            menu_item("file.load_gltf", "Load Gltf", "file.load_gltf"),
+            menu_item("file.import_external_file", "Import glTF", "file.import_external_file"),
             menu_item("file.add_ibl", "Add Ibl", "file.add_ibl"),
             menu_item("file.clear", "Clear Scene", "file.clear"),
             UiNode::new("file.separator.2", UiNodeKind::Separator),
@@ -123,9 +123,9 @@ impl MenuBarUi {
                 "file.demo_cube" => {
                     commands.send(EditorCommand::Scene(SceneCommand::CreateDemoCube));
                 }
-                "file.load_gltf" => {
+                "file.import_external_file" => {
                     if let Some(path) = file_open(FileFilter::Gltf) {
-                        commands.send(EditorCommand::Asset(AssetCommand::LoadGltf(path)));
+                        commands.send(EditorCommand::Asset(AssetCommand::ImportExternalFile(path)));
                     }
                 }
                 "file.add_ibl" => {
