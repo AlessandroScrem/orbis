@@ -330,7 +330,7 @@ fn spawn_persistent_entities(
 
     // Register each referenced model once. The returned mesh IDs are temporary
     // roots; each ECS mesh component acquires its own reference below.
-    let mut model_meshes = HashMap::<String, Vec<orbis_engine::assets::MeshId>>::new();
+    let mut model_meshes = HashMap::<PathBuf, Vec<orbis_engine::assets::MeshId>>::new();
     let mut registered_roots = Vec::<orbis_engine::assets::MeshId>::new();
 
     for entity in &scene.entities {
@@ -339,7 +339,8 @@ fn spawn_persistent_entities(
                 continue;
             };
             let asset_path = mesh.asset.path().to_owned();
-            if let Some(meshes) = model_meshes.get(&asset_path) {
+            let model_key = crate::scene_format::resolve_asset_reference(&mesh.asset);
+            if let Some(meshes) = model_meshes.get(&model_key) {
                 if mesh.submesh_index >= meshes.len() {
                     for id in registered_roots.drain(..) {
                         asset_store.release(id.into());
@@ -408,7 +409,7 @@ fn spawn_persistent_entities(
                 model_meshes.len() + 1
             );
             registered_roots.extend(registered.meshes.iter().copied());
-            model_meshes.insert(asset_path, registered.meshes);
+            model_meshes.insert(model_key, registered.meshes);
         }
     }
 
