@@ -27,6 +27,11 @@ impl Default for LightComponent {
     }
 }
 
+#[derive(Clone, Copy, Debug)]
+pub struct PersistentIdComponent {
+    pub id: uuid::Uuid,
+}
+
 #[derive(Clone, Debug)]
 pub struct CameraComponent {
     pub fov_y: f32,
