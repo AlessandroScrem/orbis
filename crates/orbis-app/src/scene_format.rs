@@ -582,4 +582,23 @@ fn persistent_model_converts_to_loaded_scene_preserving_local_references() {
         assert_eq!(texture.pixels, &[index as u8, 128, 64, 255]);
     }
 }
+
+    #[test]
+    fn demo_cube_loaded_scene_converts_to_persistent_model_without_external_references() {
+        let loaded = crate::scene::demo_cube_scene();
+        let model = to_persistent_model(&loaded).unwrap();
+
+        assert_eq!(model.meshes.len(), 1);
+        assert_eq!(model.meshes[0].geometry.vertices.len(), 24);
+        assert_eq!(model.meshes[0].geometry.indices.len(), 36);
+        assert_eq!(model.meshes[0].submeshes[0].material_index, 0);
+        assert_eq!(model.materials.len(), 1);
+        assert_eq!(model.materials[0].name, "Demo cube material");
+        assert_eq!(
+            model.materials[0].base_color_texture.as_ref().unwrap().texture_index,
+            0
+        );
+        assert_eq!(model.textures.len(), 1);
+        assert!(!model.textures[0].pixels.is_empty());
+    }
 }
