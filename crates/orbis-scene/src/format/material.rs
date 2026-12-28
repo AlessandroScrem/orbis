@@ -65,11 +65,11 @@ mod tests {
     fn legacy_ron_material_defaults_new_extension_fields() {
         let legacy = r#"(
             name: "Legacy",
-            base_color_factor: [1.0, 1.0, 1.0, 1.0],
+            base_color_factor: (1.0, 1.0, 1.0, 1.0),
             alpha_mode: Opaque,
             roughness_factor: 0.5,
             metallic_factor: 0.0,
-            emissive_factor: [0.0, 0.0, 0.0],
+            emissive_factor: (0.0, 0.0, 0.0),
             base_color_texture: None,
             normal_texture: None,
             metallic_roughness_texture: None,
