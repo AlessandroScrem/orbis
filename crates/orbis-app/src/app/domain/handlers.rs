@@ -61,12 +61,10 @@ pub fn handle_scene_event(app: &mut App, event: SceneEvent) {
             Err(error) => log::warn!("Failed to save current scene: {error}"),
         },
         SceneEvent::Open(path) => {
-            app.current_scene.clear_scene(&mut app.asset_store);
-            app.selected.clear();
-
             if orbis_scene::SceneDocument::load_from_file(&path).is_ok() {
                 match app.current_scene.open_persistent_scene(&path, &mut app.asset_store) {
                     Ok(()) => {
+                        app.selected.clear();
                         add_recent_file(app, path);
                         app.editor_scene_revision = app.editor_scene_revision.wrapping_add(1);
                         app.send_domain_event(DomainEvent::Camera(CameraEvent::RecenterCamera));
@@ -78,6 +76,8 @@ pub fn handle_scene_event(app: &mut App, event: SceneEvent) {
             } else {
                 match app.current_scene.open_scene(&path) {
                     Ok(events) => {
+                        app.current_scene.clear_scene(&mut app.asset_store);
+                        app.selected.clear();
                         for event in events {
                             app.send_domain_event(event);
                         }
