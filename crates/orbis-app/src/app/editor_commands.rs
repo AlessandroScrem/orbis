@@ -184,8 +184,8 @@ impl App {
         use crate::editor::AssetCommand;
 
         match command {
-            AssetCommand::LoadGltf(path) => {
-                self.send_domain_event(DomainEvent::Assets(AssetEvent::LoadGltf(path)))
+            AssetCommand::ImportExternalFile(path) => {
+                self.send_domain_event(DomainEvent::Assets(AssetEvent::ImportExternalFile(path)))
             }
             AssetCommand::AddIbl(path) => {
                 self.send_domain_event(DomainEvent::Assets(AssetEvent::AddIbl(path)))
