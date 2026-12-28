@@ -166,16 +166,8 @@ fn asset_root(
         return workspace_dir.join("assets");
     }
 
-    // Cargo places development executables in target/debug or target/release.
-    // In that layout, assets live in target/assets. A packaged executable
-    // instead uses the assets directory beside the executable.
-    match executable_dir.file_name().and_then(std::ffi::OsStr::to_str) {
-        Some("debug" | "release") => executable_dir
-            .parent()
-            .expect("Cargo profile directory has no parent")
-            .join("assets"),
-        _ => executable_dir.join("assets"),
-    }
+    // Release and packaged builds keep assets beside the executable.
+    executable_dir.join("assets")
 }
 
 /// Resolves a path relative to the engine crate directory.
@@ -245,11 +237,12 @@ mod asset_path_tests {
         fs::write(&packaged_asset, "package").unwrap();
 
         let debug_root = super::asset_root(&workspace_dir, &executable_dir.join("debug"), true);
-        let release_root = super::asset_root(&workspace_dir, &executable_dir.join("release"), false);
+        let release_dir = executable_dir.join("release");
+        let release_root = super::asset_root(&workspace_dir, &release_dir, false);
         let distribution_root = super::asset_root(&workspace_dir, &executable_dir, false);
 
         assert_eq!(debug_root.join(relative), workspace_asset);
-        assert_eq!(release_root.join(relative), executable_dir.join("assets").join(relative));
+        assert_eq!(release_root.join(relative), release_dir.join("assets").join(relative));
         assert_eq!(distribution_root.join(relative), packaged_asset);
 
         fs::remove_dir_all(root).unwrap();
