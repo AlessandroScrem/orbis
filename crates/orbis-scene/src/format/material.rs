@@ -27,7 +27,8 @@ pub struct MaterialData {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::{NormalTextureData, OcclusionTextureData, TextureReference, TextureTransformData};
+    use super::OcclusionTextureData;
+    use crate::{NormalTextureData, TextureReference, TextureTransformData};
 
     #[test]
     fn material_data_preserves_values_and_texture_references_after_roundtrip() {
