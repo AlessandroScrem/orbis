@@ -84,7 +84,7 @@ impl AssetStore {
 
     /// Copies the CPU pixel payload for the asynchronous GPU upload job.
     /// The asset store retains the original pixels as the authoritative data.
-    pub(crate) fn take_texture_data(&self, id: TextureId) -> Option<Vec<u8>> {
+    pub(crate) fn copy_texture_data(&self, id: TextureId) -> Option<Vec<u8>> {
         self.textures.get(id)?.cpu_data.clone()
     }
 
@@ -395,7 +395,7 @@ mod tests {
         ));
 
         assert_eq!(store.stats.textures.estimated_bytes, 4);
-        let pixels = store.take_texture_data(id).unwrap();
+        let pixels = store.copy_texture_data(id).unwrap();
         assert_eq!(pixels, vec![1, 2, 3, 4]);
         assert_eq!(
             store.textures.get(id).unwrap().cpu_data.as_deref(),
@@ -405,6 +405,24 @@ mod tests {
 
         store.restore_texture_data(id, pixels);
         assert_eq!(store.stats.textures.estimated_bytes, 4);
+    }
+
+    #[test]
+    fn caching_decoded_file_texture_updates_and_releases_cpu_resource_stats() {
+        let mut store = AssetStore::default();
+        let id = store.create_texture(texture("cached.png", TextureUsage::Albedo));
+
+        assert_eq!(store.stats.textures.estimated_bytes, 0);
+        store.restore_texture_data(id, vec![1, 2, 3, 4]);
+
+        assert_eq!(
+            store.textures.get(id).unwrap().cpu_data.as_deref(),
+            Some(&[1, 2, 3, 4][..])
+        );
+        assert_eq!(store.stats.textures.estimated_bytes, 4);
+
+        store.release(id.into());
+        assert_eq!(store.stats.textures.estimated_bytes, 0);
     }
 
     #[test]
