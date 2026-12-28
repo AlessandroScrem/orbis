@@ -694,24 +694,17 @@ fn persistent_model_converts_to_loaded_scene_preserving_local_references() {
     }
     #[test]
     fn persistent_model_loader_keeps_legacy_ron_compatibility() {
-        let model = orbis_scene::ModelData {
-            meshes: Vec::new(),
-            materials: Vec::new(),
-            textures: vec![orbis_scene::TextureData {
-                pixels: vec![255, 0, 127, 255],
-                size: (1, 1),
-            }],
-        };
+        let legacy_ron = "(meshes:[],materials:[],textures:[(pixels:[255,0,127,255],size:(1,1))])";
         let relative_path = format!("models/orbis-legacy-test-{}.orbis.ron", uuid::Uuid::new_v4());
         let asset = AssetReference::new(relative_path).unwrap();
         let path = resolve_asset_reference(&asset);
         std::fs::create_dir_all(path.parent().unwrap()).unwrap();
-        std::fs::write(&path, ron::to_string(&model).unwrap()).unwrap();
+        std::fs::write(&path, legacy_ron).unwrap();
 
         let loaded = load_persistent_model(&asset).unwrap();
 
-        assert_eq!(loaded.textures[0].pixels, model.textures[0].pixels);
-        assert_eq!(loaded.textures[0].size, model.textures[0].size);
+        assert_eq!(loaded.textures[0].pixels, vec![255, 0, 127, 255]);
+        assert_eq!(loaded.textures[0].size, (1, 1));
         std::fs::remove_file(path).unwrap();
     }
 
