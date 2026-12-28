@@ -1,6 +1,6 @@
 use serde::{Deserialize, Serialize};
 
-use super::{TextureReference, NormalTextureData};
+use super::{TextureReference, NormalTextureData, OcclusionTextureData};
 
 #[derive(Debug, Serialize, Deserialize, PartialEq, Eq)]
 pub enum MaterialAlphaMode {
@@ -18,6 +18,9 @@ pub struct MaterialData {
     pub emissive_factor: [f32; 3],
     pub base_color_texture: Option<TextureReference>,
     pub normal_texture: Option<NormalTextureData>,
+    pub metallic_roughness_texture: Option<TextureReference>,
+    pub occlusion_texture: Option<OcclusionTextureData>,
+    pub emissive_texture: Option<TextureReference>,
 }
 
 
