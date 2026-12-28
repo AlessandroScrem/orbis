@@ -1028,6 +1028,8 @@ mod tests {
 
         spawn_demo_cube(&mut scene.world, &mut asset_store, transform.clone());
         scene.save_persistent_scene(&scene_path, &asset_store).unwrap();
+        let first_document = orbis_scene::SceneDocument::load_from_file(&scene_path).unwrap();
+        let persistent_id = first_document.scene.entities[0].id;
 
         scene.clear_scene(&mut asset_store);
         assert!(asset_store.meshes.is_empty());
@@ -1054,6 +1056,10 @@ mod tests {
         let texture_id = material.desc.texture(MaterialTextureSlot::BaseColor).unwrap();
         let texture = asset_store.textures.get(texture_id).unwrap();
         assert!(texture.cpu_data.as_ref().is_some_and(|pixels| !pixels.is_empty()));
+
+        scene.save_persistent_scene(&scene_path, &asset_store).unwrap();
+        let second_document = orbis_scene::SceneDocument::load_from_file(&scene_path).unwrap();
+        assert_eq!(second_document.scene.entities[0].id, persistent_id);
 
         scene.clear_scene(&mut asset_store);
         let _ = std::fs::remove_file(scene_path);
