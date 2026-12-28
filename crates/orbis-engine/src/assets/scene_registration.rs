@@ -369,3 +369,73 @@ fn validate_scene(
 
     true
 }
+
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::assets::loaded_scene::{
+        LoadedMaterial, LoadedMesh, LoadedScene, LoadedSubMesh, LoadedTexture, TextureInfo,
+    };
+    use crate::assets::material_desc::MaterialTextureSlot;
+
+    #[test]
+    fn shared_image_with_same_usage_is_registered_once_across_materials() {
+        let mut asset_store = AssetStore::default();
+        let texture_info = TextureInfo {
+            image_index: 0,
+            tex_coord: 0,
+            transform: None,
+        };
+        let scene = LoadedScene {
+            name: "shared-texture-test".into(),
+            textures: vec![Some(LoadedTexture {
+                pixels: vec![12, 34, 56, 255],
+                size: (1, 1),
+            })],
+            materials: vec![
+                LoadedMaterial {
+                    name: "material-a".into(),
+                    base_texture: Some(texture_info.clone()),
+                    ..LoadedMaterial::default()
+                },
+                LoadedMaterial {
+                    name: "material-b".into(),
+                    base_texture: Some(texture_info),
+                    ..LoadedMaterial::default()
+                },
+            ],
+            meshes: vec![LoadedMesh {
+                vertices: Vec::new(),
+                indices: Vec::new(),
+                submeshes: vec![
+                    SubMesh {
+                        index_range: 0..3,
+                        material: 0,
+                    },
+                    SubMesh {
+                        index_range: 3..6,
+                        material: 1,
+                    },
+                ],
+                bounds: crate::BoundingBox::new_empty(),
+                name: "shared-mesh".into(),
+            }],
+            ..LoadedScene::default()
+        };
+
+        let registered = register_scene(&mut asset_store, scene).unwrap();
+        assert_eq!(asset_store.textures.len(), 1);
+
+        let mesh = asset_store.meshes.get(registered.meshes[0]).unwrap();
+        let first_material = asset_store.materials.get(mesh.desc.submeshes[0].material).unwrap();
+        let second_material = asset_store.materials.get(mesh.desc.submeshes[1].material).unwrap();
+        assert_eq!(
+            first_material.desc.texture(MaterialTextureSlot::BaseColor),
+            second_material.desc.texture(MaterialTextureSlot::BaseColor)
+        );
+
+        asset_store.release(registered.meshes[0].into());
+        assert!(asset_store.textures.is_empty());
+    }
+}
