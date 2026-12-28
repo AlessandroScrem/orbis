@@ -3,8 +3,52 @@ use serde::{Deserialize, Serialize};
 use super::{MaterialData, MeshData, TextureData};
 
 const BINARY_MAGIC: &[u8; 8] = b"ORBMODL\0";
-const BINARY_VERSION: u32 = 1;
+const BINARY_VERSION: u32 = 2;
 const BINARY_HEADER_SIZE: usize = BINARY_MAGIC.len() + std::mem::size_of::<u32>();
+
+#[derive(Deserialize)]
+struct ModelDataV1 {
+    meshes: Vec<MeshData>,
+    materials: Vec<MaterialDataV1>,
+    textures: Vec<TextureData>,
+}
+
+#[derive(Deserialize)]
+struct MaterialDataV1 {
+    name: String,
+    base_color_factor: [f32; 4],
+    alpha_mode: super::MaterialAlphaMode,
+    roughness_factor: f32,
+    metallic_factor: f32,
+    emissive_factor: [f32; 3],
+    base_color_texture: Option<super::TextureReference>,
+    normal_texture: Option<super::NormalTextureData>,
+    metallic_roughness_texture: Option<super::TextureReference>,
+    occlusion_texture: Option<super::OcclusionTextureData>,
+    emissive_texture: Option<super::TextureReference>,
+}
+
+impl From<MaterialDataV1> for MaterialData {
+    fn from(material: MaterialDataV1) -> Self {
+        Self {
+            name: material.name,
+            base_color_factor: material.base_color_factor,
+            alpha_mode: material.alpha_mode,
+            roughness_factor: material.roughness_factor,
+            metallic_factor: material.metallic_factor,
+            emissive_factor: material.emissive_factor,
+            base_color_texture: material.base_color_texture,
+            normal_texture: material.normal_texture,
+            metallic_roughness_texture: material.metallic_roughness_texture,
+            occlusion_texture: material.occlusion_texture,
+            emissive_texture: material.emissive_texture,
+            ior: None,
+            sheen: None,
+            transmission: None,
+            volume: None,
+        }
+    }
+}
 
 #[derive(Debug, Serialize, Deserialize)]
 pub struct ModelData {
@@ -40,8 +84,21 @@ impl ModelData {
             return Err(format!("Unsupported binary model version: {version}"));
         }
 
-        bincode::deserialize(&bytes[BINARY_HEADER_SIZE..])
-            .map_err(|error| format!("Binary model deserialization failed: {error}"))
+        let payload = &bytes[BINARY_HEADER_SIZE..];
+        match version {
+            1 => {
+                let legacy: ModelDataV1 = bincode::deserialize(payload)
+                    .map_err(|error| format!("Binary model v1 deserialization failed: {error}"))?;
+                Ok(Self {
+                    meshes: legacy.meshes,
+                    materials: legacy.materials.into_iter().map(Into::into).collect(),
+                    textures: legacy.textures,
+                })
+            }
+            BINARY_VERSION => bincode::deserialize(payload)
+                .map_err(|error| format!("Binary model deserialization failed: {error}")),
+            _ => Err(format!("Unsupported binary model version: {version}")),
+        }
     }
 }
 
@@ -90,6 +147,10 @@ mod tests {
                 metallic_roughness_texture: None,
                 occlusion_texture: None,
                 emissive_texture: None,
+                ior: None,
+                sheen: None,
+                transmission: None,
+                volume: None,
             }],
             textures: vec![TextureData {
                 pixels: (0..=255).cycle().take(1024 * 1024).collect(),
