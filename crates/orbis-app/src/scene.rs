@@ -1047,4 +1047,32 @@ mod tests {
         let _ = std::fs::remove_file(model_path);
     }
 
+
+    #[test]
+    fn persistent_scene_entities_rebuild_runtime_cameras() {
+        let mut entity = orbis_scene::Entity::new("Camera");
+        entity.components.push(orbis_scene::Component::Camera(
+            orbis_scene::CameraComponent {
+                fov_y: 1.0472,
+                near: 0.1,
+                far: 500.0,
+            },
+        ));
+        let entity_id = entity.id;
+        let persistent_scene = orbis_scene::Scene {
+            name: "Camera scene".into(),
+            entities: vec![entity],
+        };
+        let mut world = World::default();
+        let entities =
+            spawn_persistent_entities(&persistent_scene, &mut world, &mut AssetStore::default())
+                .unwrap();
+
+        let entry = world.entry_ref(entities[&entity_id]).unwrap();
+        let camera = entry.get_component::<CameraComponent>().unwrap();
+        assert_eq!(camera.fov_y, 1.0472);
+        assert_eq!(camera.near, 0.1);
+        assert_eq!(camera.far, 500.0);
+    }
+
 }
