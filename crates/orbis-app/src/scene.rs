@@ -249,9 +249,22 @@ impl Scene {
         filename: P,
         asset_store: &mut AssetStore,
     ) -> anyhow::Result<()> {
+        let document_load_started = std::time::Instant::now();
         let document = orbis_scene::SceneDocument::load_from_file(&filename)?;
+        log::debug!(
+            "Scene load [document read + RON deserialization]: {:.3} ms ({})",
+            document_load_started.elapsed().as_secs_f64() * 1000.0,
+            filename.as_ref().display()
+        );
+
+        let spawn_started = std::time::Instant::now();
         let mut world = World::default();
         spawn_persistent_entities(&document.scene, &mut world, asset_store)?;
+        log::debug!(
+            "Scene load [total persistent entity/asset reconstruction]: {:.3} ms ({} entities)",
+            spawn_started.elapsed().as_secs_f64() * 1000.0,
+            document.scene.entities.len()
+        );
 
         self.clear_scene(asset_store);
         self.world = world;
@@ -313,9 +326,14 @@ fn spawn_persistent_entities(
 ) -> anyhow::Result<std::collections::HashMap<uuid::Uuid, legion::Entity>> {
     use std::collections::HashMap;
 
+    let phase_started = std::time::Instant::now();
     scene
         .validate_hierarchy()
         .map_err(|error| anyhow::anyhow!("Invalid persistent scene hierarchy: {error:?}"))?;
+    log::debug!(
+        "Scene load [hierarchy validation]: {:.3} ms",
+        phase_started.elapsed().as_secs_f64() * 1000.0
+    );
 
     // Register each referenced model once. The returned mesh IDs are temporary
     // roots; each ECS mesh component acquires its own reference below.
@@ -342,6 +360,7 @@ fn spawn_persistent_entities(
                 continue;
             }
 
+            let model_load_started = std::time::Instant::now();
             let model = match crate::scene_format::load_persistent_model(&mesh.asset) {
                 Ok(model) => model,
                 Err(error) => {
@@ -354,6 +373,12 @@ fn spawn_persistent_entities(
                     )));
                 }
             };
+            log::debug!(
+                "Scene load [model read + RON deserialization]: {:.3} ms ({})",
+                model_load_started.elapsed().as_secs_f64() * 1000.0,
+                asset_path
+            );
+
             if mesh.submesh_index >= model.meshes.len() {
                 for id in registered_roots.drain(..) {
                     asset_store.release(id.into());
@@ -365,7 +390,15 @@ fn spawn_persistent_entities(
                 ));
             }
 
+            let conversion_started = std::time::Instant::now();
             let loaded = crate::scene_format::to_loaded_scene(model, asset_path.clone());
+            log::debug!(
+                "Scene load [ModelData -> LoadedScene conversion]: {:.3} ms ({})",
+                conversion_started.elapsed().as_secs_f64() * 1000.0,
+                asset_path
+            );
+
+            let registration_started = std::time::Instant::now();
             let Some(registered) = register_scene(asset_store, loaded) else {
                 for id in registered_roots.drain(..) {
                     asset_store.release(id.into());
@@ -375,6 +408,12 @@ fn spawn_persistent_entities(
                     asset_path
                 ));
             };
+            log::debug!(
+                "Scene load [asset registration]: {:.3} ms ({} meshes, {} models registered)",
+                registration_started.elapsed().as_secs_f64() * 1000.0,
+                registered.meshes.len(),
+                model_meshes.len() + 1
+            );
             registered_roots.extend(registered.meshes.iter().copied());
             model_meshes.insert(asset_path, registered.meshes);
         }
@@ -382,6 +421,7 @@ fn spawn_persistent_entities(
 
     let mut entities = HashMap::with_capacity(scene.entities.len());
 
+    let entity_creation_started = std::time::Instant::now();
     for persistent_entity in &scene.entities {
         let transform = persistent_entity
             .components
@@ -447,6 +487,13 @@ fn spawn_persistent_entities(
         entities.insert(persistent_entity.id, entity);
     }
 
+    log::debug!(
+        "Scene load [ECS entity/component creation]: {:.3} ms ({} entities)",
+        entity_creation_started.elapsed().as_secs_f64() * 1000.0,
+        entities.len()
+    );
+
+    let hierarchy_started = std::time::Instant::now();
     for persistent_entity in &scene.entities {
         let Some(parent_id) = persistent_entity.parent else {
             continue;
@@ -466,6 +513,11 @@ fn spawn_persistent_entities(
             hierarchy.parent = Some(parent);
         }
     }
+
+    log::debug!(
+        "Scene load [ECS hierarchy reconstruction + temporary asset release]: {:.3} ms",
+        hierarchy_started.elapsed().as_secs_f64() * 1000.0
+    );
 
     for id in registered_roots {
         asset_store.release(id.into());
