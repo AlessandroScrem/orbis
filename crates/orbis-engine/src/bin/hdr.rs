@@ -5,7 +5,7 @@ use stb_image::image::{LoadResult, load};
 use std::time::Instant;
 
 fn main() {
-    let path = orbis_engine::asset_path("core/clarens_night_02_2k.hdr");
+    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets/core/clarens_night_02_2k.hdr");
 
     // --- image-rs ---
     let dyn_img = ImageReader::open(&path)

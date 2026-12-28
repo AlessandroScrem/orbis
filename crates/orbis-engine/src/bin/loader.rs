@@ -1,11 +1,11 @@
 fn main() {
     let paths = [
-        orbis_engine::asset_path("skybox/right.png"),
-        orbis_engine::asset_path("skybox/left.png"),
-        orbis_engine::asset_path("skybox/top.png"),
-        orbis_engine::asset_path("skybox/bottom.png"),
-        orbis_engine::asset_path("skybox/front.png"),
-        orbis_engine::asset_path("skybox/back.png"),
+        std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets/skybox/right.png"),
+        std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets/skybox/left.png"),
+        std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets/skybox/top.png"),
+        std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets/skybox/bottom.png"),
+        std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets/skybox/front.png"),
+        std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets/skybox/back.png"),
     ];
 
     let start = std::time::Instant::now();

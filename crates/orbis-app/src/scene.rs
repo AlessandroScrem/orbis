@@ -723,7 +723,7 @@ pub(crate) fn demo_cube_scene() -> LoadedScene {
         indices.extend_from_slice(&[base, base + 1, base + 2, base, base + 2, base + 3]);
     }
 
-    let texture_path = orbis_engine::asset_path("models/cube/Cube_BaseColor.png");
+    let texture_path = crate::asset_path("models/cube/Cube_BaseColor.png");
     let image = image::open(&texture_path)
         .expect("demo cube base-color image must be available")
         .into_rgba8();
@@ -1031,7 +1031,7 @@ mod tests {
             "orbis-scene-roundtrip-{}.json",
             uuid::Uuid::new_v4()
         ));
-        let model_path = orbis_engine::asset_path("models/demo-cube.orbis");
+        let model_path = crate::asset_path("models/demo-cube.orbis");
         let mut scene = Scene::default();
         let mut asset_store = AssetStore::default();
         let transform = TransformComponent {

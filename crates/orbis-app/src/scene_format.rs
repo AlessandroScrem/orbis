@@ -10,7 +10,7 @@ use orbis_engine::assets::MeshVertexData as RuntimeMeshVertexData;
 use orbis_scene::{AssetReference, LightComponent, Transform};
 
 pub(crate) fn resolve_asset_reference(asset: &AssetReference) -> PathBuf {
-    orbis_engine::asset_path(asset.path())
+    crate::asset_path(asset.path())
 }
 
 pub(crate) fn to_runtime_transform(transform: &Transform) -> TransformComponent {
