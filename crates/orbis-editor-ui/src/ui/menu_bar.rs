@@ -110,12 +110,12 @@ impl MenuBarUi {
                     commands.send(EditorCommand::Scene(SceneCommand::Clear));
                 }
                 "file.open" => {
-                    if let Some(path) = file_open(FileFilter::Json) {
+                    if let Some(path) = file_open(FileFilter::Scene) {
                         commands.send(EditorCommand::Scene(SceneCommand::Open(path)));
                     }
                 }
                 "file.save_as" => {
-                    if let Some(path) = file_save(FileFilter::Json) {
+                    if let Some(path) = file_save(FileFilter::Scene) {
                         commands.send(EditorCommand::Scene(SceneCommand::SaveAs(path)));
                     }
                 }
@@ -177,7 +177,7 @@ fn menu_item(id: impl Into<String>, label: impl Into<String>, action: impl Into<
 
 pub enum FileFilter {
     Gltf,
-    Json,
+    Scene,
     Hdr,
 }
 
@@ -185,7 +185,7 @@ impl FileFilter {
     fn as_args(&self) -> (&str, &[&str]) {
         match self {
             Self::Gltf => ("glTF", &["gltf", "glb"]),
-            Self::Json => ("json", &["json"]),
+            Self::Scene => ("ORBIS scene", &["ron", "json"]),
             Self::Hdr => ("hdr", &["hdr"]),
         }
     }
