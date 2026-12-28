@@ -1232,4 +1232,31 @@ mod tests {
         let _ = fs::remove_file(scene_path);
     }
 
+    #[test]
+    fn saving_scene_migrates_legacy_ron_model_to_binary_asset() {
+        let legacy_relative = format!(
+            "models/orbis-legacy-migration-{}.orbis.ron",
+            uuid::Uuid::new_v4()
+        );
+        let legacy_asset = orbis_scene::AssetReference::new(legacy_relative.clone()).unwrap();
+        let legacy_path = crate::scene_format::resolve_asset_reference(&legacy_asset);
+        let model = crate::scene_format::to_persistent_model(&demo_cube_scene()).unwrap();
+        std::fs::create_dir_all(legacy_path.parent().unwrap()).unwrap();
+        std::fs::write(&legacy_path, ron::to_string(&model).unwrap()).unwrap();
+
+        let binary_relative = persist_model_source(Path::new(&legacy_relative)).unwrap();
+        let binary_asset = orbis_scene::AssetReference::new(binary_relative.clone()).unwrap();
+        let binary_path = crate::scene_format::resolve_asset_reference(&binary_asset);
+        let bytes = std::fs::read(&binary_path).unwrap();
+
+        assert!(binary_relative.ends_with(".orbis"));
+        assert!(orbis_scene::ModelData::is_binary(&bytes));
+        let loaded = crate::scene_format::load_persistent_model(&binary_asset).unwrap();
+        assert_eq!(loaded.meshes.len(), model.meshes.len());
+        assert_eq!(loaded.textures[0].pixels, model.textures[0].pixels);
+
+        std::fs::remove_file(legacy_path).unwrap();
+        std::fs::remove_file(binary_path).unwrap();
+    }
+
 }
