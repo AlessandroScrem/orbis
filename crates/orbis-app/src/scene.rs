@@ -1046,7 +1046,7 @@ mod tests {
         assert_eq!(loaded_transform.position, transform.position);
         assert_eq!(loaded_transform.rotation, transform.rotation);
         assert_eq!(loaded_transform.scale, transform.scale);
-        assert_eq!(scene_component.path, scene_path.file_stem().unwrap().to_string_lossy());
+        assert_eq!(scene_component.path, scene_path.file_stem().unwrap().to_string_lossy().to_string());
 
         let mesh = asset_store.meshes.get(mesh_component.handle).unwrap();
         assert_eq!(mesh.desc.vertices.len(), 24);
