@@ -165,14 +165,16 @@ impl SceneDocument {
             return Err(SceneFileError::UnsupportedVersion(self.format_version));
         }
 
-        let serialize = serde_json::to_string_pretty(self).map_err(SceneFileError::Serialization)?;
+        let serialize =
+            serde_json::to_string_pretty(self).map_err(SceneFileError::Serialization)?;
 
         fs::write(path, serialize).map_err(SceneFileError::Io)
     }
 
     pub fn load_from_file(path: impl AsRef<Path>) -> Result<Self, SceneFileError> {
         let contents = fs::read_to_string(path).map_err(SceneFileError::Io)?;
-        let document: Self = serde_json::from_str(&contents).map_err(SceneFileError::Deserialization)?;
+        let document: Self =
+            serde_json::from_str(&contents).map_err(SceneFileError::Deserialization)?;
 
         if document.format_version != Self::FORMAT_VERSION {
             return Err(SceneFileError::UnsupportedVersion(document.format_version));

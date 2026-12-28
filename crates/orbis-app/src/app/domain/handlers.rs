@@ -67,38 +67,33 @@ pub fn handle_scene_event(app: &mut App, event: SceneEvent) {
             }
             Err(error) => log::warn!("Failed to save current scene: {error}"),
         },
-        SceneEvent::Open(path) => {
-            match orbis_scene::SceneDocument::load_from_file(&path) {
-                Ok(document) => {
-                    let entity_count = document.scene.entities.len();
-                    match app
-                        .current_scene
-                        .open_persistent_scene(&path, document, &mut app.asset_store)
-                    {
-                        Ok(()) => {
-                            log::info!(
-                                "Scene loaded: {} ({} entities)",
-                                path.display(),
-                                entity_count
-                            );
-                            app.selected.clear();
-                            add_recent_file(app, path);
-                            app.editor_scene_revision =
-                                app.editor_scene_revision.wrapping_add(1);
-                            app.send_domain_event(DomainEvent::Camera(
-                                CameraEvent::RecenterCamera,
-                            ));
-                        }
-                        Err(error) => {
-                            log::warn!("Failed to open scene '{}': {error}", path.display());
-                        }
+        SceneEvent::Open(path) => match orbis_scene::SceneDocument::load_from_file(&path) {
+            Ok(document) => {
+                let entity_count = document.scene.entities.len();
+                match app
+                    .current_scene
+                    .open_persistent_scene(&path, document, &mut app.asset_store)
+                {
+                    Ok(()) => {
+                        log::info!(
+                            "Scene loaded: {} ({} entities)",
+                            path.display(),
+                            entity_count
+                        );
+                        app.selected.clear();
+                        add_recent_file(app, path);
+                        app.editor_scene_revision = app.editor_scene_revision.wrapping_add(1);
+                        app.send_domain_event(DomainEvent::Camera(CameraEvent::RecenterCamera));
+                    }
+                    Err(error) => {
+                        log::warn!("Failed to open scene '{}': {error}", path.display());
                     }
                 }
-                Err(error) => {
-                    log::warn!("Failed to read ORBIS scene '{}': {error}", path.display());
-                }
             }
-        }
+            Err(error) => {
+                log::warn!("Failed to read ORBIS scene '{}': {error}", path.display());
+            }
+        },
         // Loading produced CPU assets and a temporary GltfGroup. Spawning
         // creates the ECS owners; GPU resources are synchronized separately
         // from the AssetStore events on the render/runtime side.

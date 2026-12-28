@@ -186,15 +186,27 @@ mod tests {
         assert_eq!(deserialized.materials[0].name, "Binary material");
         assert_eq!(deserialized.materials[0].ior, Some(1.33));
         assert_eq!(
-            deserialized.materials[0].sheen.as_ref().unwrap().color_factor,
+            deserialized.materials[0]
+                .sheen
+                .as_ref()
+                .unwrap()
+                .color_factor,
             Some([0.1, 0.2, 0.3])
         );
         assert_eq!(
-            deserialized.materials[0].transmission.as_ref().unwrap().factor,
+            deserialized.materials[0]
+                .transmission
+                .as_ref()
+                .unwrap()
+                .factor,
             0.75
         );
         assert_eq!(
-            deserialized.materials[0].volume.as_ref().unwrap().thickness_factor,
+            deserialized.materials[0]
+                .volume
+                .as_ref()
+                .unwrap()
+                .thickness_factor,
             0.5
         );
         assert_eq!(

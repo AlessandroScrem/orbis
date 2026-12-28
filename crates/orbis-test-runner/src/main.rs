@@ -32,9 +32,15 @@ fn parse_summary(line: &str) -> Option<[u64; 5]> {
     let summary = line.split("test result: ").nth(1)?;
     let mut values = [0_u64; 5];
 
-    for (index, label) in ["passed;", "failed;", "ignored;", "measured;", "filtered out;"]
-        .iter()
-        .enumerate()
+    for (index, label) in [
+        "passed;",
+        "failed;",
+        "ignored;",
+        "measured;",
+        "filtered out;",
+    ]
+    .iter()
+    .enumerate()
     {
         let position = summary.find(label)?;
         values[index] = summary[..position]
@@ -74,8 +80,12 @@ mod tests {
     #[test]
     fn aggregates_multiple_test_suites() {
         let mut totals = Totals::default();
-        totals.add_summary("test result: ok. 5 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out;");
-        totals.add_summary("test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 2 filtered out;");
+        totals.add_summary(
+            "test result: ok. 5 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out;",
+        );
+        totals.add_summary(
+            "test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 2 filtered out;",
+        );
 
         assert_eq!(totals.suites, 2);
         assert_eq!(totals.passed, 12);

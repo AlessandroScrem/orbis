@@ -200,18 +200,21 @@ pub(crate) fn to_loaded_scene(
                 .as_ref()
                 .map(to_loaded_texture_info),
             ior: material.ior,
-            sheen: material.sheen.map(|sheen| orbis_engine::assets::loaded_scene::SheenExt {
-                color_factor: sheen.color_factor,
-                roughness_factor: sheen.roughness_factor,
-            }),
+            sheen: material
+                .sheen
+                .map(|sheen| orbis_engine::assets::loaded_scene::SheenExt {
+                    color_factor: sheen.color_factor,
+                    roughness_factor: sheen.roughness_factor,
+                }),
             transmission: material.transmission.map(|transmission| {
                 orbis_engine::assets::loaded_scene::TransmissionExt {
                     factor: transmission.factor,
                     texture: transmission.texture.as_ref().map(to_loaded_texture_info),
                 }
             }),
-            volume: material.volume.map(|volume| {
-                orbis_engine::assets::loaded_scene::VolumeExt {
+            volume: material
+                .volume
+                .map(|volume| orbis_engine::assets::loaded_scene::VolumeExt {
                     thickness_factor: volume.thickness_factor,
                     attenuation_distance: volume.attenuation_distance,
                     attenuation_color: volume.attenuation_color,
@@ -219,8 +222,7 @@ pub(crate) fn to_loaded_scene(
                         .thickness_texture
                         .as_ref()
                         .map(to_loaded_texture_info),
-                }
-            }),
+                }),
         })
         .collect();
 
@@ -407,15 +409,18 @@ pub(crate) fn to_persistent_model(
                             .map(to_persistent_texture_reference),
                     }
                 }),
-                volume: material.volume.as_ref().map(|volume| orbis_scene::VolumeData {
-                    thickness_factor: volume.thickness_factor,
-                    attenuation_distance: volume.attenuation_distance,
-                    attenuation_color: volume.attenuation_color,
-                    thickness_texture: volume
-                        .thickness_texture
-                        .as_ref()
-                        .map(to_persistent_texture_reference),
-                }),
+                volume: material
+                    .volume
+                    .as_ref()
+                    .map(|volume| orbis_scene::VolumeData {
+                        thickness_factor: volume.thickness_factor,
+                        attenuation_distance: volume.attenuation_distance,
+                        attenuation_color: volume.attenuation_color,
+                        thickness_texture: volume
+                            .thickness_texture
+                            .as_ref()
+                            .map(to_persistent_texture_reference),
+                    }),
             })
         })
         .collect::<anyhow::Result<Vec<_>>>()?;
@@ -788,11 +793,25 @@ mod tests {
             Some([0.2, 0.4, 0.6])
         );
         assert_eq!(
-            persisted_material.transmission.as_ref().unwrap().texture.as_ref().unwrap().texture_index,
+            persisted_material
+                .transmission
+                .as_ref()
+                .unwrap()
+                .texture
+                .as_ref()
+                .unwrap()
+                .texture_index,
             5
         );
         assert_eq!(
-            persisted_material.volume.as_ref().unwrap().thickness_texture.as_ref().unwrap().texture_index,
+            persisted_material
+                .volume
+                .as_ref()
+                .unwrap()
+                .thickness_texture
+                .as_ref()
+                .unwrap()
+                .texture_index,
             6
         );
 

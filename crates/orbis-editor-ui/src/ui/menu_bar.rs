@@ -122,14 +122,17 @@ impl MenuBarUi {
                     }
                 }
                 "file.save_as" => {
-                    if let Some(path) = file_save_scene(Some(&self.scene_settings.scene_directory)) {
+                    if let Some(path) = file_save_scene(Some(&self.scene_settings.scene_directory))
+                    {
                         commands.send(EditorCommand::Scene(SceneCommand::SaveAs(path)));
                     }
                 }
                 "file.save" => {
                     if self.scene_settings.current_file.is_some() {
                         commands.send(EditorCommand::Scene(SceneCommand::Save));
-                    } else if let Some(path) = file_save_scene(Some(&self.scene_settings.scene_directory)) {
+                    } else if let Some(path) =
+                        file_save_scene(Some(&self.scene_settings.scene_directory))
+                    {
                         commands.send(EditorCommand::Scene(SceneCommand::SaveAs(path)));
                     }
                 }
@@ -238,11 +241,12 @@ pub fn file_open(filter: FileFilter) -> Option<PathBuf> {
 fn file_open_in_directory(filter: FileFilter, directory: Option<&PathBuf>) -> Option<PathBuf> {
     let (name, ext) = filter.as_args();
     let mut dialog = rfd::FileDialog::new().add_filter(name, ext);
-    if let Some(directory) = directory.filter(|path| path.is_dir()) 
-        && let Ok(directory) = std::fs::canonicalize(directory) {
-            dialog = dialog.set_directory(directory);
-        }
-    
+    if let Some(directory) = directory.filter(|path| path.is_dir())
+        && let Ok(directory) = std::fs::canonicalize(directory)
+    {
+        dialog = dialog.set_directory(directory);
+    }
+
     dialog.pick_file()
 }
 

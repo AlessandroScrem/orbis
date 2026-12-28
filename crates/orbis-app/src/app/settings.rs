@@ -226,10 +226,7 @@ mod tests {
 
     #[test]
     fn settings_file_uses_app_asset_root() {
-        assert_eq!(
-            Settings::file_path(),
-            crate::asset_path("settings.json")
-        );
+        assert_eq!(Settings::file_path(), crate::asset_path("settings.json"));
     }
 
     #[test]
