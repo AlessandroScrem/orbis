@@ -68,48 +68,34 @@ pub fn handle_scene_event(app: &mut App, event: SceneEvent) {
             Err(error) => log::warn!("Failed to save current scene: {error}"),
         },
         SceneEvent::Open(path) => {
-            let format_check_started = std::time::Instant::now();
-            let document = orbis_scene::SceneDocument::load_from_file(&path);
-            log::debug!(
-                "Scene load [format detection + document read/deserialization]: {:.3} ms ({})",
-                format_check_started.elapsed().as_secs_f64() * 1000.0,
-                path.display()
-            );
-            if let Ok(document) = document {
-                let entity_count = document.scene.entities.len();
-                match app
-                    .current_scene
-                    .open_persistent_scene(&path, document, &mut app.asset_store)
-                {
-                    Ok(()) => {
-                        log::info!(
-                            "Scene loaded: {} ({} entities)",
-                            path.display(),
-                            entity_count
-                        );
-                        app.selected.clear();
-                        add_recent_file(app, path);
-                        app.editor_scene_revision = app.editor_scene_revision.wrapping_add(1);
-                        app.send_domain_event(DomainEvent::Camera(CameraEvent::RecenterCamera));
-                    }
-                    Err(error) => {
-                        log::warn!("Failed to open native scene '{}': {error}", path.display());
+            match orbis_scene::SceneDocument::load_from_file(&path) {
+                Ok(document) => {
+                    let entity_count = document.scene.entities.len();
+                    match app
+                        .current_scene
+                        .open_persistent_scene(&path, document, &mut app.asset_store)
+                    {
+                        Ok(()) => {
+                            log::info!(
+                                "Scene loaded: {} ({} entities)",
+                                path.display(),
+                                entity_count
+                            );
+                            app.selected.clear();
+                            add_recent_file(app, path);
+                            app.editor_scene_revision =
+                                app.editor_scene_revision.wrapping_add(1);
+                            app.send_domain_event(DomainEvent::Camera(
+                                CameraEvent::RecenterCamera,
+                            ));
+                        }
+                        Err(error) => {
+                            log::warn!("Failed to open scene '{}': {error}", path.display());
+                        }
                     }
                 }
-            } else {
-                match app.current_scene.open_scene(&path) {
-                    Ok(events) => {
-                        log::info!("Scene loaded: {}", path.display());
-                        app.current_scene.clear_scene(&mut app.asset_store);
-                        app.selected.clear();
-                        for event in events {
-                            app.send_domain_event(event);
-                        }
-                        add_recent_file(app, path);
-                    }
-                    Err(error) => {
-                        log::warn!("Failed to open scene '{}': {error}", path.display());
-                    }
+                Err(error) => {
+                    log::warn!("Failed to read ORBIS scene '{}': {error}", path.display());
                 }
             }
         }
