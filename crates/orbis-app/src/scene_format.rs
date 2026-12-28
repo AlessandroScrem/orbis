@@ -676,11 +676,12 @@ fn persistent_model_converts_to_loaded_scene_preserving_local_references() {
     #[test]
     fn persistent_cube_model_roundtrips_through_asset_file() {
         let model = to_persistent_model(&crate::scene::demo_cube_scene()).unwrap();
-        let relative_path = format!("models/orbis-test-{}.ron", uuid::Uuid::new_v4());
+        let relative_path = format!("models/orbis-test-{}.orbis", uuid::Uuid::new_v4());
         let asset = AssetReference::new(relative_path).unwrap();
         let path = resolve_asset_reference(&asset);
 
         save_persistent_model(&model, &path).unwrap();
+        assert!(orbis_scene::ModelData::is_binary(&std::fs::read(&path).unwrap()));
         let loaded = load_persistent_model(&asset).unwrap();
         std::fs::remove_file(&path).unwrap();
 
@@ -691,4 +692,27 @@ fn persistent_model_converts_to_loaded_scene_preserving_local_references() {
         assert_eq!(loaded.textures.len(), 1);
         assert_eq!(loaded.textures[0].pixels, model.textures[0].pixels);
     }
+    #[test]
+    fn persistent_model_loader_keeps_legacy_ron_compatibility() {
+        let model = orbis_scene::ModelData {
+            meshes: Vec::new(),
+            materials: Vec::new(),
+            textures: vec![orbis_scene::TextureData {
+                pixels: vec![255, 0, 127, 255],
+                size: (1, 1),
+            }],
+        };
+        let relative_path = format!("models/orbis-legacy-test-{}.orbis.ron", uuid::Uuid::new_v4());
+        let asset = AssetReference::new(relative_path).unwrap();
+        let path = resolve_asset_reference(&asset);
+        std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+        std::fs::write(&path, ron::to_string(&model).unwrap()).unwrap();
+
+        let loaded = load_persistent_model(&asset).unwrap();
+
+        assert_eq!(loaded.textures[0].pixels, model.textures[0].pixels);
+        assert_eq!(loaded.textures[0].size, model.textures[0].size);
+        std::fs::remove_file(path).unwrap();
+    }
+
 }
