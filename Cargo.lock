@@ -2788,7 +2788,7 @@ dependencies = [
  "ron",
  "serde",
  "serde_json",
- "uuid",
+ "uuid 1.30.0",
 ]
 
 [[package]]
