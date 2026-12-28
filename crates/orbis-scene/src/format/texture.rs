@@ -19,3 +19,9 @@ pub struct TextureTransformData {
     pub rotation: f32,
     pub scale: [f32; 2],
 }
+
+#[derive(Debug, Serialize, Deserialize)]
+pub struct NormalTextureData {
+    pub reference: TextureReference,
+    pub scale: f32,
+}

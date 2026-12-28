@@ -524,6 +524,7 @@ fn model_data_preserves_materials_and_mesh_references_after_roundtrip() {
                 metallic_factor: 0.0,
                 emissive_factor: [0.0; 3],
                 base_color_texture: None,
+                normal_texture: None,
             },
             MaterialData {
                 name: "Metal".to_string(),
@@ -533,6 +534,7 @@ fn model_data_preserves_materials_and_mesh_references_after_roundtrip() {
                 metallic_factor: 1.0,
                 emissive_factor: [0.1, 0.1, 0.1],
                 base_color_texture: None,
+                normal_texture: None,
             },
         ],
         textures: vec![],
@@ -605,6 +607,7 @@ fn model_data_preserves_material_texture_reference_after_roundtrip() {
                 tex_coord: 0,
                 transform: None,
             }),
+            normal_texture: None,
         }],
         textures: vec![TextureData {
             pixels: vec![255, 0, 0, 255],
@@ -651,6 +654,7 @@ fn model_data_preserves_texture_coordinates_and_transform_after_roundtrip() {
                         scale: [2.0, 3.0],
                     }),
                 }),
+                normal_texture: None,
             },
             MaterialData {
                 name: "Default".to_string(),
@@ -664,6 +668,7 @@ fn model_data_preserves_texture_coordinates_and_transform_after_roundtrip() {
                     tex_coord: 0,
                     transform: None,
                 }),
+                normal_texture: None,
             },
         ],
         textures: vec![TextureData {
@@ -695,4 +700,58 @@ fn model_data_preserves_texture_coordinates_and_transform_after_roundtrip() {
 
     assert_eq!(default.tex_coord, 0);
     assert!(default.transform.is_none());
+}
+
+#[test]
+fn model_data_preserves_normal_texture_and_scale_after_roundtrip() {
+    use orbis_scene::{
+        MaterialAlphaMode, MaterialData, ModelData, NormalTextureData,
+        TextureData, TextureReference, TextureTransformData,
+    };
+
+    let model = ModelData {
+        meshes: vec![],
+        materials: vec![MaterialData {
+            name: "NormalMapped".to_string(),
+            base_color_factor: [1.0; 4],
+            alpha_mode: MaterialAlphaMode::Opaque,
+            roughness_factor: 0.5,
+            metallic_factor: 0.0,
+            emissive_factor: [0.0; 3],
+            base_color_texture: None,
+            normal_texture: Some(NormalTextureData {
+                reference: TextureReference {
+                    texture_index: 0,
+                    tex_coord: 1,
+                    transform: Some(TextureTransformData {
+                        offset: [0.1, 0.2],
+                        rotation: 0.5,
+                        scale: [2.0, 2.0],
+                    }),
+                },
+                scale: 0.75,
+            }),
+        }],
+        textures: vec![TextureData {
+            pixels: vec![128, 128, 255, 255],
+            size: (1, 1),
+        }],
+    };
+
+    let serialized = ron::to_string(&model).unwrap();
+    let deserialized: ModelData = ron::from_str(&serialized).unwrap();
+
+    let normal = deserialized.materials[0]
+        .normal_texture
+        .as_ref()
+        .unwrap();
+
+    assert_eq!(normal.reference.texture_index, 0);
+    assert_eq!(normal.reference.tex_coord, 1);
+    assert_eq!(normal.scale, 0.75);
+
+    let transform = normal.reference.transform.as_ref().unwrap();
+    assert_eq!(transform.offset, [0.1, 0.2]);
+    assert_eq!(transform.rotation, 0.5);
+    assert_eq!(transform.scale, [2.0, 2.0]);
 }
