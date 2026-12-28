@@ -1039,8 +1039,8 @@ mod tests {
     #[test]
     fn persistent_scene_rebuilds_cube_mesh_from_model_asset() {
         let model = crate::scene_format::to_persistent_model(&demo_cube_scene()).unwrap();
-        let relative_path = format!("models/orbis-test-{}.ron", uuid::Uuid::new_v4());
-        let asset = orbis_scene::AssetReference::new(relative_path).unwrap();
+        let relative_path = format!("models/orbis-test-{}.orbis", uuid::Uuid::new_v4());
+        let asset = orbis_scene::AssetReference::new(relative_path.clone()).unwrap();
         let model_path = crate::scene_format::resolve_asset_reference(&asset);
         crate::scene_format::save_persistent_model(&model, &model_path).unwrap();
 
