@@ -307,7 +307,7 @@ impl App {
                 .filename
                 .as_ref()
                 .map(std::path::PathBuf::from),
-            scene_directory: orbis_engine::asset_path("scenes"),
+            scene_directory: crate::asset_path("scenes"),
         }
     }
 }
