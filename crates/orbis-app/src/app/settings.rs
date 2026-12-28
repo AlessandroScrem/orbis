@@ -1,6 +1,6 @@
 use std::{
     fs,
-    path::{Component, Path, PathBuf},
+    path::{Path, PathBuf},
 };
 
 use serde::{Deserialize, Serialize};
@@ -32,12 +32,18 @@ impl RecentFile {
     pub fn resolved_path(&self) -> PathBuf {
         let path = PathBuf::from(&self.path);
 
-        if let Ok(asset_path) = path.strip_prefix("assets") {
-            orbis_engine::asset_path(asset_path)
-        } else if path.is_absolute() {
+        if path.is_absolute() {
             path
-        } else {
+        } else if let Ok(asset_path) = path.strip_prefix("assets") {
+            // Compatibility with settings written before recent paths became
+            // relative to the asset root.
+            orbis_engine::asset_path(asset_path)
+        } else if path.starts_with("..") {
+            // External files from legacy settings were stored relative to the
+            // executable directory.
             executable_dir().join(path)
+        } else {
+            orbis_engine::asset_path(path)
         }
     }
 }
@@ -98,12 +104,8 @@ impl Settings {
         let mut migrated = loaded_from_legacy_path;
         for recent in &mut settings.recent_files {
             let stored_path = PathBuf::from(&recent.path);
-            let normalized_path = if stored_path.is_absolute() || stored_path.starts_with("assets")
-            {
-                normalize_recent_path(&stored_path)
-            } else {
-                normalize_recent_path(&executable_dir().join(&stored_path))
-            };
+            let resolved_path = resolve_stored_recent_path(&stored_path, loaded_from_legacy_path);
+            let normalized_path = normalize_recent_path(&resolved_path);
             if normalized_path != stored_path {
                 recent.path = normalized_path.to_string_lossy().into_owned();
                 migrated = true;
@@ -165,11 +167,20 @@ fn executable_dir() -> PathBuf {
         .unwrap_or_else(|| PathBuf::from("."))
 }
 
-fn normalize_recent_path(path: &Path) -> PathBuf {
-    if path.starts_with("assets") {
-        return path.to_path_buf();
+fn resolve_stored_recent_path(path: &Path, legacy_settings: bool) -> PathBuf {
+    if path.is_absolute() {
+        path.to_path_buf()
+    } else if let Ok(asset_path) = path.strip_prefix("assets") {
+        orbis_engine::asset_path(asset_path)
+    } else if legacy_settings || path.starts_with("..") {
+        executable_dir().join(path)
+    } else {
+        // New format: relative to the canonical assets directory.
+        orbis_engine::asset_path(path)
     }
+}
 
+fn normalize_recent_path(path: &Path) -> PathBuf {
     let absolute_path = if path.is_absolute() {
         path.to_path_buf()
     } else {
@@ -179,68 +190,16 @@ fn normalize_recent_path(path: &Path) -> PathBuf {
     };
     let absolute_path = fs::canonicalize(&absolute_path).unwrap_or(absolute_path);
 
-    let components: Vec<_> = absolute_path.components().collect();
-    if let Some(index) = components
-        .iter()
-        .rposition(|component| component.as_os_str() == "assets")
-    {
-        let mut relative = PathBuf::from("assets");
-        for component in &components[index + 1..] {
-            relative.push(component.as_os_str());
-        }
-        return relative;
-    }
+    let asset_root = orbis_engine::asset_path("");
+    let asset_root = fs::canonicalize(&asset_root).unwrap_or(asset_root);
 
-    relative_to_executable(&absolute_path)
-}
-
-fn relative_to_executable(path: &Path) -> PathBuf {
-    let absolute_path = if path.is_absolute() {
-        path.to_path_buf()
+    if let Ok(relative) = absolute_path.strip_prefix(&asset_root) {
+        relative.to_path_buf()
     } else {
-        std::env::current_dir()
-            .map(|current_dir| current_dir.join(path))
-            .unwrap_or_else(|_| path.to_path_buf())
-    };
-
-    let base = executable_dir();
-    let base = fs::canonicalize(&base).unwrap_or(base);
-    let target = fs::canonicalize(&absolute_path).unwrap_or(absolute_path);
-
-    relative_path(&base, &target).unwrap_or(target)
-}
-
-fn relative_path(base: &Path, target: &Path) -> Option<PathBuf> {
-    let base_components: Vec<_> = base.components().collect();
-    let target_components: Vec<_> = target.components().collect();
-
-    let common = base_components
-        .iter()
-        .zip(&target_components)
-        .take_while(|(left, right)| left == right)
-        .count();
-
-    if common == 0 {
-        return None;
+        // Keep external files absolute to avoid ambiguity with asset-relative
+        // paths (for example, an external file beside the executable).
+        absolute_path
     }
-
-    let mut relative = PathBuf::new();
-
-    for component in &base_components[common..] {
-        if matches!(component, Component::Normal(_)) {
-            relative.push("..");
-        }
-    }
-
-    for component in &target_components[common..] {
-        relative.push(component.as_os_str());
-    }
-
-    Some(if relative.as_os_str().is_empty() {
-        PathBuf::from(".")
-    } else {
-        relative
-    })
 }
 
 #[cfg(test)]
@@ -256,14 +215,37 @@ mod tests {
     }
 
     #[test]
-    fn recent_asset_path_uses_engine_asset_resolution() {
+    fn recent_asset_path_is_relative_to_asset_root() {
+        let path = orbis_engine::asset_path("scenes/scene.json");
+        assert_eq!(
+            normalize_recent_path(&path),
+            PathBuf::from("scenes").join("scene.json")
+        );
+    }
+
+    #[test]
+    fn legacy_recent_asset_path_resolves_from_asset_root() {
         let recent = RecentFile {
             name: "scene.json".into(),
-            path: "assets/scenes/scene.json".into(),
+            path: "assets\\scenes\\scene.json".into(),
         };
 
-        let resolved = recent.resolved_path();
+        assert_eq!(
+            recent.resolved_path(),
+            orbis_engine::asset_path("scenes/scene.json")
+        );
+    }
 
-        assert_eq!(resolved, orbis_engine::asset_path("scenes/scene.json"));
+    #[test]
+    fn new_recent_asset_path_resolves_from_asset_root() {
+        let recent = RecentFile {
+            name: "scene.json".into(),
+            path: "scenes\\scene.json".into(),
+        };
+
+        assert_eq!(
+            recent.resolved_path(),
+            orbis_engine::asset_path("scenes/scene.json")
+        );
     }
 }
