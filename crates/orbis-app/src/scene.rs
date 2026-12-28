@@ -1033,7 +1033,14 @@ mod tests {
         let first_document = orbis_scene::SceneDocument::load_from_file(&scene_path).unwrap();
         let persistent_id = first_document.scene.entities[0].id;
 
-        scene.clear_scene(&mut asset_store);
+        // Recreate the runtime state from scratch: the load must not depend on
+        // any entities or assets left in memory by the save operation.
+        drop(scene);
+        drop(asset_store);
+
+        let mut scene = Scene::default();
+        let mut asset_store = AssetStore::default();
+        assert!(scene.world.is_empty());
         assert!(asset_store.meshes.is_empty());
         assert!(asset_store.materials.is_empty());
         assert!(asset_store.textures.is_empty());
