@@ -115,7 +115,7 @@ impl MenuBarUi {
                     }
                 }
                 "file.save_as" => {
-                    if let Some(path) = file_save(FileFilter::Scene) {
+                    if let Some(path) = file_save(FileFilter::SceneSave) {
                         commands.send(EditorCommand::Scene(SceneCommand::SaveAs(path)));
                     }
                 }
@@ -178,6 +178,7 @@ fn menu_item(id: impl Into<String>, label: impl Into<String>, action: impl Into<
 pub enum FileFilter {
     Gltf,
     Scene,
+    SceneSave,
     Hdr,
 }
 
@@ -186,6 +187,7 @@ impl FileFilter {
         match self {
             Self::Gltf => ("glTF", &["gltf", "glb"]),
             Self::Scene => ("ORBIS scene", &["ron", "json"]),
+            Self::SceneSave => ("ORBIS scene", &["ron"]),
             Self::Hdr => ("hdr", &["hdr"]),
         }
     }
