@@ -72,6 +72,7 @@ fn copy_assets_to_target(source: &Path) {
 }
 
 fn copy_dir_all(source: &Path, destination: &Path) -> std::io::Result<()> {
+    println!("cargo:rerun-if-changed={}", source.display());
     fs::create_dir_all(destination)?;
 
     for entry in fs::read_dir(source)? {
