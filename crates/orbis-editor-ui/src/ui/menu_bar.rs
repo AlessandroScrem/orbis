@@ -239,6 +239,12 @@ mod tests {
     use super::*;
 
     #[test]
+    fn scene_file_dialogs_only_accept_json() {
+        assert_eq!(FileFilter::Scene.as_args().1, &["json"]);
+        assert_eq!(FileFilter::SceneSave.as_args().1, &["json"]);
+    }
+
+    #[test]
     fn clear_action_routes_to_scene_clear_command() {
         let (connection, channels) = orbis_app::editor::EditorConnection::new();
         let menu = MenuBarUi::default();
