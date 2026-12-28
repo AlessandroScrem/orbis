@@ -1014,7 +1014,7 @@ mod tests {
     #[test]
     fn demo_cube_scene_saves_and_reloads_with_mesh_material_texture_and_transform() {
         let scene_path = std::env::temp_dir().join(format!(
-            "orbis-scene-roundtrip-{}.ron",
+            "orbis-scene-roundtrip-{}.json",
             uuid::Uuid::new_v4()
         ));
         let model_path = orbis_engine::asset_path("models/demo-cube.orbis");
@@ -1132,7 +1132,7 @@ mod tests {
     #[test]
     fn failed_persistent_scene_open_preserves_current_scene() {
         let scene_path = std::env::temp_dir().join(format!(
-            "orbis-invalid-model-scene-{}.ron",
+            "orbis-invalid-model-scene-{}.json",
             uuid::Uuid::new_v4()
         ));
         let missing_model = format!("models/missing-model-{}.orbis.ron", uuid::Uuid::new_v4());
