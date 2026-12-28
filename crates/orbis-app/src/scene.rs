@@ -182,8 +182,66 @@ impl Scene {
 fn spawn_persistent_entities(
     scene: &orbis_scene::Scene,
     world: &mut legion::World,
-) -> std::collections::HashMap<uuid::Uuid, legion::Entity> {
+    asset_store: &mut AssetStore,
+) -> anyhow::Result<std::collections::HashMap<uuid::Uuid, legion::Entity>> {
     use std::collections::HashMap;
+
+    scene
+        .validate_hierarchy()
+        .map_err(|error| anyhow::anyhow!("Invalid persistent scene hierarchy: {error:?}"))?;
+
+    // Register each referenced model once. The returned mesh IDs are temporary
+    // roots; each ECS mesh component acquires its own reference below.
+    let mut model_meshes = HashMap::<String, Vec<orbis_engine::assets::MeshId>>::new();
+    let mut registered_roots = Vec::new();
+
+    for entity in &scene.entities {
+        for component in &entity.components {
+            let orbis_scene::Component::Mesh(mesh) = component else {
+                continue;
+            };
+            let asset_path = mesh.asset.path().to_owned();
+            if model_meshes.contains_key(&asset_path) {
+                continue;
+            }
+
+            let model = match crate::scene_format::load_persistent_model(&mesh.asset) {
+                Ok(model) => model,
+                Err(error) => {
+                    for id in registered_roots.drain(..) {
+                        asset_store.release(id.into());
+                    }
+                    return Err(error.context(format!(
+                        "Failed to load model asset '{}'",
+                        asset_path
+                    )));
+                }
+            };
+            if mesh.submesh_index >= model.meshes.len() {
+                for id in registered_roots.drain(..) {
+                    asset_store.release(id.into());
+                }
+                return Err(anyhow::anyhow!(
+                    "Model asset '{}' has no mesh at index {}",
+                    asset_path,
+                    mesh.submesh_index
+                ));
+            }
+
+            let loaded = crate::scene_format::to_loaded_scene(model, asset_path.clone());
+            let Some(registered) = register_scene(asset_store, loaded) else {
+                for id in registered_roots.drain(..) {
+                    asset_store.release(id.into());
+                }
+                return Err(anyhow::anyhow!(
+                    "Failed to register model asset '{}'",
+                    asset_path
+                ));
+            };
+            registered_roots.extend(registered.meshes.iter().copied());
+            model_meshes.insert(asset_path, registered.meshes);
+        }
+    }
 
     let mut entities = HashMap::with_capacity(scene.entities.len());
 
@@ -217,10 +275,27 @@ fn spawn_persistent_entities(
         }
 
         for component in &persistent_entity.components {
-            if let orbis_scene::Component::Light(light) = component
-                && let Some(mut entry) = world.entry(entity)
-            {
-                entry.add_component(crate::scene_format::to_runtime_light(light));
+            match component {
+                orbis_scene::Component::Light(light) => {
+                    if let Some(mut entry) = world.entry(entity) {
+                        entry.add_component(crate::scene_format::to_runtime_light(light));
+                    }
+                }
+                orbis_scene::Component::Mesh(mesh) => {
+                    let mesh_id = model_meshes[mesh.asset.path()][mesh.submesh_index];
+                    asset_store.retain(mesh_id.into());
+                    if let Some(mut entry) = world.entry(entity) {
+                        entry.add_component(MeshComponent { handle: mesh_id });
+                        if let Some(mesh_asset) = asset_store.meshes.get(mesh_id) {
+                            let bounds = &mesh_asset.desc.bounds;
+                            entry.add_component(BoundingBoxComponent {
+                                bounding_box: bounds.clone(),
+                                global_bounding_box: bounds.clone(),
+                            });
+                        }
+                    }
+                }
+                orbis_scene::Component::Transform(_) | orbis_scene::Component::Camera(_) => {}
             }
         }
 
@@ -247,7 +322,11 @@ fn spawn_persistent_entities(
         }
     }
 
-    entities
+    for id in registered_roots {
+        asset_store.release(id.into());
+    }
+
+    Ok(entities)
 }
 
 fn collect_mesh_nodes(nodes: &[LoadedNode], index: usize, output: &mut Vec<usize>) -> bool {
@@ -646,7 +725,7 @@ mod tests {
         };
         let mut world = World::default();
 
-        let entities = spawn_persistent_entities(&persistent_scene, &mut world);
+        let entities = spawn_persistent_entities(&persistent_scene, &mut world, &mut AssetStore::default()).unwrap();
 
         let root_entity = entities[&root_id];
         let child_entity = entities[&child_id];
