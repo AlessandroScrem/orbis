@@ -51,22 +51,35 @@ impl Settings {
     const MAX_RECENT: usize = 5;
 
     fn file_path() -> PathBuf {
-        executable_dir().join("settings.json")
+        orbis_engine::asset_path("settings.json")
     }
 
     pub fn load() -> Self {
         let path = Self::file_path();
-
-        let mut settings = match fs::read_to_string(&path) {
-            Ok(data) => match serde_json::from_str::<Self>(&data) {
-                Ok(settings) => settings,
-                Err(error) => {
-                    log::warn!("Failed to parse settings '{}': {error}", path.display());
-                    return Self::default();
-                }
-            },
+        let (data, loaded_from_legacy_path) = match fs::read_to_string(&path) {
+            Ok(data) => (data, false),
             Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
-                return Self::default();
+                let legacy_path = executable_dir().join("settings.json");
+                match fs::read_to_string(&legacy_path) {
+                    Ok(data) => {
+                        log::info!(
+                            "Migrating settings from '{}' to '{}'",
+                            legacy_path.display(),
+                            path.display()
+                        );
+                        (data, true)
+                    }
+                    Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
+                        return Self::default();
+                    }
+                    Err(error) => {
+                        log::warn!(
+                            "Failed to read legacy settings '{}': {error}",
+                            legacy_path.display()
+                        );
+                        return Self::default();
+                    }
+                }
             }
             Err(error) => {
                 log::warn!("Failed to read settings '{}': {error}", path.display());
@@ -74,7 +87,15 @@ impl Settings {
             }
         };
 
-        let mut migrated = false;
+        let mut settings = match serde_json::from_str::<Self>(&data) {
+            Ok(settings) => settings,
+            Err(error) => {
+                log::warn!("Failed to parse settings '{}': {error}", path.display());
+                return Self::default();
+            }
+        };
+
+        let mut migrated = loaded_from_legacy_path;
         for recent in &mut settings.recent_files {
             let stored_path = PathBuf::from(&recent.path);
             let normalized_path = if stored_path.is_absolute() || stored_path.starts_with("assets")
@@ -109,6 +130,10 @@ impl Settings {
     pub fn save(&self) -> std::io::Result<()> {
         let path = Self::file_path();
         let data = serde_json::to_string_pretty(self).expect("Failed to serialize settings");
+
+        if let Some(parent) = path.parent() {
+            fs::create_dir_all(parent)?;
+        }
 
         if let Err(error) = fs::write(&path, data) {
             log::warn!("Failed to save settings '{}': {error}", path.display());
@@ -221,6 +246,14 @@ fn relative_path(base: &Path, target: &Path) -> Option<PathBuf> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn settings_file_uses_engine_asset_root() {
+        assert_eq!(
+            Settings::file_path(),
+            orbis_engine::asset_path("settings.json")
+        );
+    }
 
     #[test]
     fn recent_asset_path_uses_engine_asset_resolution() {
