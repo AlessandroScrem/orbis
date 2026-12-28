@@ -53,6 +53,10 @@ fn model_data_preserves_asset_data_and_local_references_after_roundtrip() {
             metallic_roughness_texture: None,
             occlusion_texture: None,
             emissive_texture: None,
+            ior: None,
+            sheen: None,
+            transmission: None,
+            volume: None,
         }],
         textures: vec![TextureData {
             pixels: vec![255, 0, 0, 255],
