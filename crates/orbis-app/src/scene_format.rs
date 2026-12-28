@@ -216,8 +216,30 @@ pub(crate) fn load_persistent_model(
     asset: &AssetReference,
 ) -> anyhow::Result<orbis_scene::ModelData> {
     let path = resolve_asset_reference(asset);
+
+    let read_started = std::time::Instant::now();
     let contents = std::fs::read_to_string(&path)?;
-    Ok(ron::from_str(&contents)?)
+    let read_elapsed = read_started.elapsed();
+
+    let deserialize_started = std::time::Instant::now();
+    let model: orbis_scene::ModelData = ron::from_str(&contents)?;
+    let deserialize_elapsed = deserialize_started.elapsed();
+
+    let texture_bytes: usize = model.textures.iter().map(|texture| texture.pixels.len()).sum();
+    let vertex_count: usize = model.meshes.iter().map(|mesh| mesh.geometry.vertices.len()).sum();
+
+    log::debug!(
+        "Model load: read {:.3} ms | RON deserialization {:.3} ms | file {:.2} MiB | textures {:.2} MiB ({} images) | {} meshes | {} vertices",
+        read_elapsed.as_secs_f64() * 1000.0,
+        deserialize_elapsed.as_secs_f64() * 1000.0,
+        contents.len() as f64 / (1024.0 * 1024.0),
+        texture_bytes as f64 / (1024.0 * 1024.0),
+        model.textures.len(),
+        model.meshes.len(),
+        vertex_count,
+    );
+
+    Ok(model)
 }
 
 pub(crate) fn save_persistent_model(
