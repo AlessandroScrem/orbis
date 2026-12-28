@@ -225,7 +225,7 @@ fn sync_textures(
             continue;
         };
 
-        let cpu_data = asset_store.take_texture_data(id);
+        let cpu_data = asset_store.copy_texture_data(id);
         texture_cache.remove(id);
         jobs.push((id, desc, cpu_data));
     }
@@ -488,6 +488,11 @@ mod tests {
         }
 
         assert!(texture_cache.get(texture_id).is_some());
+        assert_eq!(
+            asset_store.textures.get(texture_id).unwrap().cpu_data.as_deref(),
+            Some(&[10, 20, 30, 255][..])
+        );
+        assert_eq!(asset_store.stats.textures.estimated_bytes, 4);
 
         asset_store.release(texture_id.into());
         let changes = collect_asset_changes(&mut asset_store);
