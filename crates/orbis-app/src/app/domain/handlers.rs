@@ -63,15 +63,29 @@ pub fn handle_scene_event(app: &mut App, event: SceneEvent) {
         SceneEvent::Open(path) => {
             app.current_scene.clear_scene(&mut app.asset_store);
             app.selected.clear();
-            match app.current_scene.open_scene(&path) {
-                Ok(events) => {
-                    for event in events {
-                        app.send_domain_event(event);
+
+            if orbis_scene::SceneDocument::load_from_file(&path).is_ok() {
+                match app.current_scene.open_persistent_scene(&path, &mut app.asset_store) {
+                    Ok(()) => {
+                        add_recent_file(app, path);
+                        app.editor_scene_revision = app.editor_scene_revision.wrapping_add(1);
+                        app.send_domain_event(DomainEvent::Camera(CameraEvent::RecenterCamera));
                     }
-                    add_recent_file(app, path);
+                    Err(error) => {
+                        log::warn!("Failed to open native scene '{}': {error}", path.display());
+                    }
                 }
-                Err(error) => {
-                    log::warn!("Failed to open scene '{}': {error}", path.display());
+            } else {
+                match app.current_scene.open_scene(&path) {
+                    Ok(events) => {
+                        for event in events {
+                            app.send_domain_event(event);
+                        }
+                        add_recent_file(app, path);
+                    }
+                    Err(error) => {
+                        log::warn!("Failed to open scene '{}': {error}", path.display());
+                    }
                 }
             }
         }
