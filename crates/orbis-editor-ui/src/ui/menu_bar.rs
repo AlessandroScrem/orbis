@@ -122,20 +122,14 @@ impl MenuBarUi {
                     }
                 }
                 "file.save_as" => {
-                    if let Some(path) = file_save_in_directory(
-                        FileFilter::SceneSave,
-                        Some(&self.scene_settings.scene_directory),
-                    ) {
+                    if let Some(path) = file_save_scene(Some(&self.scene_settings.scene_directory)) {
                         commands.send(EditorCommand::Scene(SceneCommand::SaveAs(path)));
                     }
                 }
                 "file.save" => {
                     if self.scene_settings.current_file.is_some() {
                         commands.send(EditorCommand::Scene(SceneCommand::Save));
-                    } else if let Some(path) = file_save_in_directory(
-                        FileFilter::SceneSave,
-                        Some(&self.scene_settings.scene_directory),
-                    ) {
+                    } else if let Some(path) = file_save_scene(Some(&self.scene_settings.scene_directory)) {
                         commands.send(EditorCommand::Scene(SceneCommand::SaveAs(path)));
                     }
                 }
@@ -212,6 +206,22 @@ impl FileFilter {
     }
 }
 
+fn file_save_scene(directory: Option<&PathBuf>) -> Option<PathBuf> {
+    let path = file_save_in_directory(FileFilter::SceneSave, directory)?;
+    Some(with_scene_extension(path))
+}
+
+fn with_scene_extension(mut path: PathBuf) -> PathBuf {
+    if !path
+        .extension()
+        .and_then(|extension| extension.to_str())
+        .is_some_and(|extension| extension.eq_ignore_ascii_case("json"))
+    {
+        path.set_extension("json");
+    }
+    path
+}
+
 fn file_save_in_directory(filter: FileFilter, directory: Option<&PathBuf>) -> Option<PathBuf> {
     let (name, ext) = filter.as_args();
     let mut dialog = rfd::FileDialog::new().add_filter(name, ext);
@@ -237,6 +247,22 @@ fn file_open_in_directory(filter: FileFilter, directory: Option<&PathBuf>) -> Op
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn scene_save_path_uses_json_extension() {
+        assert_eq!(
+            with_scene_extension(PathBuf::from("scene.ron")),
+            PathBuf::from("scene.json")
+        );
+        assert_eq!(
+            with_scene_extension(PathBuf::from("scene.json")),
+            PathBuf::from("scene.json")
+        );
+        assert_eq!(
+            with_scene_extension(PathBuf::from("scene")),
+            PathBuf::from("scene.json")
+        );
+    }
 
     #[test]
     fn scene_file_dialogs_only_accept_json() {
