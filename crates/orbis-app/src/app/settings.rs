@@ -32,8 +32,8 @@ impl RecentFile {
     pub fn resolved_path(&self) -> PathBuf {
         let path = PathBuf::from(&self.path);
 
-        if path.starts_with("assets") {
-            resolve_asset_path(&path)
+        if let Ok(asset_path) = path.strip_prefix("assets") {
+            orbis_engine::asset_path(asset_path)
         } else if path.is_absolute() {
             path
         } else {
@@ -171,24 +171,6 @@ fn normalize_recent_path(path: &Path) -> PathBuf {
     relative_to_executable(&absolute_path)
 }
 
-fn resolve_asset_path(path: &Path) -> PathBuf {
-    let executable_dir = executable_dir();
-    let packaged_path = executable_dir.join(path);
-
-    if packaged_path.exists() {
-        return packaged_path;
-    }
-
-    for ancestor in executable_dir.ancestors().skip(1) {
-        let candidate = ancestor.join(path);
-        if candidate.exists() {
-            return candidate;
-        }
-    }
-
-    packaged_path
-}
-
 fn relative_to_executable(path: &Path) -> PathBuf {
     let absolute_path = if path.is_absolute() {
         path.to_path_buf()
@@ -236,4 +218,22 @@ fn relative_path(base: &Path, target: &Path) -> Option<PathBuf> {
     } else {
         relative
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn recent_asset_path_uses_engine_asset_resolution() {
+        let recent = RecentFile {
+            name: "scena1.json".into(),
+            path: "assets/scenes/scena1.json".into(),
+        };
+
+        let resolved = recent.resolved_path();
+
+        assert!(resolved.is_file(), "Recent scene not found: {}", resolved.display());
+        assert_eq!(resolved, orbis_engine::asset_path("scenes/scena1.json"));
+    }
 }
