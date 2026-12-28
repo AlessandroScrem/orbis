@@ -208,8 +208,6 @@ impl Scene {
         self.dirty = true;
         Ok(())
     }
-
-
 }
 
 /// Creates the runtime entity hierarchy represented by a persistent scene.
@@ -270,7 +268,7 @@ fn spawn_persistent_entities(
                 }
             };
             log::debug!(
-                "Scene load [model read + RON deserialization]: {:.3} ms ({})",
+                "Scene load [model read + deserialization]: {:.3} ms ({})",
                 model_load_started.elapsed().as_secs_f64() * 1000.0,
                 asset_path
             );
