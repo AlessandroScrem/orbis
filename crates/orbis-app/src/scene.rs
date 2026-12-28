@@ -1,15 +1,8 @@
-use std::{
-    fs,
-    path::{Path, PathBuf},
-};
+use std::path::{Path, PathBuf};
 
 use legion::*;
-use serde::{Deserialize, Serialize};
 
-use crate::app::{
-    domain::events::{DomainEvent, SceneEvent},
-    render_extraction::build_render_objects,
-};
+use crate::app::render_extraction::build_render_objects;
 use crate::ecs::components::*;
 use crate::globals::Globals;
 use orbis_engine::{
@@ -21,26 +14,6 @@ use orbis_engine::{
     engine::application::EngineRequestSink,
     renderer::RenderObjects,
 };
-
-#[derive(Serialize, Deserialize, Default)]
-pub struct SceneFile {
-    pub version: u32,
-    pub scenes: Vec<SceneEntry>,
-    pub lights: Vec<LightEntry>,
-}
-
-#[derive(Serialize, Deserialize)]
-pub struct SceneEntry {
-    pub path: String,
-    pub transform: TransformComponent,
-}
-
-#[derive(Serialize, Deserialize)]
-pub struct LightEntry {
-    pub light_component: LightComponent,
-    pub tag: TagComponent,
-    pub transform: TransformComponent,
-}
 
 pub struct Scene {
     pub filename: Option<String>,
@@ -236,101 +209,7 @@ impl Scene {
         Ok(())
     }
 
-    pub fn save_scene_json<P: AsRef<Path>>(&mut self, filename: P) -> anyhow::Result<()> {
-        let mut scenes = Vec::new();
-        let mut query = <(&SceneComponent, &TransformComponent)>::query();
-        for (scene, transform) in query.iter(&self.world) {
-            scenes.push(SceneEntry {
-                path: scene.path.clone(),
-                transform: transform.clone(),
-            });
-        }
-        let mut lights = Vec::new();
-        let mut query = <(&LightComponent, &TagComponent, &TransformComponent)>::query();
-        for (light, tag, transform) in query.iter(&self.world) {
-            lights.push(LightEntry {
-                light_component: light.clone(),
-                tag: tag.clone(),
-                transform: transform.clone(),
-            });
-        }
-        let file = SceneFile {
-            version: 1,
-            scenes,
-            lights,
-        };
-        let json = serde_json::to_string_pretty(&file)?;
-        fs::write(&filename, json)?;
-        let string_name = filename.as_ref().to_string_lossy().to_string();
-        self.filename = Some(string_name);
-        self.dirty = true;
-        Ok(())
-    }
 
-    pub fn open_persistent_scene<P: AsRef<Path>>(
-        &mut self,
-        filename: P,
-        document: orbis_scene::SceneDocument,
-        asset_store: &mut AssetStore,
-    ) -> anyhow::Result<()> {
-        let spawn_started = std::time::Instant::now();
-        let mut world = World::default();
-        spawn_persistent_entities(&document.scene, &mut world, asset_store)?;
-        log::debug!(
-            "Scene load [total persistent entity/asset reconstruction]: {:.3} ms ({} entities)",
-            spawn_started.elapsed().as_secs_f64() * 1000.0,
-            document.scene.entities.len()
-        );
-
-        self.clear_scene(asset_store);
-        self.world = world;
-        self.filename = Some(filename.as_ref().to_string_lossy().to_string());
-        self.dirty = true;
-        Ok(())
-    }
-
-    pub fn open_scene<P: AsRef<Path>>(&mut self, filename: P) -> anyhow::Result<Vec<DomainEvent>> {
-        let json = fs::read_to_string(&filename)?;
-        let scene_file: SceneFile = serde_json::from_str(&json)?;
-        let mut events = Vec::new();
-
-        for scene in scene_file.scenes {
-            let scene_path = PathBuf::from(&scene.path);
-            let pathname = if scene_path.is_absolute() {
-                scene_path
-            } else {
-                filename
-                    .as_ref()
-                    .parent()
-                    .unwrap_or_else(|| Path::new(""))
-                    .join(scene_path)
-            };
-            let root_transform = scene.transform.clone();
-            if scene.path == "demo-cube" {
-                events.push(DomainEvent::Scene(SceneEvent::CreateDemoCube(
-                    root_transform,
-                )));
-            } else if let Some(loaded) = load_gltf(pathname) {
-                events.push(DomainEvent::Scene(SceneEvent::AddComponent(
-                    loaded,
-                    root_transform,
-                )));
-            }
-            log::info!("Loading scene: {}", scene.path);
-        }
-        for light in scene_file.lights {
-            events.push(DomainEvent::Scene(SceneEvent::AddLightComponent(
-                light.light_component,
-                light.tag,
-                light.transform,
-            )));
-            // Add the light component to the world
-        }
-
-        self.filename = Some(filename.as_ref().to_string_lossy().to_string());
-        self.dirty = true;
-        Ok(events)
-    }
 }
 
 /// Creates the runtime entity hierarchy represented by a persistent scene.
@@ -1290,7 +1169,7 @@ mod tests {
         );
 
         scene.clear_scene(&mut asset_store);
-        let _ = fs::remove_file(scene_path);
+        let _ = std::fs::remove_file(scene_path);
     }
 
     #[test]
