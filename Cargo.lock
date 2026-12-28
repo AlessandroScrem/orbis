@@ -2853,6 +2853,7 @@ dependencies = [
  "ron",
  "serde",
  "serde_bytes",
+ "serde_json",
  "uuid 1.30.0",
 ]
 
