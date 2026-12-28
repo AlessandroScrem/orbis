@@ -359,9 +359,7 @@ fn spawn_persistent_entities(
         if persistent_entity.parent.is_none()
             && let Some(mut entry) = world.entry(entity)
         {
-            entry.add_component(SceneComponent {
-                path: scene.name.clone(),
-            });
+            entry.add_component(SceneComponent);
         }
 
         for component in &persistent_entity.components {
@@ -542,7 +540,6 @@ pub fn spawn_scene(
     let RegisteredScene {
         meshes: mesh_ids,
         nodes,
-        name,
     } = registered;
 
     let mut mesh_node_indices = Vec::new();
@@ -573,7 +570,7 @@ pub fn spawn_scene(
         if *node_idx == 0
             && let Some(mut entry) = world.entry(entity)
         {
-            entry.add_component(SceneComponent { path: name.clone() });
+            entry.add_component(SceneComponent);
         }
         node_to_entity[*node_idx] = Some(entity);
     }
@@ -793,9 +790,8 @@ mod tests {
         let entities: Vec<_> = query.iter(&world).collect();
         assert_eq!(entities.len(), 1);
 
-        let (mesh_component, tag, scene) = entities[0];
+        let (mesh_component, tag, _) = entities[0];
         assert_eq!(tag.name, "Demo Cube");
-        assert_eq!(scene.path, "demo-cube");
 
         let mesh = asset_store
             .meshes
@@ -919,8 +915,7 @@ mod tests {
         assert_eq!(root_transform.scale, [2.0, 2.0, 2.0]);
         assert_eq!(root_hierarchy.parent, None);
         assert_eq!(root_hierarchy.children, vec![child_entity]);
-        let root_scene = root_entry.get_component::<SceneComponent>().unwrap();
-        assert_eq!(root_scene.path, "Test scene");
+        assert!(root_entry.get_component::<SceneComponent>().is_ok());
 
         let child_entry = world.entry_ref(child_entity).unwrap();
         let child_tag = child_entry.get_component::<TagComponent>().unwrap();
@@ -1074,19 +1069,11 @@ mod tests {
         )>::query();
         let entities: Vec<_> = query.iter(&scene.world).collect();
         assert_eq!(entities.len(), 1);
-        let (mesh_component, tag, loaded_transform, scene_component) = entities[0];
+        let (mesh_component, tag, loaded_transform, _) = entities[0];
         assert_eq!(tag.name, "Demo Cube");
         assert_eq!(loaded_transform.position, transform.position);
         assert_eq!(loaded_transform.rotation, transform.rotation);
         assert_eq!(loaded_transform.scale, transform.scale);
-        assert_eq!(
-            scene_component.path,
-            scene_path
-                .file_stem()
-                .unwrap()
-                .to_string_lossy()
-                .to_string()
-        );
 
         let mesh = asset_store.meshes.get(mesh_component.handle).unwrap();
         assert_eq!(mesh.desc.vertices.len(), 24);
