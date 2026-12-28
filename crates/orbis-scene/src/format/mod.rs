@@ -15,7 +15,7 @@ pub use camera::CameraComponent;
 pub use component::Component;
 pub use entity::Entity;
 pub use light::LightComponent;
-pub use material::{MaterialAlphaMode, MaterialData};
+pub use material::{MaterialAlphaMode, MaterialData, SheenData, TransmissionData, VolumeData};
 pub use mesh::{BoundingBox, MeshComponent, MeshData, MeshGeometry, MeshSubmesh, MeshVertexData};
 pub use model::ModelData;
 pub use scene::{HierarchyError, Scene, SceneDocument, SceneFileError};
