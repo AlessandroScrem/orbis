@@ -2,7 +2,7 @@ use serde::{Deserialize, Serialize};
 
 use super::{MaterialData, MeshData, TextureData};
 
-const BINARY_MAGIC: &[u8; 8] = b"ORBMODL\\0";
+const BINARY_MAGIC: &[u8; 8] = b"ORBMODL\0";
 const BINARY_VERSION: u32 = 1;
 const BINARY_HEADER_SIZE: usize = BINARY_MAGIC.len() + std::mem::size_of::<u32>();
 
