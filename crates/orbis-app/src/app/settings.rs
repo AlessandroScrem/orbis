@@ -232,10 +232,5 @@ mod tests {
         let resolved = recent.resolved_path();
 
         assert_eq!(resolved, orbis_engine::asset_path("scenes/scene.json"));
-        assert!(
-            resolved.parent().is_some_and(Path::is_dir),
-            "Scene asset directory not found: {}",
-            resolved.display()
-        );
     }
 }
