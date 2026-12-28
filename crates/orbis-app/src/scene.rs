@@ -309,7 +309,14 @@ fn spawn_persistent_entities(
                 continue;
             };
             let asset_path = mesh.asset.path().to_owned();
-            if model_meshes.contains_key(&asset_path) {
+            if let Some(meshes) = model_meshes.get(&asset_path) {
+                if mesh.submesh_index >= meshes.len() {
+                    return Err(anyhow::anyhow!(
+                        "Model asset '{}' has no mesh at index {}",
+                        asset_path,
+                        mesh.submesh_index
+                    ));
+                }
                 continue;
             }
 
