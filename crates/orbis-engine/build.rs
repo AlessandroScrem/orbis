@@ -43,26 +43,26 @@ fn main() {
         let data = img.into_raw();
 
         output.push_str(&format!(
-            "const {name}_WIDTH: u32 = {w};\\n",
+            "const {name}_WIDTH: u32 = {w};\n",
             name = var_name,
             w = width
         ));
         output.push_str(&format!(
-            "const {name}_HEIGHT: u32 = {h};\\n",
+            "const {name}_HEIGHT: u32 = {h};\n",
             name = var_name,
             h = height
         ));
-        output.push_str(&format!("const {name}: &[u8] = &[\\n", name = var_name));
+        output.push_str(&format!("const {name}: &[u8] = &[\n", name = var_name));
 
         for chunk in data.chunks(12) {
             output.push_str("    ");
             for byte in chunk {
                 output.push_str(&format!("{}, ", byte));
             }
-            output.push('\\n');
+            output.push('\n');
         }
 
-        output.push_str("];\\n\\n");
+        output.push_str("];\n\n");
     }
 
     fs::write(dest_path, output).unwrap();
