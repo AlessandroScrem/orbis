@@ -1,7 +1,6 @@
 use orbis_scene::{
     AssetReference, BoundingBox, CameraComponent, Component, Entity, LightComponent, MeshComponent,
-    MeshData, MeshGeometry, MeshSubmesh, MeshVertexData, SceneDocument, SceneFileError,
-    Transform,
+    MeshData, MeshGeometry, MeshSubmesh, MeshVertexData, SceneDocument, SceneFileError, Transform,
 };
 use std::env::temp_dir;
 use uuid::Uuid;
@@ -574,10 +573,7 @@ fn model_data_preserves_texture_pixels_and_dimensions_after_roundtrip() {
         materials: vec![],
         textures: vec![TextureData {
             pixels: vec![
-                255, 0, 0, 255,
-                0, 255, 0, 255,
-                0, 0, 255, 255,
-                255, 255, 255, 255,
+                255, 0, 0, 255, 0, 255, 0, 255, 0, 0, 255, 255, 255, 255, 255, 255,
             ],
             size: (2, 2),
         }],
@@ -588,17 +584,12 @@ fn model_data_preserves_texture_pixels_and_dimensions_after_roundtrip() {
 
     assert_eq!(deserialized.textures.len(), 1);
     assert_eq!(deserialized.textures[0].size, (2, 2));
-    assert_eq!(
-        deserialized.textures[0].pixels,
-        model.textures[0].pixels
-    );
+    assert_eq!(deserialized.textures[0].pixels, model.textures[0].pixels);
 }
 
 #[test]
 fn model_data_preserves_material_texture_reference_after_roundtrip() {
-    use orbis_scene::{
-        MaterialAlphaMode, MaterialData, ModelData, TextureData, TextureReference,
-    };
+    use orbis_scene::{MaterialAlphaMode, MaterialData, ModelData, TextureData, TextureReference};
 
     let model = ModelData {
         meshes: vec![],
@@ -609,7 +600,11 @@ fn model_data_preserves_material_texture_reference_after_roundtrip() {
             roughness_factor: 0.5,
             metallic_factor: 0.0,
             emissive_factor: [0.0; 3],
-            base_color_texture: Some(TextureReference { texture_index: 0 }),
+            base_color_texture: Some(TextureReference {
+                texture_index: 0,
+                tex_coord: 0,
+                transform: None,
+            }),
         }],
         textures: vec![TextureData {
             pixels: vec![255, 0, 0, 255],
@@ -628,4 +623,76 @@ fn model_data_preserves_material_texture_reference_after_roundtrip() {
             .texture_index,
         0
     );
+}
+
+#[test]
+fn model_data_preserves_texture_coordinates_and_transform_after_roundtrip() {
+    use orbis_scene::{
+        MaterialAlphaMode, MaterialData, ModelData, TextureData, TextureReference,
+        TextureTransformData,
+    };
+
+    let model = ModelData {
+        meshes: vec![],
+        materials: vec![
+            MaterialData {
+                name: "Transformed".to_string(),
+                base_color_factor: [1.0; 4],
+                alpha_mode: MaterialAlphaMode::Opaque,
+                roughness_factor: 0.5,
+                metallic_factor: 0.0,
+                emissive_factor: [0.0; 3],
+                base_color_texture: Some(TextureReference {
+                    texture_index: 0,
+                    tex_coord: 1,
+                    transform: Some(TextureTransformData {
+                        offset: [0.25, 0.5],
+                        rotation: 1.0,
+                        scale: [2.0, 3.0],
+                    }),
+                }),
+            },
+            MaterialData {
+                name: "Default".to_string(),
+                base_color_factor: [1.0; 4],
+                alpha_mode: MaterialAlphaMode::Opaque,
+                roughness_factor: 0.5,
+                metallic_factor: 0.0,
+                emissive_factor: [0.0; 3],
+                base_color_texture: Some(TextureReference {
+                    texture_index: 0,
+                    tex_coord: 0,
+                    transform: None,
+                }),
+            },
+        ],
+        textures: vec![TextureData {
+            pixels: vec![255, 0, 0, 255],
+            size: (1, 1),
+        }],
+    };
+
+    let serialized = ron::to_string(&model).unwrap();
+    let deserialized: ModelData = ron::from_str(&serialized).unwrap();
+
+    let transformed = deserialized.materials[0]
+        .base_color_texture
+        .as_ref()
+        .unwrap();
+
+    assert_eq!(transformed.texture_index, 0);
+    assert_eq!(transformed.tex_coord, 1);
+
+    let transform = transformed.transform.as_ref().unwrap();
+    assert_eq!(transform.offset, [0.25, 0.5]);
+    assert_eq!(transform.rotation, 1.0);
+    assert_eq!(transform.scale, [2.0, 3.0]);
+
+    let default = deserialized.materials[1]
+        .base_color_texture
+        .as_ref()
+        .unwrap();
+
+    assert_eq!(default.tex_coord, 0);
+    assert!(default.transform.is_none());
 }
