@@ -62,14 +62,14 @@ pub fn handle_scene_event(app: &mut App, event: SceneEvent) {
         },
         SceneEvent::Open(path) => {
             let format_check_started = std::time::Instant::now();
-            let is_native_scene = orbis_scene::SceneDocument::load_from_file(&path).is_ok();
+            let document = orbis_scene::SceneDocument::load_from_file(&path);
             log::debug!(
-                "Scene load [format detection]: {:.3} ms ({})",
+                "Scene load [format detection + document read/deserialization]: {:.3} ms ({})",
                 format_check_started.elapsed().as_secs_f64() * 1000.0,
                 path.display()
             );
-            if is_native_scene {
-                match app.current_scene.open_persistent_scene(&path, &mut app.asset_store) {
+            if let Ok(document) = document {
+                match app.current_scene.open_persistent_scene(&path, document, &mut app.asset_store) {
                     Ok(()) => {
                         app.selected.clear();
                         add_recent_file(app, path);
