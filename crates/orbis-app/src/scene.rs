@@ -293,7 +293,7 @@ impl Scene {
                     root_transform,
                 )));
             }
-            println!("Loading scene: {}", scene.path);
+            log::info!("Loading scene: {}", scene.path);
         }
         for light in scene_file.lights {
             events.push(DomainEvent::Scene(SceneEvent::AddLightComponent(
