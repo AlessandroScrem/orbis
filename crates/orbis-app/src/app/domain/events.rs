@@ -33,7 +33,7 @@ pub enum SelectionEvent {
 
 #[allow(clippy::large_enum_variant)]
 pub enum AssetEvent {
-    LoadGltf(PathBuf),
+    ImportExternalFile(PathBuf),
     AddIbl(PathBuf),
     UpdateMaterial(MaterialId, MaterialDesc),
 }
