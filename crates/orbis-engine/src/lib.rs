@@ -176,11 +176,6 @@ fn asset_root(
     }
 }
 
-/// Resolves a path relative to the engine crate directory.
-pub fn project_path(path: impl AsRef<std::path::Path>) -> std::path::PathBuf {
-    std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join(path)
-}
-
 #[macro_export]
 macro_rules! impl_debug_drop {
     ($t:ty) => {
@@ -189,27 +184,6 @@ macro_rules! impl_debug_drop {
                 log::info!("Dropped {}", std::any::type_name::<Self>());
             }
         }
-    };
-}
-
-#[macro_export]
-macro_rules! asset_bytes {
-    ($path:expr) => {
-        include_bytes!(concat!(env!("CARGO_MANIFEST_DIR"), "/assets/", $path))
-    };
-}
-
-#[macro_export]
-macro_rules! asset_path {
-    ($path:expr) => {
-        concat!(env!("CARGO_MANIFEST_DIR"), "/../../assets/", $path)
-    };
-}
-
-#[macro_export]
-macro_rules! project_path {
-    ($path:expr) => {
-        concat!(env!("CARGO_MANIFEST_DIR"), "/", $path)
     };
 }
 
