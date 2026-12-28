@@ -180,17 +180,30 @@ fn resolve_stored_recent_path(path: &Path, legacy_settings: bool) -> PathBuf {
     }
 }
 
+/// Stores files inside the asset directory relative to its root; external files stay absolute.
 fn normalize_recent_path(path: &Path) -> PathBuf {
+    let current_dir = std::env::current_dir().unwrap_or_else(|_| PathBuf::from("."));
+
+    // Resolve relative inputs against the same working directory, then remove
+    // lexical components such as "." before comparing the two paths.
     let absolute_path = if path.is_absolute() {
         path.to_path_buf()
     } else {
-        std::env::current_dir()
-            .map(|current_dir| current_dir.join(path))
-            .unwrap_or_else(|_| path.to_path_buf())
+        current_dir.join(path)
     };
-    let absolute_path = fs::canonicalize(&absolute_path).unwrap_or(absolute_path);
+    let absolute_path: PathBuf = absolute_path.components().collect();
 
     let asset_root = crate::asset_path("");
+    let asset_root = if asset_root.is_absolute() {
+        asset_root
+    } else {
+        current_dir.join(asset_root)
+    };
+    let asset_root: PathBuf = asset_root.components().collect();
+
+    // Canonicalize existing paths to account for symlinks. A recent file may
+    // not exist yet, so retain the normalized absolute path when this fails.
+    let absolute_path = fs::canonicalize(&absolute_path).unwrap_or(absolute_path);
     let asset_root = fs::canonicalize(&asset_root).unwrap_or(asset_root);
 
     if let Ok(relative) = absolute_path.strip_prefix(&asset_root) {
