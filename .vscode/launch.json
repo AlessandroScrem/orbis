@@ -7,12 +7,6 @@
         "type": "cppvsdbg",
         "request": "launch",
         "stopAtEntry": false,
-        "environment": [
-            {
-                "name": "ORBIS_WORKSPACE_DIR",
-                "value": "${workspaceFolder}"
-            }
-        ],
         "program": "${workspaceRoot}/target/debug/orbis",
         "cwd": "${workspaceFolder}",
     }
