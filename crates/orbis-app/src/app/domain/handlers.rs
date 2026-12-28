@@ -173,7 +173,7 @@ pub fn handle_asset_event(app: &mut App, event: AssetEvent) {
         }
         // Decode the file into raw CPU vectors, then enqueue scene creation.
         // AssetStore registration and GPU synchronization happen in later stages.
-        AssetEvent::LoadGltf(path) => {
+        AssetEvent::ImportExternalFile(path) => {
             if let Some(loaded) = orbis_engine::assets::gltf_loader::load_gltf(path) {
                 info!("Loaded: {} Meshes", loaded.meshes.len());
                 app.send_domain_event(DomainEvent::Scene(SceneEvent::AddComponent(
