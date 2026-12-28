@@ -100,7 +100,7 @@ impl Application for App {
         match path.extension().and_then(|ext| ext.to_str()) {
             Some("json") => self.send_domain_event(DomainEvent::Scene(SceneEvent::Open(path))),
             Some("gltf") | Some("glb") => {
-                self.send_domain_event(DomainEvent::Assets(AssetEvent::LoadGltf(path)))
+                self.send_domain_event(DomainEvent::Assets(AssetEvent::ImportExternalFile(path)))
             }
             _ => {}
         }
