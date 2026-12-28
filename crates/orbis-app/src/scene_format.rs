@@ -188,6 +188,28 @@ pub(crate) fn to_loaded_scene(
 }
 
 
+
+pub(crate) fn load_persistent_model(
+    asset: &AssetReference,
+) -> anyhow::Result<orbis_scene::ModelData> {
+    let path = resolve_asset_reference(asset);
+    let contents = std::fs::read_to_string(&path)?;
+    Ok(ron::from_str(&contents)?)
+}
+
+pub(crate) fn save_persistent_model(
+    model: &orbis_scene::ModelData,
+    path: impl AsRef<std::path::Path>,
+) -> anyhow::Result<()> {
+    let path = path.as_ref();
+    if let Some(parent) = path.parent() {
+        std::fs::create_dir_all(parent)?;
+    }
+    let contents = ron::to_string(model)?;
+    std::fs::write(path, contents)?;
+    Ok(())
+}
+
 fn to_persistent_texture_reference(
     info: &orbis_engine::assets::loaded_scene::TextureInfo,
 ) -> orbis_scene::TextureReference {
