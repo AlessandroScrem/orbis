@@ -247,16 +247,9 @@ impl Scene {
     pub fn open_persistent_scene<P: AsRef<Path>>(
         &mut self,
         filename: P,
+        document: orbis_scene::SceneDocument,
         asset_store: &mut AssetStore,
     ) -> anyhow::Result<()> {
-        let document_load_started = std::time::Instant::now();
-        let document = orbis_scene::SceneDocument::load_from_file(&filename)?;
-        log::debug!(
-            "Scene load [document read + RON deserialization]: {:.3} ms ({})",
-            document_load_started.elapsed().as_secs_f64() * 1000.0,
-            filename.as_ref().display()
-        );
-
         let spawn_started = std::time::Instant::now();
         let mut world = World::default();
         spawn_persistent_entities(&document.scene, &mut world, asset_store)?;
@@ -530,7 +523,7 @@ fn persist_model_source(source_path: &Path) -> anyhow::Result<String> {
     let source = source_path.to_string_lossy();
 
     if source == "demo-cube" {
-        let relative = "models/demo-cube.orbis.ron";
+        let relative = "models/demo-cube.orbis";
         let asset = orbis_scene::AssetReference::new(relative)?;
         let model = crate::scene_format::to_persistent_model(&demo_cube_scene())?;
         crate::scene_format::save_persistent_model(
@@ -540,11 +533,30 @@ fn persist_model_source(source_path: &Path) -> anyhow::Result<String> {
         return Ok(relative.into());
     }
 
-    if source_path.extension().and_then(|extension| extension.to_str()) == Some("ron") {
-        let relative = source.to_string();
-        let asset = orbis_scene::AssetReference::new(relative.clone())?;
-        crate::scene_format::load_persistent_model(&asset)?;
-        return Ok(relative);
+    match source_path.extension().and_then(|extension| extension.to_str()) {
+        Some("orbis") => {
+            let relative = source.to_string();
+            let asset = orbis_scene::AssetReference::new(relative.clone())?;
+            crate::scene_format::load_persistent_model(&asset)?;
+            return Ok(relative);
+        }
+        Some("ron") => {
+            let model = crate::scene_format::load_persistent_model(
+                &orbis_scene::AssetReference::new(source.to_string())?,
+            )?;
+            let relative = if let Some(stem) = source.strip_suffix(".orbis.ron") {
+                format!("{stem}.orbis")
+            } else {
+                source_path.with_extension("orbis").to_string_lossy().to_string()
+            };
+            let asset = orbis_scene::AssetReference::new(relative.clone())?;
+            crate::scene_format::save_persistent_model(
+                &model,
+                crate::scene_format::resolve_asset_reference(&asset),
+            )?;
+            return Ok(relative);
+        }
+        _ => {}
     }
 
     let loaded = load_gltf(source_path.to_path_buf())
@@ -556,7 +568,7 @@ fn persist_model_source(source_path: &Path) -> anyhow::Result<String> {
     source_path.to_string_lossy().hash(&mut hasher);
     let hash = hasher.finish();
     let stem = source_path.file_stem().and_then(|name| name.to_str()).unwrap_or("model");
-    let relative = format!("models/{stem}-{hash:016x}.orbis.ron");
+    let relative = format!("models/{stem}-{hash:016x}.orbis");
     let asset = orbis_scene::AssetReference::new(relative.clone())?;
     crate::scene_format::save_persistent_model(
         &model,
@@ -1076,7 +1088,7 @@ mod tests {
             "orbis-scene-roundtrip-{}.ron",
             uuid::Uuid::new_v4()
         ));
-        let model_path = orbis_engine::asset_path("models/demo-cube.orbis.ron");
+        let model_path = orbis_engine::asset_path("models/demo-cube.orbis");
         let mut scene = Scene::default();
         let mut asset_store = AssetStore::default();
         let transform = TransformComponent {
@@ -1101,7 +1113,7 @@ mod tests {
         assert!(asset_store.materials.is_empty());
         assert!(asset_store.textures.is_empty());
 
-        scene.open_persistent_scene(&scene_path, &mut asset_store).unwrap();
+        scene.open_persistent_scene(&scene_path, orbis_scene::SceneDocument::load_from_file(&scene_path).unwrap(), &mut asset_store).unwrap();
 
         let mut query = <(&MeshComponent, &TagComponent, &TransformComponent, &SceneComponent)>::query();
         let entities: Vec<_> = query.iter(&scene.world).collect();
@@ -1188,7 +1200,8 @@ mod tests {
             TransformComponent::default(),
         );
 
-        let result = scene.open_persistent_scene(&scene_path, &mut asset_store);
+        let document = orbis_scene::SceneDocument::load_from_file(&scene_path).unwrap();
+        let result = scene.open_persistent_scene(&scene_path, document, &mut asset_store);
 
         assert!(result.is_err());
         let mut query = <&TagComponent>::query();
