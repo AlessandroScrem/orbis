@@ -126,9 +126,19 @@ impl Scene {
             ordered.push(entity);
         }
 
-        let ids = ordered.iter().copied()
-            .map(|entity| (entity, Uuid::new_v4()))
-            .collect::<HashMap<_, _>>();
+        let mut ids = HashMap::with_capacity(ordered.len());
+        for entity in ordered.iter().copied() {
+            let existing = self.world.entry_ref(entity).and_then(|entry| {
+                entry.get_component::<PersistentIdComponent>().ok().map(|component| component.id)
+            });
+            let id = existing.unwrap_or_else(Uuid::new_v4);
+            if existing.is_none()
+                && let Ok(mut entry) = self.world.entry_mut(entity)
+            {
+                entry.add_component(PersistentIdComponent { id });
+            }
+            ids.insert(entity, id);
+        }
         let mut model_references = HashMap::<String, String>::new();
         let mut entities = Vec::with_capacity(ordered.len());
 
@@ -387,6 +397,9 @@ fn spawn_persistent_entities(
             transform,
             HierarchyComponent::default(),
             GlobalModelComponent::default(),
+            PersistentIdComponent {
+                id: persistent_entity.id,
+            },
         ));
 
         if persistent_entity.parent.is_none()
