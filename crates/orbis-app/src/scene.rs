@@ -311,6 +311,9 @@ fn spawn_persistent_entities(
             let asset_path = mesh.asset.path().to_owned();
             if let Some(meshes) = model_meshes.get(&asset_path) {
                 if mesh.submesh_index >= meshes.len() {
+                    for id in registered_roots.drain(..) {
+                        asset_store.release(id.into());
+                    }
                     return Err(anyhow::anyhow!(
                         "Model asset '{}' has no mesh at index {}",
                         asset_path,
