@@ -205,7 +205,6 @@ mod tests {
         assert_eq!(runtime.rotation, [0.1, 0.2, 0.3]);
         assert_eq!(runtime.scale, [2.0, 2.0, 2.0]);
     }
-}
 
 #[test]
 fn runtime_transform_converts_to_persistent_transform() {
@@ -451,4 +450,5 @@ fn persistent_model_converts_to_loaded_scene_preserving_local_references() {
     assert_eq!(loaded.textures.len(), 1);
     let pixels = &loaded.textures[0].as_ref().unwrap().pixels;
     assert_eq!(pixels, &[255, 128, 64, 255]);
+}
 }
