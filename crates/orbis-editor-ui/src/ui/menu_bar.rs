@@ -208,10 +208,6 @@ impl FileFilter {
     }
 }
 
-pub fn file_save(filter: FileFilter) -> Option<PathBuf> {
-    file_save_in_directory(filter, None)
-}
-
 fn file_save_in_directory(filter: FileFilter, directory: Option<&PathBuf>) -> Option<PathBuf> {
     let (name, ext) = filter.as_args();
     let mut dialog = rfd::FileDialog::new().add_filter(name, ext);
