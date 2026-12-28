@@ -61,12 +61,12 @@ fn main() {
 
 fn copy_assets_to_target(source: &Path) {
     let out_dir = PathBuf::from(env::var("OUT_DIR").unwrap());
-    let target_dir = out_dir
+    let profile_dir = out_dir
         .ancestors()
-        .nth(4)
+        .nth(3)
         .expect("Cargo OUT_DIR is not inside target/<profile>/build/<package>/out");
 
-    let target_assets = target_dir.join("assets");
+    let target_assets = profile_dir.join("assets");
     let marker = target_assets.join(".orbis-assets");
 
     println!("cargo:rerun-if-changed={}", marker.display());
@@ -76,7 +76,7 @@ fn copy_assets_to_target(source: &Path) {
     }
 
     copy_dir_all(source, &target_assets)
-        .unwrap_or_else(|error| panic!("Failed to copy assets to {}: {error}", target_assets.display()));
+        .unwrap_or_else(|error| panic!("Failed to copy assets beside executable at {}: {error}", target_assets.display()));
 
     fs::write(&marker, "ORBIS assets").unwrap();
 }
