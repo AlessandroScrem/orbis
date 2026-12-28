@@ -48,25 +48,26 @@ impl ModelData {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::{BoundingBox, MaterialAlphaMode, MeshGeometry, MeshSubmesh, MeshVertexData, TextureReference};
 
     #[test]
     fn model_data_preserves_mesh_material_and_texture_data_in_binary_roundtrip() {
         let model = ModelData {
             meshes: vec![super::MeshData {
-                geometry: super::MeshGeometry {
-                    vertices: vec![super::MeshVertexData {
+                geometry: MeshGeometry {
+                    vertices: vec![MeshVertexData {
                         position: [1.0, 2.0, 3.0],
                         normal: [0.0, 1.0, 0.0],
                         tangent: [1.0, 0.0, 0.0, 1.0],
                         uv: [0.25, 0.75, 0.0, 0.0],
                     }],
                     indices: vec![0, 1, 2],
-                    bounds: super::BoundingBox {
+                    bounds: BoundingBox {
                         min: [0.0; 3],
                         max: [1.0; 3],
                     },
                 },
-                submeshes: vec![super::MeshSubmesh {
+                submeshes: vec![MeshSubmesh {
                     index_range: [0, 3],
                     material_index: 0,
                 }],
@@ -74,11 +75,11 @@ mod tests {
             materials: vec![super::MaterialData {
                 name: "Binary material".into(),
                 base_color_factor: [0.8, 0.7, 0.6, 1.0],
-                alpha_mode: super::MaterialAlphaMode::Opaque,
+                alpha_mode: MaterialAlphaMode::Opaque,
                 roughness_factor: 0.4,
                 metallic_factor: 0.2,
                 emissive_factor: [0.1, 0.2, 0.3],
-                base_color_texture: Some(super::TextureReference {
+                base_color_texture: Some(TextureReference {
                     texture_index: 0,
                     tex_coord: 0,
                     transform: None,
