@@ -187,6 +187,90 @@ pub(crate) fn to_loaded_scene(
     }
 }
 
+
+fn to_persistent_texture_reference(
+    info: &orbis_engine::assets::loaded_scene::TextureInfo,
+) -> orbis_scene::TextureReference {
+    orbis_scene::TextureReference {
+        texture_index: info.image_index as u32,
+        tex_coord: info.tex_coord,
+        transform: info.transform.as_ref().map(|transform| {
+            orbis_scene::TextureTransformData {
+                offset: transform.offset,
+                rotation: transform.rotation,
+                scale: transform.scale,
+            }
+        }),
+    }
+}
+
+pub(crate) fn to_persistent_model(
+    loaded: &orbis_engine::assets::LoadedScene,
+) -> anyhow::Result<orbis_scene::ModelData> {
+    use orbis_engine::assets::loaded_scene::AlphaMode;
+    use orbis_scene::{
+        MaterialAlphaMode, MaterialData, MeshData, MeshGeometry, MeshSubmesh, TextureData,
+    };
+
+    let meshes = loaded.meshes.iter().map(|mesh| MeshData {
+        geometry: MeshGeometry {
+            vertices: mesh.vertices.iter().map(to_persistent_mesh_vertex).collect(),
+            indices: mesh.indices.clone(),
+            bounds: to_persistent_mesh_boundingbox(&mesh.bounds),
+        },
+        submeshes: mesh.submeshes.iter().map(|submesh| MeshSubmesh {
+            index_range: [submesh.index_range.start, submesh.index_range.end],
+            material_index: submesh.material,
+        }).collect(),
+    }).collect();
+
+    let materials = loaded.materials.iter().map(|material| {
+        let alpha_mode = match material.alpha_mode {
+            AlphaMode::Opaque => MaterialAlphaMode::Opaque,
+            AlphaMode::Blend => MaterialAlphaMode::Blend,
+            AlphaMode::Mask { .. } => anyhow::bail!(
+                "Persistent scene format does not support masked material alpha"
+            ),
+        };
+        Ok(MaterialData {
+            name: material.name.clone(),
+            base_color_factor: material.base_color_factor,
+            alpha_mode,
+            roughness_factor: material.roughness_factor,
+            metallic_factor: material.metallic_factor,
+            emissive_factor: material.emissive_factor,
+            base_color_texture: material.base_texture.as_ref().map(to_persistent_texture_reference),
+            normal_texture: material.normal_texture.as_ref().map(|(info, scale)| {
+                orbis_scene::NormalTextureData {
+                    reference: to_persistent_texture_reference(info),
+                    scale: *scale,
+                }
+            }),
+            metallic_roughness_texture: material.metallic_roughness_texture.as_ref()
+                .map(to_persistent_texture_reference),
+            occlusion_texture: material.occlusion_texture.as_ref().map(|(info, strength)| {
+                orbis_scene::OcclusionTextureData {
+                    reference: to_persistent_texture_reference(info),
+                    strength: *strength,
+                }
+            }),
+            emissive_texture: material.emissive_texture.as_ref().map(to_persistent_texture_reference),
+        })
+    }).collect::<anyhow::Result<Vec<_>>>()?;
+
+    let textures = loaded.textures.iter().map(|texture| {
+        let texture = texture.as_ref().ok_or_else(|| {
+            anyhow::anyhow!("Cannot persist a texture whose source image failed to load")
+        })?;
+        Ok(TextureData {
+            pixels: texture.pixels.clone(),
+            size: texture.size,
+        })
+    }).collect::<anyhow::Result<Vec<_>>>()?;
+
+    Ok(orbis_scene::ModelData { meshes, materials, textures })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
