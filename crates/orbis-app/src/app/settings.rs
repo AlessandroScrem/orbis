@@ -233,7 +233,11 @@ mod tests {
 
         let resolved = recent.resolved_path();
 
-        assert!(resolved.is_file(), "Recent scene not found: {}", resolved.display());
+        assert!(
+            resolved.is_file(),
+            "Recent scene not found: {}",
+            resolved.display()
+        );
         assert_eq!(resolved, orbis_engine::asset_path("scenes/scena1.json"));
     }
 }
