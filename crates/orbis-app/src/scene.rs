@@ -94,12 +94,108 @@ impl Scene {
         self.dirty = true;
     }
 
-    pub fn save(&mut self) -> anyhow::Result<()> {
+    pub fn save(&mut self, asset_store: &AssetStore) -> anyhow::Result<()> {
         let filename = self
             .filename
             .clone()
             .ok_or_else(|| anyhow::anyhow!("Nessun file scena aperto"))?;
-        self.save_scene_json(filename)
+        self.save_persistent_scene(filename, asset_store)
+    }
+
+    pub fn save_persistent_scene<P: AsRef<Path>>(
+        &mut self,
+        filename: P,
+        asset_store: &AssetStore,
+    ) -> anyhow::Result<()> {
+        use std::collections::{HashMap, HashSet};
+        use uuid::Uuid;
+
+        let roots = hierarchy::collect_hierarchy_root_entities(&self.world);
+        let mut ordered = Vec::new();
+        let mut visited = HashSet::new();
+        let mut pending = roots;
+        while let Some(entity) = pending.pop() {
+            if !visited.insert(entity) {
+                continue;
+            }
+            let entry = self.world.entry_ref(entity)
+                .ok_or_else(|| anyhow::anyhow!("Scene hierarchy contains a missing entity"))?;
+            let hierarchy = entry.get_component::<HierarchyComponent>()
+                .map_err(|_| anyhow::anyhow!("Scene entity has no hierarchy component"))?;
+            pending.extend(hierarchy.children.iter().copied());
+            ordered.push(entity);
+        }
+
+        let ids = ordered.iter().copied()
+            .map(|entity| (entity, Uuid::new_v4()))
+            .collect::<HashMap<_, _>>();
+        let mut model_references = HashMap::<String, String>::new();
+        let mut entities = Vec::with_capacity(ordered.len());
+
+        for runtime_entity in ordered {
+            let entry = self.world.entry_ref(runtime_entity)
+                .ok_or_else(|| anyhow::anyhow!("Scene hierarchy contains a missing entity"))?;
+            let tag = entry.get_component::<TagComponent>()
+                .map_err(|_| anyhow::anyhow!("Scene entity has no tag component"))?;
+            let transform = entry.get_component::<TransformComponent>()
+                .map_err(|_| anyhow::anyhow!("Scene entity has no transform component"))?;
+            let hierarchy = entry.get_component::<HierarchyComponent>()
+                .map_err(|_| anyhow::anyhow!("Scene entity has no hierarchy component"))?;
+
+            let mut components = vec![orbis_scene::Component::Transform(
+                crate::scene_format::to_persistent_transform(transform),
+            )];
+
+            if let Ok(mesh_component) = entry.get_component::<MeshComponent>() {
+                let mesh_asset = asset_store.meshes.get(mesh_component.handle)
+                    .ok_or_else(|| anyhow::anyhow!("Scene entity references a missing mesh asset"))?;
+                let orbis_engine::assets::mesh_asset::MeshSource::File {
+                    path: source_path,
+                    submesh_index,
+                } = &mesh_asset.mesh_source;
+                let source_key = source_path.to_string_lossy().to_string();
+                let model_path = if let Some(path) = model_references.get(&source_key) {
+                    path.clone()
+                } else {
+                    let path = persist_model_source(source_path)?;
+                    model_references.insert(source_key, path.clone());
+                    path
+                };
+                components.push(orbis_scene::Component::Mesh(orbis_scene::MeshComponent {
+                    asset: orbis_scene::AssetReference::new(model_path)?,
+                    submesh_index: *submesh_index,
+                }));
+            }
+
+            if let Ok(light) = entry.get_component::<LightComponent>() {
+                components.push(orbis_scene::Component::Light(
+                    crate::scene_format::to_persistent_light(light),
+                ));
+            }
+
+            let parent = hierarchy.parent.map(|parent| {
+                ids.get(&parent).copied().ok_or_else(|| {
+                    anyhow::anyhow!("Scene entity parent is not part of the hierarchy")
+                })
+            }).transpose()?;
+
+            entities.push(orbis_scene::Entity {
+                id: ids[&runtime_entity],
+                name: tag.name.clone(),
+                parent,
+                components,
+            });
+        }
+
+        let mut document = orbis_scene::SceneDocument::new(
+            filename.as_ref().file_stem().and_then(|name| name.to_str()).unwrap_or("Scene"),
+        );
+        document.scene.entities = entities;
+        document.save_to_file(&filename)?;
+
+        self.filename = Some(filename.as_ref().to_string_lossy().to_string());
+        self.dirty = true;
+        Ok(())
     }
 
     pub fn save_scene_json<P: AsRef<Path>>(&mut self, filename: P) -> anyhow::Result<()> {
@@ -339,6 +435,45 @@ fn spawn_persistent_entities(
     }
 
     Ok(entities)
+}
+
+fn persist_model_source(source_path: &Path) -> anyhow::Result<String> {
+    let source = source_path.to_string_lossy();
+
+    if source == "demo-cube" {
+        let relative = "models/demo-cube.orbis.ron";
+        let asset = orbis_scene::AssetReference::new(relative)?;
+        let model = crate::scene_format::to_persistent_model(&demo_cube_scene())?;
+        crate::scene_format::save_persistent_model(
+            &model,
+            crate::scene_format::resolve_asset_reference(&asset),
+        )?;
+        return Ok(relative.into());
+    }
+
+    if source_path.extension().is_some_and(|extension| extension == "ron") {
+        let relative = source.to_string();
+        let asset = orbis_scene::AssetReference::new(relative.clone())?;
+        crate::scene_format::load_persistent_model(&asset)?;
+        return Ok(relative);
+    }
+
+    let loaded = load_gltf(source_path.to_path_buf())
+        .ok_or_else(|| anyhow::anyhow!("Failed to reload imported model '{}'", source_path.display()))?;
+    let model = crate::scene_format::to_persistent_model(&loaded)?;
+
+    use std::hash::{Hash, Hasher};
+    let mut hasher = std::collections::hash_map::DefaultHasher::new();
+    source_path.to_string_lossy().hash(&mut hasher);
+    let hash = hasher.finish();
+    let stem = source_path.file_stem().and_then(|name| name.to_str()).unwrap_or("model");
+    let relative = format!("models/{stem}-{hash:016x}.orbis.ron");
+    let asset = orbis_scene::AssetReference::new(relative.clone())?;
+    crate::scene_format::save_persistent_model(
+        &model,
+        crate::scene_format::resolve_asset_reference(&asset),
+    )?;
+    Ok(relative)
 }
 
 fn collect_mesh_nodes(nodes: &[LoadedNode], index: usize, output: &mut Vec<usize>) -> bool {
