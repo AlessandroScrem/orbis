@@ -64,3 +64,56 @@ impl AssetReference {
         &self.path
     }
 }
+
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn asset_reference_accepts_relative_path_and_preserves_it_after_roundtrip() {
+        let reference = AssetReference::new("models/cube").unwrap();
+
+        let serialized = ron::to_string(&reference).unwrap();
+        let deserialized: AssetReference = ron::from_str(&serialized).unwrap();
+
+        assert_eq!(deserialized.path(), "models/cube");
+    }
+
+    #[test]
+    fn asset_reference_rejects_absolute_paths() {
+        for path in ["C:/models/cube", "/models/cube", r"\\server\share\cube"] {
+            assert!(matches!(
+                AssetReference::new(path),
+                Err(AssetReferenceError::AbsolutePath)
+            ));
+        }
+    }
+
+    #[test]
+    fn asset_reference_rejects_parent_directory_traversal() {
+        for path in ["../outside", "assets/../outside", r"assets\..\outside"] {
+            assert!(matches!(
+                AssetReference::new(path),
+                Err(AssetReferenceError::ParentDirectoryTraversal)
+            ));
+        }
+    }
+
+    #[test]
+    fn asset_reference_rejects_invalid_paths_after_deserialization() {
+        for serialized in [
+            r#"AssetReference(path:"C:/models/cube")"#,
+            r#"AssetReference(path:"\\server\share\cube")"#,
+            r#"AssetReferenceData(path:"../outside")"#,
+        ] {
+            let result: Result<AssetReference, _> = ron::from_str(serialized);
+            assert!(result.is_err());
+        }
+    }
+
+    #[test]
+    fn asset_reference_accepts_filename_containing_double_dots() {
+        assert!(AssetReference::new("assets/model..backup").is_ok());
+    }
+}
