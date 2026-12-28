@@ -239,7 +239,9 @@ fn file_open_in_directory(filter: FileFilter, directory: Option<&PathBuf>) -> Op
     let (name, ext) = filter.as_args();
     let mut dialog = rfd::FileDialog::new().add_filter(name, ext);
     if let Some(directory) = directory.filter(|path| path.is_dir()) {
-        dialog = dialog.set_directory(directory);
+        if let Ok(directory) = std::fs::canonicalize(directory) {
+            dialog = dialog.set_directory(directory);
+        }
     }
     dialog.pick_file()
 }
