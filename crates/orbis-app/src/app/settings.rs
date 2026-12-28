@@ -30,7 +30,7 @@ impl From<PathBuf> for RecentFile {
 
 impl RecentFile {
     pub fn resolved_path(&self) -> PathBuf {
-        let path = PathBuf::from(self.path.replace('\\\\', "/"));
+        let path = PathBuf::from(self.path.replace('\\', "/"));
 
         if path.is_absolute() {
             path
@@ -103,7 +103,7 @@ impl Settings {
 
         let mut migrated = loaded_from_legacy_path;
         for recent in &mut settings.recent_files {
-            let stored_path = PathBuf::from(recent.path.replace('\\\\', "/"));
+            let stored_path = PathBuf::from(recent.path.replace('\\', "/"));
             let resolved_path = resolve_stored_recent_path(&stored_path, loaded_from_legacy_path);
             let normalized_path = normalize_recent_path(&resolved_path);
             if normalized_path != stored_path {
