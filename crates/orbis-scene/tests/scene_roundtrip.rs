@@ -456,6 +456,7 @@ fn model_data_preserves_multiple_meshes_after_roundtrip() {
                 }],
             },
         ],
+        materials: vec![]
     };
 
     let serialized = ron::to_string(&model).unwrap();
@@ -477,4 +478,85 @@ fn model_data_preserves_multiple_meshes_after_roundtrip() {
         deserialized.meshes[1].geometry.vertices[0].position,
         [4.0, 5.0, 6.0]
     );
+}
+
+#[test]
+fn model_data_preserves_materials_and_mesh_references_after_roundtrip() {
+    use orbis_scene::{MaterialAlphaMode, MaterialData, ModelData};
+
+    let model = ModelData {
+        meshes: vec![
+            MeshData {
+                geometry: MeshGeometry {
+                    vertices: vec![],
+                    indices: vec![],
+                    bounds: BoundingBox {
+                        min: [0.0; 3],
+                        max: [0.0; 3],
+                    },
+                },
+                submeshes: vec![MeshSubmesh {
+                    index_range: [0, 3],
+                    material_index: 0,
+                }],
+            },
+            MeshData {
+                geometry: MeshGeometry {
+                    vertices: vec![],
+                    indices: vec![],
+                    bounds: BoundingBox {
+                        min: [0.0; 3],
+                        max: [0.0; 3],
+                    },
+                },
+                submeshes: vec![MeshSubmesh {
+                    index_range: [0, 3],
+                    material_index: 1,
+                }],
+            },
+        ],
+        materials: vec![
+            MaterialData {
+                name: "Red".to_string(),
+                base_color_factor: [1.0, 0.0, 0.0, 1.0],
+                alpha_mode: MaterialAlphaMode::Opaque,
+                roughness_factor: 0.5,
+                metallic_factor: 0.0,
+                emissive_factor: [0.0; 3],
+            },
+            MaterialData {
+                name: "Metal".to_string(),
+                base_color_factor: [0.8, 0.8, 0.8, 1.0],
+                alpha_mode: MaterialAlphaMode::Blend,
+                roughness_factor: 0.2,
+                metallic_factor: 1.0,
+                emissive_factor: [0.1, 0.1, 0.1],
+            },
+        ],
+    };
+
+    let serialized = ron::to_string(&model).unwrap();
+    let deserialized: ModelData = ron::from_str(&serialized).unwrap();
+
+    assert_eq!(deserialized.materials.len(), 2);
+
+    assert_eq!(deserialized.materials[0].name, "Red");
+    assert_eq!(
+        deserialized.materials[0].base_color_factor,
+        [1.0, 0.0, 0.0, 1.0]
+    );
+    assert_eq!(
+        deserialized.materials[0].alpha_mode,
+        MaterialAlphaMode::Opaque
+    );
+
+    assert_eq!(deserialized.materials[1].name, "Metal");
+    assert_eq!(deserialized.materials[1].metallic_factor, 1.0);
+    assert_eq!(
+        deserialized.materials[1].alpha_mode,
+        MaterialAlphaMode::Blend
+    );
+
+    assert_eq!(deserialized.meshes[0].submeshes[0].material_index, 0);
+    assert_eq!(deserialized.meshes[1].submeshes[0].material_index, 1);
 }

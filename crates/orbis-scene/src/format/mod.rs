@@ -7,6 +7,7 @@ mod mesh;
 mod scene;
 mod transform;
 mod model;
+mod material;
 
 pub use asset::{AssetReference, AssetReferenceError};
 pub use camera::CameraComponent;
@@ -17,3 +18,4 @@ pub use mesh::{MeshComponent, MeshGeometry, MeshData, MeshSubmesh, MeshVertexDat
 pub use scene::{HierarchyError, Scene, SceneDocument, SceneFileError};
 pub use transform::Transform;
 pub use model::ModelData;
+pub use material::{MaterialData, MaterialAlphaMode};
