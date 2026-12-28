@@ -52,8 +52,42 @@ mod tests {
     #[test]
     fn model_data_preserves_mesh_material_and_texture_data_in_binary_roundtrip() {
         let model = ModelData {
-            meshes: Vec::new(),
-            materials: Vec::new(),
+            meshes: vec![super::MeshData {
+                geometry: super::MeshGeometry {
+                    vertices: vec![super::MeshVertexData {
+                        position: [1.0, 2.0, 3.0],
+                        normal: [0.0, 1.0, 0.0],
+                        tangent: [1.0, 0.0, 0.0, 1.0],
+                        uv: [0.25, 0.75, 0.0, 0.0],
+                    }],
+                    indices: vec![0, 1, 2],
+                    bounds: super::BoundingBox {
+                        min: [0.0; 3],
+                        max: [1.0; 3],
+                    },
+                },
+                submeshes: vec![super::MeshSubmesh {
+                    index_range: [0, 3],
+                    material_index: 0,
+                }],
+            }],
+            materials: vec![super::MaterialData {
+                name: "Binary material".into(),
+                base_color_factor: [0.8, 0.7, 0.6, 1.0],
+                alpha_mode: super::MaterialAlphaMode::Opaque,
+                roughness_factor: 0.4,
+                metallic_factor: 0.2,
+                emissive_factor: [0.1, 0.2, 0.3],
+                base_color_texture: Some(super::TextureReference {
+                    texture_index: 0,
+                    tex_coord: 0,
+                    transform: None,
+                }),
+                normal_texture: None,
+                metallic_roughness_texture: None,
+                occlusion_texture: None,
+                emissive_texture: None,
+            }],
             textures: vec![TextureData {
                 pixels: (0..=255).cycle().take(1024 * 1024).collect(),
                 size: (512, 512),
@@ -64,9 +98,15 @@ mod tests {
         let deserialized = ModelData::from_binary(&serialized).unwrap();
 
         assert!(ModelData::is_binary(&serialized));
+        assert_eq!(deserialized.meshes[0].geometry.vertices[0].position, [1.0, 2.0, 3.0]);
+        assert_eq!(deserialized.meshes[0].geometry.indices, vec![0, 1, 2]);
+        assert_eq!(deserialized.meshes[0].submeshes[0].material_index, 0);
+        assert_eq!(deserialized.materials[0].name, "Binary material");
+        assert_eq!(deserialized.materials[0].base_color_factor, [0.8, 0.7, 0.6, 1.0]);
+        assert_eq!(deserialized.materials[0].base_color_texture.as_ref().unwrap().texture_index, 0);
         assert_eq!(deserialized.textures[0].pixels, model.textures[0].pixels);
         assert_eq!(deserialized.textures[0].size, model.textures[0].size);
-        assert!(serialized.len() < model.textures[0].pixels.len() + 64);
+        assert!(serialized.len() < model.textures[0].pixels.len() + 256);
     }
 
     #[test]
