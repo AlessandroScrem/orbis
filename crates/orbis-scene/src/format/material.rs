@@ -24,7 +24,7 @@ pub struct MaterialData {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::{NormalTextureData, TextureReference, TextureTransformData};
+    use crate::{NormalTextureData, OcclusionTextureData, TextureReference, TextureTransformData};
 
     #[test]
     fn material_data_preserves_values_and_texture_references_after_roundtrip() {
@@ -52,6 +52,24 @@ mod tests {
                 },
                 scale: 0.75,
             }),
+            metallic_roughness_texture: Some(TextureReference {
+                texture_index: 4,
+                tex_coord: 0,
+                transform: None,
+            }),
+            occlusion_texture: Some(OcclusionTextureData {
+                reference: TextureReference {
+                    texture_index: 5,
+                    tex_coord: 1,
+                    transform: None,
+                },
+                strength: 0.6,
+            }),
+            emissive_texture: Some(TextureReference {
+                texture_index: 6,
+                tex_coord: 0,
+                transform: None,
+            }),
         };
 
         let serialized = ron::to_string(&material).unwrap();
@@ -77,5 +95,18 @@ mod tests {
         assert_eq!(normal.reference.tex_coord, 0);
         assert!(normal.reference.transform.is_none());
         assert_eq!(normal.scale, 0.75);
+
+        let metallic_roughness = deserialized.metallic_roughness_texture.as_ref().unwrap();
+        assert_eq!(metallic_roughness.texture_index, 4);
+        assert_eq!(metallic_roughness.tex_coord, 0);
+
+        let occlusion = deserialized.occlusion_texture.as_ref().unwrap();
+        assert_eq!(occlusion.reference.texture_index, 5);
+        assert_eq!(occlusion.reference.tex_coord, 1);
+        assert_eq!(occlusion.strength, 0.6);
+
+        let emissive = deserialized.emissive_texture.as_ref().unwrap();
+        assert_eq!(emissive.texture_index, 6);
+        assert_eq!(emissive.tex_coord, 0);
     }
 }
