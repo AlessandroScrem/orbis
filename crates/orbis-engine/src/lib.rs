@@ -145,52 +145,28 @@ impl<A: Application> Engine<A> {
     }
 }
 
-/// Resolves a runtime asset from packaged assets or the workspace.
+/// Resolves an asset under the single canonical assets directory.
 pub fn asset_path(path: impl AsRef<std::path::Path>) -> std::path::PathBuf {
-    use std::path::Path;
+    let executable = std::env::current_exe()
+        .expect("Failed to locate the Orbis executable");
+    let executable_dir = executable
+        .parent()
+        .expect("Orbis executable has no parent directory");
+    let workspace_dir = std::path::Path::new(env!("ORBIS_WORKSPACE_DIR"));
 
-    let path = path.as_ref();
-    let executable_dir = std::env::current_exe()
-        .ok()
-        .and_then(|executable| executable.parent().map(Path::to_path_buf));
-    let executable_assets = executable_dir.as_ref().map(|dir| dir.join("assets"));
-
-    if let Some(asset_path) = executable_dir
-        .as_deref()
-        .and_then(|dir| packaged_asset_path(path, dir))
-    {
-        return asset_path;
-    }
-
-    let workspace_asset = Path::new(env!("ORBIS_WORKSPACE_DIR"))
-        .join("assets")
-        .join(path);
-
-    if workspace_asset.is_file() {
-        return workspace_asset;
-    }
-
-    #[cfg(debug_assertions)]
-    {
-        workspace_asset
-    }
-
-    #[cfg(not(debug_assertions))]
-    {
-        executable_assets
-            .unwrap_or_else(|| Path::new("assets").to_path_buf())
-            .join(path)
-    }
+    asset_root(workspace_dir, executable_dir, cfg!(debug_assertions)).join(path)
 }
 
-fn packaged_asset_path(
-    path: &std::path::Path,
+fn asset_root(
+    workspace_dir: &std::path::Path,
     executable_dir: &std::path::Path,
-) -> Option<std::path::PathBuf> {
-    executable_dir
-        .ancestors()
-        .map(|directory| directory.join("assets").join(path))
-        .find(|candidate| candidate.is_file())
+    debug_build: bool,
+) -> std::path::PathBuf {
+    if debug_build {
+        workspace_dir.join("assets")
+    } else {
+        executable_dir.join("assets")
+    }
 }
 
 /// Resolves a path relative to the engine crate directory.
@@ -239,7 +215,7 @@ mod asset_path_tests {
     };
 
     #[test]
-    fn resolves_packaged_asset_from_ancestor_assets_directory() {
+    fn resolves_assets_from_the_single_canonical_root() {
         let unique = SystemTime::now()
             .duration_since(UNIX_EPOCH)
             .unwrap()
@@ -248,17 +224,23 @@ mod asset_path_tests {
             "orbis-asset-path-{}-{unique}",
             std::process::id()
         ));
-        let executable_dir = root.join("target/debug");
-        let expected = root.join("target/assets/models/demo-cube.orbis.ron");
-        fs::create_dir_all(expected.parent().unwrap()).unwrap();
-        fs::write(&expected, "()").unwrap();
+        let workspace_dir = root.join("workspace");
+        let executable_dir = root.join("dist");
+        let relative = Path::new("models/demo-cube.orbis.ron");
+        let workspace_asset = workspace_dir.join("assets").join(relative);
+        let packaged_asset = executable_dir.join("assets").join(relative);
 
-        let resolved = super::packaged_asset_path(
-            Path::new("models/demo-cube.orbis.ron"),
-            &executable_dir,
-        );
+        fs::create_dir_all(workspace_asset.parent().unwrap()).unwrap();
+        fs::create_dir_all(packaged_asset.parent().unwrap()).unwrap();
+        fs::write(&workspace_asset, "workspace").unwrap();
+        fs::write(&packaged_asset, "package").unwrap();
 
-        assert_eq!(resolved, Some(expected.clone()));
+        let debug_root = super::asset_root(&workspace_dir, &executable_dir, true);
+        let release_root = super::asset_root(&workspace_dir, &executable_dir, false);
+
+        assert_eq!(debug_root.join(relative), workspace_asset);
+        assert_eq!(release_root.join(relative), packaged_asset);
+
         fs::remove_dir_all(root).unwrap();
     }
 
@@ -267,6 +249,7 @@ mod asset_path_tests {
     fn resolves_runtime_ibl_source_from_workspace_assets() {
         let path = super::asset_path("core/Cannon_Exterior.hdr");
         assert!(path.is_file(), "IBL source asset not found: {}", path.display());
+        assert!(path.starts_with(env!("ORBIS_WORKSPACE_DIR")));
     }
 }
 
