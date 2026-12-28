@@ -172,6 +172,11 @@ impl Scene {
                     crate::scene_format::to_persistent_light(light),
                 ));
             }
+            if let Ok(camera) = entry.get_component::<CameraComponent>() {
+                components.push(orbis_scene::Component::Camera(
+                    crate::scene_format::to_persistent_camera(camera),
+                ));
+            }
 
             let parent = hierarchy.parent.map(|parent| {
                 ids.get(&parent).copied().ok_or_else(|| {
@@ -413,7 +418,12 @@ fn spawn_persistent_entities(
                         }
                     }
                 }
-                orbis_scene::Component::Transform(_) | orbis_scene::Component::Camera(_) => {}
+                orbis_scene::Component::Camera(camera) => {
+                    if let Some(mut entry) = world.entry(entity) {
+                        entry.add_component(crate::scene_format::to_runtime_camera(camera));
+                    }
+                }
+                orbis_scene::Component::Transform(_) => {}
             }
         }
 
