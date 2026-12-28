@@ -55,12 +55,19 @@ impl TextureLoadService {
 
         let sender = self.sender.clone();
         std::thread::spawn(move || {
+            let started = std::time::Instant::now();
+            let job_count = jobs.len();
             let decoded = jobs
                 .into_par_iter()
                 .map(|(id, generation, desc, cpu_data)| {
                     (id, generation, load_and_decode(desc, cpu_data))
                 })
                 .collect();
+            log::debug!(
+                "GPU asset sync [async texture decode]: {:.3} ms ({} textures)",
+                started.elapsed().as_secs_f64() * 1000.0,
+                job_count
+            );
             let _ = sender.send(decoded);
         });
     }
@@ -133,8 +140,17 @@ pub(crate) fn sync_gpu_assets(
     hdr_vec: &mut Vec<(TextureId, IblId)>,
     material_preview_renderer: &mut MaterialPreviewRenderer,
 ) {
+    let sync_started = std::time::Instant::now();
     let changes = collect_asset_changes(asset_store);
+    let has_changes = !changes.textures.created_or_updated.is_empty()
+        || !changes.textures.removed.is_empty()
+        || !changes.materials.created_or_updated.is_empty()
+        || !changes.materials.removed.is_empty()
+        || !changes.meshes.created_or_updated.is_empty()
+        || !changes.meshes.removed.is_empty()
+        || !changes.ibls_removed.is_empty();
 
+    let phase_started = std::time::Instant::now();
     let texture_changes = sync_textures(
         asset_store,
         &gpu_context.as_ref(),
@@ -142,7 +158,9 @@ pub(crate) fn sync_gpu_assets(
         texture_loader,
         changes.textures,
     );
+    let texture_sync_time = phase_started.elapsed();
 
+    let phase_started = std::time::Instant::now();
     sync_materials(
         asset_store,
         gpu_context,
@@ -152,14 +170,18 @@ pub(crate) fn sync_gpu_assets(
         changes.materials,
         &texture_changes,
     );
+    let material_sync_time = phase_started.elapsed();
 
+    let phase_started = std::time::Instant::now();
     sync_meshes(
         asset_store,
         gpu_context,
         &mut gpu_cache.mesh,
         changes.meshes,
     );
+    let mesh_sync_time = phase_started.elapsed();
 
+    let phase_started = std::time::Instant::now();
     sync_environments(
         asset_store,
         requests,
@@ -171,6 +193,19 @@ pub(crate) fn sync_gpu_assets(
         changes.ibls_removed,
         &texture_changes,
     );
+    let environment_sync_time = phase_started.elapsed();
+
+    let total_time = sync_started.elapsed();
+    if has_changes || total_time.as_millis() >= 1 {
+        log::debug!(
+            "GPU asset sync: total {:.3} ms | textures {:.3} ms | materials {:.3} ms | meshes {:.3} ms | environments {:.3} ms",
+            total_time.as_secs_f64() * 1000.0,
+            texture_sync_time.as_secs_f64() * 1000.0,
+            material_sync_time.as_secs_f64() * 1000.0,
+            mesh_sync_time.as_secs_f64() * 1000.0,
+            environment_sync_time.as_secs_f64() * 1000.0
+        );
+    }
 }
 
 /// Drains the event queue and groups changes by asset type.
