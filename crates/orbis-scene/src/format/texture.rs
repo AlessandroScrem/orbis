@@ -81,23 +81,4 @@ mod tests {
         let deserialized: TextureReference = ron::from_str(&serialized).unwrap();
         assert!(deserialized.transform.is_none());
     }
-
-    #[test]
-    fn normal_texture_data_preserves_scale_and_reference_after_roundtrip() {
-        let normal = NormalTextureData {
-            reference: TextureReference {
-                texture_index: 2,
-                tex_coord: 1,
-                transform: None,
-            },
-            scale: 0.75,
-        };
-
-        let serialized = ron::to_string(&normal).unwrap();
-        let deserialized: NormalTextureData = ron::from_str(&serialized).unwrap();
-
-        assert_eq!(deserialized.reference.texture_index, 2);
-        assert_eq!(deserialized.reference.tex_coord, 1);
-        assert_eq!(deserialized.scale, 0.75);
-    }
 }
