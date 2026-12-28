@@ -89,7 +89,7 @@ fn main() {
     println!("Running workspace tests: cargo test --workspace\n");
 
     let mut child = match Command::new("cargo")
-        .args(["test", "--workspace"])
+        .args(["test", "--workspace", "--color=always"])
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
         .spawn()
@@ -144,21 +144,33 @@ fn main() {
     };
     let exit_code = status.code().unwrap_or(1);
 
+    const RESET: &str = "\x1b[0m";
+    const BOLD_CYAN: &str = "\x1b[1;36m";
+    const GREEN: &str = "\x1b[32m";
+    const RED: &str = "\x1b[31m";
+    const YELLOW: &str = "\x1b[33m";
+
+    let result_color = if status.success() && totals.failed == 0 {
+        GREEN
+    } else {
+        RED
+    };
+
     println!();
-    println!("================ WORKSPACE TEST SUMMARY ================");
+    println!("{BOLD_CYAN}================ WORKSPACE TEST SUMMARY ================{RESET}");
     println!("Test suites: {:>6}", totals.suites);
-    println!("  Passed:   {:>6}", totals.passed);
-    println!("  Failed:   {:>6}", totals.failed);
-    println!("  Ignored:  {:>6}", totals.ignored);
+    println!("  {GREEN}Passed:   {:>6}{RESET}", totals.passed);
+    println!("  {RED}Failed:   {:>6}{RESET}", totals.failed);
+    println!("  {YELLOW}Ignored:  {:>6}{RESET}", totals.ignored);
     println!("  Measured: {:>6}", totals.measured);
     println!("  Filtered: {:>6}", totals.filtered);
-    println!("--------------------------------------------------------");
+    println!("{BOLD_CYAN}--------------------------------------------------------{RESET}");
     if status.success() && totals.failed == 0 {
-        println!("RESULT: SUCCESS");
+        println!("{result_color}RESULT: SUCCESS{RESET}");
     } else {
-        println!("RESULT: FAILURE (cargo exit code: {exit_code})");
+        println!("{result_color}RESULT: FAILURE (cargo exit code: {exit_code}){RESET}");
     }
-    println!("========================================================");
+    println!("{BOLD_CYAN}========================================================{RESET}");
 
     std::process::exit(exit_code);
 }
