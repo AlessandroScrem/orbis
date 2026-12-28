@@ -218,18 +218,23 @@ pub(crate) fn load_persistent_model(
     let path = resolve_asset_reference(asset);
 
     let read_started = std::time::Instant::now();
-    let contents = std::fs::read_to_string(&path)?;
+    let contents = std::fs::read(&path)?;
     let read_elapsed = read_started.elapsed();
 
     let deserialize_started = std::time::Instant::now();
-    let model: orbis_scene::ModelData = ron::from_str(&contents)?;
+    let (model, format) = if orbis_scene::ModelData::is_binary(&contents) {
+        (orbis_scene::ModelData::from_binary(&contents).map_err(anyhow::Error::msg)?, "binary")
+    } else {
+        let text = std::str::from_utf8(&contents)?;
+        (ron::from_str(text)?, "legacy RON")
+    };
     let deserialize_elapsed = deserialize_started.elapsed();
 
     let texture_bytes: usize = model.textures.iter().map(|texture| texture.pixels.len()).sum();
     let vertex_count: usize = model.meshes.iter().map(|mesh| mesh.geometry.vertices.len()).sum();
 
     log::debug!(
-        "Model load: read {:.3} ms | RON deserialization {:.3} ms | file {:.2} MiB | textures {:.2} MiB ({} images) | {} meshes | {} vertices",
+        "Model load [{format}]: read {:.3} ms | deserialization {:.3} ms | file {:.2} MiB | textures {:.2} MiB ({} images) | {} meshes | {} vertices",
         read_elapsed.as_secs_f64() * 1000.0,
         deserialize_elapsed.as_secs_f64() * 1000.0,
         contents.len() as f64 / (1024.0 * 1024.0),
@@ -250,8 +255,7 @@ pub(crate) fn save_persistent_model(
     if let Some(parent) = path.parent() {
         std::fs::create_dir_all(parent)?;
     }
-    let contents = ron::to_string(model)?;
-    std::fs::write(path, contents)?;
+    std::fs::write(path, model.to_binary()?)?;
     Ok(())
 }
 
