@@ -37,13 +37,13 @@ impl RecentFile {
         } else if let Ok(asset_path) = path.strip_prefix("assets") {
             // Compatibility with settings written before recent paths became
             // relative to the asset root.
-            orbis_engine::asset_path(asset_path)
+            crate::asset_path(asset_path)
         } else if path.starts_with("..") {
             // External files from legacy settings were stored relative to the
             // executable directory.
             executable_dir().join(path)
         } else {
-            orbis_engine::asset_path(path)
+            crate::asset_path(path)
         }
     }
 }
@@ -57,7 +57,7 @@ impl Settings {
     const MAX_RECENT: usize = 5;
 
     fn file_path() -> PathBuf {
-        orbis_engine::asset_path("settings.json")
+        crate::asset_path("settings.json")
     }
 
     pub fn load() -> Self {
@@ -171,12 +171,12 @@ fn resolve_stored_recent_path(path: &Path, legacy_settings: bool) -> PathBuf {
     if path.is_absolute() {
         path.to_path_buf()
     } else if let Ok(asset_path) = path.strip_prefix("assets") {
-        orbis_engine::asset_path(asset_path)
+        crate::asset_path(asset_path)
     } else if legacy_settings || path.starts_with("..") {
         executable_dir().join(path)
     } else {
         // New format: relative to the canonical assets directory.
-        orbis_engine::asset_path(path)
+        crate::asset_path(path)
     }
 }
 
@@ -190,7 +190,7 @@ fn normalize_recent_path(path: &Path) -> PathBuf {
     };
     let absolute_path = fs::canonicalize(&absolute_path).unwrap_or(absolute_path);
 
-    let asset_root = orbis_engine::asset_path("");
+    let asset_root = crate::asset_path("");
     let asset_root = fs::canonicalize(&asset_root).unwrap_or(asset_root);
 
     if let Ok(relative) = absolute_path.strip_prefix(&asset_root) {
@@ -207,16 +207,16 @@ mod tests {
     use super::*;
 
     #[test]
-    fn settings_file_uses_engine_asset_root() {
+    fn settings_file_uses_app_asset_root() {
         assert_eq!(
             Settings::file_path(),
-            orbis_engine::asset_path("settings.json")
+            crate::asset_path("settings.json")
         );
     }
 
     #[test]
     fn recent_asset_path_is_relative_to_asset_root() {
-        let path = orbis_engine::asset_path("scenes/scene.json");
+        let path = crate::asset_path("scenes/scene.json");
         assert_eq!(
             normalize_recent_path(&path),
             PathBuf::from("scenes").join("scene.json")
@@ -232,7 +232,7 @@ mod tests {
 
         assert_eq!(
             recent.resolved_path(),
-            orbis_engine::asset_path("scenes/scene.json")
+            crate::asset_path("scenes/scene.json")
         );
     }
 
@@ -245,7 +245,7 @@ mod tests {
 
         assert_eq!(
             recent.resolved_path(),
-            orbis_engine::asset_path("scenes/scene.json")
+            crate::asset_path("scenes/scene.json")
         );
     }
 }

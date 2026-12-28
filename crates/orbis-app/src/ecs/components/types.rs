@@ -102,10 +102,7 @@ pub struct HierarchyComponent {
 }
 
 #[derive(Clone, Debug)]
-pub struct SceneComponent {
-    /// Asset da cui proviene la scena
-    pub path: String,
-}
+pub struct SceneComponent;
 
 #[derive(Clone, Debug)]
 pub struct Hidden;

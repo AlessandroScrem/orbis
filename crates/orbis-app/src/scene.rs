@@ -359,9 +359,7 @@ fn spawn_persistent_entities(
         if persistent_entity.parent.is_none()
             && let Some(mut entry) = world.entry(entity)
         {
-            entry.add_component(SceneComponent {
-                path: scene.name.clone(),
-            });
+            entry.add_component(SceneComponent);
         }
 
         for component in &persistent_entity.components {
@@ -542,7 +540,7 @@ pub fn spawn_scene(
     let RegisteredScene {
         meshes: mesh_ids,
         nodes,
-        name,
+        ..
     } = registered;
 
     let mut mesh_node_indices = Vec::new();
@@ -573,7 +571,7 @@ pub fn spawn_scene(
         if *node_idx == 0
             && let Some(mut entry) = world.entry(entity)
         {
-            entry.add_component(SceneComponent { path: name.clone() });
+            entry.add_component(SceneComponent);
         }
         node_to_entity[*node_idx] = Some(entity);
     }
@@ -723,7 +721,7 @@ pub(crate) fn demo_cube_scene() -> LoadedScene {
         indices.extend_from_slice(&[base, base + 1, base + 2, base, base + 2, base + 3]);
     }
 
-    let texture_path = orbis_engine::asset_path("models/cube/Cube_BaseColor.png");
+    let texture_path = crate::asset_path("models/cube/Cube_BaseColor.png");
     let image = image::open(&texture_path)
         .expect("demo cube base-color image must be available")
         .into_rgba8();
@@ -793,9 +791,8 @@ mod tests {
         let entities: Vec<_> = query.iter(&world).collect();
         assert_eq!(entities.len(), 1);
 
-        let (mesh_component, tag, scene) = entities[0];
+        let (mesh_component, tag, _) = entities[0];
         assert_eq!(tag.name, "Demo Cube");
-        assert_eq!(scene.path, "demo-cube");
 
         let mesh = asset_store
             .meshes
@@ -919,8 +916,7 @@ mod tests {
         assert_eq!(root_transform.scale, [2.0, 2.0, 2.0]);
         assert_eq!(root_hierarchy.parent, None);
         assert_eq!(root_hierarchy.children, vec![child_entity]);
-        let root_scene = root_entry.get_component::<SceneComponent>().unwrap();
-        assert_eq!(root_scene.path, "Test scene");
+        assert!(root_entry.get_component::<SceneComponent>().is_ok());
 
         let child_entry = world.entry_ref(child_entity).unwrap();
         let child_tag = child_entry.get_component::<TagComponent>().unwrap();
@@ -1031,7 +1027,7 @@ mod tests {
             "orbis-scene-roundtrip-{}.json",
             uuid::Uuid::new_v4()
         ));
-        let model_path = orbis_engine::asset_path("models/demo-cube.orbis");
+        let model_path = crate::asset_path("models/demo-cube.orbis");
         let mut scene = Scene::default();
         let mut asset_store = AssetStore::default();
         let transform = TransformComponent {
@@ -1074,19 +1070,11 @@ mod tests {
         )>::query();
         let entities: Vec<_> = query.iter(&scene.world).collect();
         assert_eq!(entities.len(), 1);
-        let (mesh_component, tag, loaded_transform, scene_component) = entities[0];
+        let (mesh_component, tag, loaded_transform, _) = entities[0];
         assert_eq!(tag.name, "Demo Cube");
         assert_eq!(loaded_transform.position, transform.position);
         assert_eq!(loaded_transform.rotation, transform.rotation);
         assert_eq!(loaded_transform.scale, transform.scale);
-        assert_eq!(
-            scene_component.path,
-            scene_path
-                .file_stem()
-                .unwrap()
-                .to_string_lossy()
-                .to_string()
-        );
 
         let mesh = asset_store.meshes.get(mesh_component.handle).unwrap();
         assert_eq!(mesh.desc.vertices.len(), 24);

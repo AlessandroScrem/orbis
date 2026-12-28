@@ -122,15 +122,6 @@ pub fn handle_scene_event(app: &mut App, event: SceneEvent) {
             app.editor_scene_revision = app.editor_scene_revision.wrapping_add(1);
             app.send_domain_event(DomainEvent::Camera(CameraEvent::RecenterCamera));
         }
-        SceneEvent::AddLightComponent(light_component, tag, transform) => {
-            light::add(
-                &mut app.current_scene.world,
-                light_component,
-                tag,
-                transform,
-            );
-            app.editor_scene_revision = app.editor_scene_revision.wrapping_add(1);
-        }
     }
 }
 

@@ -21,7 +21,6 @@ pub enum SceneEvent {
     Open(PathBuf),
     AddComponent(LoadedScene, TransformComponent),
     CreateDemoCube(TransformComponent),
-    AddLightComponent(LightComponent, TagComponent, TransformComponent),
     ClearScene,
 }
 

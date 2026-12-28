@@ -3,19 +3,6 @@ name = "orbis-engine"
 version = "0.1.0"
 edition = "2024"
 
-[dev-dependencies]
-criterion = "0.7.0"
-
-[[bench]]
-name = "ldr_bench"
-path = "benches/load_ldr.rs"
-harness = false
-
-[[bench]]
-name = "hdr_bench"
-path = "benches/load_hdr.rs"
-harness = false
-
 [features]
 default = []
 save_tests = []

@@ -61,7 +61,7 @@ impl Application for App {
         let timer = std::time::Instant::now();
         self.settings = Settings::load();
         crate::ecs::components::light::new(&mut self.current_scene.world);
-        let hdr_path = orbis_engine::asset_path("core/Cannon_Exterior.hdr");
+        let hdr_path = crate::asset_path("core/Cannon_Exterior.hdr");
         let hdr_texture_asset = TextureAsset::from_file(
             hdr_path.clone(),
             orbis_engine::assets::texture_asset::TextureUsage::HDR16,
