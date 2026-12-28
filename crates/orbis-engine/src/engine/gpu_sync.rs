@@ -241,6 +241,7 @@ fn sync_textures(
     for (id, result) in texture_loader.poll() {
         match result {
             Ok(data) => {
+                asset_store.restore_texture_data(id, data.pixels.clone());
                 let texture = GpuTextureBuilder::from_cpu(data).build(gpu_context);
                 texture_cache.insert(id, texture);
             }
