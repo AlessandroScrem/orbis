@@ -84,33 +84,29 @@ pub(crate) fn to_runtime_mesh_boundingbox(
     }
 }
 
-pub(crate) fn to_runtime_mesh(
+pub(crate) fn to_loaded_mesh(
     persistent: &orbis_scene::MeshData,
-    material_ids: &[usize],
-) -> Result<orbis_engine::assets::mesh_asset::MeshDesc, orbis_engine::assets::MeshError> {
-    let vertices = persistent
-        .geometry
-        .vertices
-        .iter()
-        .map(to_runtime_mesh_vertex)
-        .collect();
-    let indices = persistent.geometry.indices.clone();
-    let bounds = to_runtime_mesh_boundingbox(&persistent.geometry.bounds);
-    let submeshes = persistent
-        .submeshes
-        .iter()
-        .map(|submesh| orbis_engine::assets::SubMesh {
-            index_range: submesh.index_range,
-            material_id: material_ids[submesh.material_index],
-        })
-        .collect();
-
-    Ok(orbis_engine::assets::mesh_asset::MeshDesc {
-        vertices,
-        indices,
-        bounds,
-        submeshes,
-    })
+    name: String,
+) -> orbis_engine::assets::LoadedMesh {
+    orbis_engine::assets::LoadedMesh {
+        vertices: persistent
+            .geometry
+            .vertices
+            .iter()
+            .map(to_runtime_mesh_vertex)
+            .collect(),
+        indices: persistent.geometry.indices.clone(),
+        submeshes: persistent
+            .submeshes
+            .iter()
+            .map(|submesh| orbis_engine::assets::LoadedSubMesh {
+                index_range: submesh.index_range[0]..submesh.index_range[1],
+                material: submesh.material_index,
+            })
+            .collect(),
+        bounds: to_runtime_mesh_boundingbox(&persistent.geometry.bounds),
+        name,
+    }
 }
 
 #[cfg(test)]
@@ -243,56 +239,7 @@ fn persistent_mesh_boundingbox_converts_to_runtime_mesh_boundingbox() {
 }
 
 #[test]
-fn persistent_mesh_converts_to_runtime_mesh() {
-    use orbis_engine::assets::{
-        AssetStore, LoadedMaterial, LoadedMesh, LoadedScene, LoadedSubMesh, MeshVertexData,
-        MeshDesc, register_scene,
-    };
-
-    let mut asset_store = AssetStore::default();
-
-    let loaded = LoadedScene {
-        meshes: vec![LoadedMesh {
-            vertices: vec![
-                MeshVertexData {
-                    position: [0.0, 0.0, 0.0],
-                    normal: [0.0, 1.0, 0.0],
-                    tangent: [1.0, 0.0, 0.0, 1.0],
-                    uv: [0.0, 0.0, 0.0, 0.0],
-                },
-                MeshVertexData {
-                    position: [1.0, 0.0, 0.0],
-                    normal: [0.0, 1.0, 0.0],
-                    tangent: [1.0, 0.0, 0.0, 1.0],
-                    uv: [1.0, 0.0, 0.0, 0.0],
-                },
-                MeshVertexData {
-                    position: [0.0, 1.0, 0.0],
-                    normal: [0.0, 1.0, 0.0],
-                    tangent: [1.0, 0.0, 0.0, 1.0],
-                    uv: [0.0, 1.0, 0.0, 0.0],
-                },
-            ],
-            indices: vec![0, 1, 2],
-            submeshes: vec![LoadedSubMesh {
-                index_range: 0..3,
-                material: 0,
-            }],
-            bounds: RuntimeBoundingBox {
-                min: [0.0, 0.0, 0.0],
-                max: [1.0, 1.0, 0.0],
-            },
-            name: "test-mesh".into(),
-        }],
-        materials: vec![LoadedMaterial::default()],
-        name: "test-model".into(),
-        ..Default::default()
-    };
-
-    let registered = register_scene(&mut asset_store, loaded).unwrap();
-    let registered_mesh = asset_store.meshes.get(registered.meshes[0]).unwrap();
-    let material_id = registered_mesh.desc.submeshes[0].material;
-
+fn persistent_mesh_converts_to_loaded_mesh() {
     let persistent = orbis_scene::MeshData {
         geometry: orbis_scene::MeshGeometry {
             vertices: vec![
@@ -323,20 +270,21 @@ fn persistent_mesh_converts_to_runtime_mesh() {
         },
         submeshes: vec![orbis_scene::MeshSubmesh {
             index_range: [0, 3],
-            material_index: 0,
+            material_index: 2,
         }],
     };
 
-    let runtime: MeshDesc = to_runtime_mesh(&persistent, &[material_id]).unwrap();
+    let loaded = to_loaded_mesh(&persistent, "test-mesh".into());
 
-    assert_eq!(runtime.vertices.len(), 3);
-    assert_eq!(runtime.vertices[1].position, [1.0, 0.0, 0.0]);
-    assert_eq!(runtime.indices, vec![0, 1, 2]);
-    assert_eq!(runtime.bounds.min, [0.0, 0.0, 0.0]);
-    assert_eq!(runtime.bounds.max, [1.0, 1.0, 0.0]);
-    assert_eq!(runtime.submeshes.len(), 1);
-    assert_eq!(runtime.submeshes[0].index_range, 0..3);
-    assert_eq!(runtime.submeshes[0].material, material_id);
+    assert_eq!(loaded.name, "test-mesh");
+    assert_eq!(loaded.vertices.len(), 3);
+    assert_eq!(loaded.vertices[1].position, [1.0, 0.0, 0.0]);
+    assert_eq!(loaded.indices, vec![0, 1, 2]);
+    assert_eq!(loaded.bounds.min, [0.0, 0.0, 0.0]);
+    assert_eq!(loaded.bounds.max, [1.0, 1.0, 0.0]);
+    assert_eq!(loaded.submeshes.len(), 1);
+    assert_eq!(loaded.submeshes[0].index_range, 0..3);
+    assert_eq!(loaded.submeshes[0].material, 2);
 }
 
 #[test]
