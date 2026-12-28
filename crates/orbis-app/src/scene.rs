@@ -67,6 +67,22 @@ impl Scene {
         self.dirty = true;
     }
 
+    pub fn open_persistent_scene<P: AsRef<Path>>(
+        &mut self,
+        filename: P,
+        document: orbis_scene::SceneDocument,
+        asset_store: &mut AssetStore,
+    ) -> anyhow::Result<()> {
+        let mut world = World::default();
+        spawn_persistent_entities(&document.scene, &mut world, asset_store)?;
+
+        self.clear_scene(asset_store);
+        self.world = world;
+        self.filename = Some(filename.as_ref().to_string_lossy().to_string());
+        self.dirty = true;
+        Ok(())
+    }
+
     pub fn save(&mut self, asset_store: &AssetStore) -> anyhow::Result<()> {
         let filename = self
             .filename
