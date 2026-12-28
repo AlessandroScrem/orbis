@@ -177,6 +177,71 @@ impl Scene {
     }
 }
 
+/// Creates the runtime entity hierarchy represented by a persistent scene.
+/// Component payloads that require asset loading are applied in a separate pass.
+fn spawn_persistent_entities(
+    scene: &orbis_scene::Scene,
+    world: &mut legion::World,
+) -> std::collections::HashMap<uuid::Uuid, legion::Entity> {
+    use std::collections::HashMap;
+
+    let mut entities = HashMap::with_capacity(scene.entities.len());
+
+    for persistent_entity in &scene.entities {
+        let transform = persistent_entity
+            .components
+            .iter()
+            .find_map(|component| match component {
+                orbis_scene::Component::Transform(transform) => {
+                    Some(crate::scene_format::to_runtime_transform(transform))
+                }
+                _ => None,
+            })
+            .unwrap_or_default();
+
+        let entity = world.push((
+            TagComponent {
+                name: persistent_entity.name.clone(),
+            },
+            transform,
+            HierarchyComponent::default(),
+            GlobalModelComponent::default(),
+        ));
+
+        if persistent_entity.parent.is_none()
+            && let Some(mut entry) = world.entry(entity)
+        {
+            entry.add_component(SceneComponent {
+                path: scene.name.clone(),
+            });
+        }
+
+        entities.insert(persistent_entity.id, entity);
+    }
+
+    for persistent_entity in &scene.entities {
+        let Some(parent_id) = persistent_entity.parent else {
+            continue;
+        };
+        let parent = entities[&parent_id];
+        let child = entities[&persistent_entity.id];
+
+        if let Some(mut entry) = world.entry(parent)
+            && let Ok(hierarchy) = entry.get_component_mut::<HierarchyComponent>()
+        {
+            hierarchy.children.push(child);
+        }
+
+        if let Some(mut entry) = world.entry(child)
+            && let Ok(hierarchy) = entry.get_component_mut::<HierarchyComponent>()
+        {
+            hierarchy.parent = Some(parent);
+        }
+    }
+
+    entities
+}
+
 fn collect_mesh_nodes(nodes: &[LoadedNode], index: usize, output: &mut Vec<usize>) -> bool {
     let node = &nodes[index];
     let mut has_mesh_child = false;
