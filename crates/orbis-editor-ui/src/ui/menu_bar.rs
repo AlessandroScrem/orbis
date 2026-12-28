@@ -205,8 +205,8 @@ impl FileFilter {
     fn as_args(&self) -> (&str, &[&str]) {
         match self {
             Self::Gltf => ("glTF", &["gltf", "glb"]),
-            Self::Scene => ("ORBIS scene", &["ron", "json"]),
-            Self::SceneSave => ("ORBIS scene", &["ron"]),
+            Self::Scene => ("ORBIS scene", &["json"]),
+            Self::SceneSave => ("ORBIS scene", &["json"]),
             Self::Hdr => ("hdr", &["hdr"]),
         }
     }
