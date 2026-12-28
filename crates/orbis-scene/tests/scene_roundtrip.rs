@@ -6,7 +6,7 @@ use std::env::temp_dir;
 use uuid::Uuid;
 
 fn temporary_path(prefix: &str) -> std::path::PathBuf {
-    temp_dir().join(format!("orbis-{prefix}-{}.ron", Uuid::new_v4()))
+    temp_dir().join(format!("orbis-{prefix}-{}.json", Uuid::new_v4()))
 }
 
 #[test]
@@ -44,8 +44,8 @@ fn scene_document_preserves_entities_hierarchy_and_components_after_roundtrip() 
     let child_id = child.id;
     document.scene.entities = vec![parent, child];
 
-    let serialized = ron::to_string(&document).unwrap();
-    let loaded: SceneDocument = ron::from_str(&serialized).unwrap();
+    let serialized = serde_json::to_string_pretty(&document).unwrap();
+    let loaded: SceneDocument = serde_json::from_str(&serialized).unwrap();
 
     assert_eq!(loaded.format_version, SceneDocument::FORMAT_VERSION);
     assert_eq!(loaded.scene.name, "Test Scene");
@@ -104,7 +104,7 @@ fn scene_document_returns_io_error_when_loading_missing_file() {
 #[test]
 fn scene_document_rejects_malformed_file() {
     let path = temporary_path("malformed");
-    std::fs::write(&path, "invalid ron {").unwrap();
+    std::fs::write(&path, "invalid json {").unwrap();
 
     assert!(matches!(
         SceneDocument::load_from_file(&path),
@@ -119,7 +119,7 @@ fn scene_document_rejects_unsupported_version_when_loading() {
     let path = temporary_path("version");
     let mut document = SceneDocument::new("Test Scene");
     document.format_version = 999;
-    std::fs::write(&path, ron::to_string(&document).unwrap()).unwrap();
+    std::fs::write(&path, serde_json::to_string_pretty(&document).unwrap()).unwrap();
 
     assert!(matches!(
         SceneDocument::load_from_file(&path),
@@ -150,7 +150,7 @@ fn scene_document_does_not_modify_existing_file_when_saving_unsupported_version(
 #[test]
 fn scene_document_returns_io_error_when_saving_to_missing_directory() {
     let directory = temp_dir().join(format!("orbis-missing-{}", Uuid::new_v4()));
-    let path = directory.join("scene.ron");
+    let path = directory.join("scene.json");
 
     assert!(matches!(
         SceneDocument::new("Test Scene").save_to_file(&path),
