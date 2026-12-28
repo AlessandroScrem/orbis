@@ -341,6 +341,7 @@ fn spawn_persistent_entities(
             let asset_path = mesh.asset.path().to_owned();
             let model_key = crate::scene_format::resolve_asset_reference(&mesh.asset);
             if let Some(meshes) = model_meshes.get(&model_key) {
+                log::debug!("Scene load [model cache hit]: {asset_path}");
                 if mesh.submesh_index >= meshes.len() {
                     for id in registered_roots.drain(..) {
                         asset_store.release(id.into());
