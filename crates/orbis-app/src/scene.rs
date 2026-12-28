@@ -1052,9 +1052,17 @@ mod tests {
                 submesh_index: 0,
             },
         ));
+        let mut second_entity = orbis_scene::Entity::new("Persistent Cube Instance");
+        let second_entity_id = second_entity.id;
+        second_entity.components.push(orbis_scene::Component::Mesh(
+            orbis_scene::MeshComponent {
+                asset: orbis_scene::AssetReference::new(relative_path).unwrap(),
+                submesh_index: 0,
+            },
+        ));
         let persistent_scene = orbis_scene::Scene {
             name: "Persistent cube scene".into(),
-            entities: vec![entity],
+            entities: vec![entity, second_entity],
         };
 
         let mut world = World::default();
@@ -1063,11 +1071,18 @@ mod tests {
             spawn_persistent_entities(&persistent_scene, &mut world, &mut asset_store).unwrap();
         std::fs::remove_file(&model_path).unwrap();
 
+        assert_eq!(asset_store.meshes.len(), 1);
+        assert_eq!(entities.len(), 2);
+
         let runtime_entity = entities[&entity_id];
         let entry = world.entry_ref(runtime_entity).unwrap();
         let tag = entry.get_component::<TagComponent>().unwrap();
         let mesh_component = entry.get_component::<MeshComponent>().unwrap();
         assert_eq!(tag.name, "Persistent Cube");
+
+        let second_entry = world.entry_ref(entities[&second_entity_id]).unwrap();
+        let second_mesh_component = second_entry.get_component::<MeshComponent>().unwrap();
+        assert_eq!(mesh_component.handle, second_mesh_component.handle);
 
         let mesh = asset_store.meshes.get(mesh_component.handle).unwrap();
         assert_eq!(mesh.desc.vertices.len(), 24);
