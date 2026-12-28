@@ -58,6 +58,30 @@ mod tests {
     use crate::TextureTransformData;
 
     #[test]
+    fn legacy_ron_material_defaults_new_extension_fields() {
+        let legacy = r#"(
+            name: "Legacy",
+            base_color_factor: [1.0, 1.0, 1.0, 1.0],
+            alpha_mode: Opaque,
+            roughness_factor: 0.5,
+            metallic_factor: 0.0,
+            emissive_factor: [0.0, 0.0, 0.0],
+            base_color_texture: None,
+            normal_texture: None,
+            metallic_roughness_texture: None,
+            occlusion_texture: None,
+            emissive_texture: None,
+        )"#;
+
+        let material: MaterialData = ron::from_str(legacy).unwrap();
+
+        assert!(material.ior.is_none());
+        assert!(material.sheen.is_none());
+        assert!(material.transmission.is_none());
+        assert!(material.volume.is_none());
+    }
+
+    #[test]
     fn material_data_preserves_values_and_texture_references_after_roundtrip() {
         let material = MaterialData {
             name: "NormalMapped".to_string(),
