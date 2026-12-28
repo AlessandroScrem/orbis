@@ -1,6 +1,7 @@
 use orbis_scene::{
-    AssetReference, CameraComponent, Component, Entity, LightComponent, MeshComponent,
-    SceneDocument, SceneFileError, Transform,
+    AssetReference, BoundingBox, CameraComponent, Component, Entity, LightComponent, MeshComponent,
+    MeshData, MeshGeometry, MeshSubmesh, MeshVertexData, SceneDocument, SceneFileError,
+    Transform,
 };
 use std::env::temp_dir;
 use uuid::Uuid;
@@ -410,3 +411,70 @@ fn entity_preserves_all_components_after_roundtrip() {
     }
 }
 
+#[test]
+fn model_data_preserves_multiple_meshes_after_roundtrip() {
+    use orbis_scene::ModelData;
+
+    let model = ModelData {
+        meshes: vec![
+            MeshData {
+                geometry: MeshGeometry {
+                    vertices: vec![MeshVertexData {
+                        position: [1.0, 2.0, 3.0],
+                        normal: [0.0, 1.0, 0.0],
+                        tangent: [1.0, 0.0, 0.0, 1.0],
+                        uv: [0.5, 0.5, 0.0, 0.0],
+                    }],
+                    indices: vec![0, 1, 2],
+                    bounds: BoundingBox {
+                        min: [0.0, 0.0, 0.0],
+                        max: [1.0, 1.0, 1.0],
+                    },
+                },
+                submeshes: vec![MeshSubmesh {
+                    index_range: [0, 3],
+                    material_index: 0,
+                }],
+            },
+            MeshData {
+                geometry: MeshGeometry {
+                    vertices: vec![MeshVertexData {
+                        position: [4.0, 5.0, 6.0],
+                        normal: [0.0, 0.0, 1.0],
+                        tangent: [1.0, 0.0, 0.0, 1.0],
+                        uv: [1.0, 0.0, 0.0, 0.0],
+                    }],
+                    indices: vec![0, 1, 2],
+                    bounds: BoundingBox {
+                        min: [4.0, 5.0, 6.0],
+                        max: [7.0, 8.0, 9.0],
+                    },
+                },
+                submeshes: vec![MeshSubmesh {
+                    index_range: [0, 3],
+                    material_index: 1,
+                }],
+            },
+        ],
+    };
+
+    let serialized = ron::to_string(&model).unwrap();
+    let deserialized: ModelData = ron::from_str(&serialized).unwrap();
+
+    assert_eq!(deserialized.meshes.len(), 2);
+
+    assert_eq!(deserialized.meshes[0].submeshes[0].index_range, [0, 3]);
+    assert_eq!(deserialized.meshes[0].submeshes[0].material_index, 0);
+
+    assert_eq!(deserialized.meshes[1].submeshes[0].index_range, [0, 3]);
+    assert_eq!(deserialized.meshes[1].submeshes[0].material_index, 1);
+
+    assert_eq!(
+        deserialized.meshes[0].geometry.vertices[0].position,
+        [1.0, 2.0, 3.0]
+    );
+    assert_eq!(
+        deserialized.meshes[1].geometry.vertices[0].position,
+        [4.0, 5.0, 6.0]
+    );
+}

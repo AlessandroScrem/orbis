@@ -6,6 +6,7 @@ mod light;
 mod mesh;
 mod scene;
 mod transform;
+mod model;
 
 pub use asset::{AssetReference, AssetReferenceError};
 pub use camera::CameraComponent;
@@ -15,3 +16,4 @@ pub use light::LightComponent;
 pub use mesh::{MeshComponent, MeshGeometry, MeshData, MeshSubmesh, MeshVertexData, BoundingBox};
 pub use scene::{HierarchyError, Scene, SceneDocument, SceneFileError};
 pub use transform::Transform;
+pub use model::ModelData;
