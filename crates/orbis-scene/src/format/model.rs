@@ -6,14 +6,14 @@ const BINARY_MAGIC: &[u8; 8] = b"ORBMODL\0";
 const BINARY_VERSION: u32 = 2;
 const BINARY_HEADER_SIZE: usize = BINARY_MAGIC.len() + std::mem::size_of::<u32>();
 
-#[derive(Deserialize)]
+#[derive(Serialize, Deserialize)]
 struct ModelDataV1 {
     meshes: Vec<MeshData>,
     materials: Vec<MaterialDataV1>,
     textures: Vec<TextureData>,
 }
 
-#[derive(Deserialize)]
+#[derive(Serialize, Deserialize)]
 struct MaterialDataV1 {
     name: String,
     base_color_factor: [f32; 4],
@@ -80,10 +80,6 @@ impl ModelData {
         }
 
         let version = u32::from_le_bytes(bytes[8..12].try_into().unwrap());
-        if version != BINARY_VERSION {
-            return Err(format!("Unsupported binary model version: {version}"));
-        }
-
         let payload = &bytes[BINARY_HEADER_SIZE..];
         match version {
             1 => {
@@ -187,6 +183,40 @@ mod tests {
     }
 
     #[test]
+    fn binary_model_v1_loads_with_default_material_extensions() {
+        let legacy = ModelDataV1 {
+            meshes: Vec::new(),
+            materials: vec![MaterialDataV1 {
+                name: "Legacy material".into(),
+                base_color_factor: [1.0; 4],
+                alpha_mode: MaterialAlphaMode::Opaque,
+                roughness_factor: 0.5,
+                metallic_factor: 0.0,
+                emissive_factor: [0.0; 3],
+                base_color_texture: None,
+                normal_texture: None,
+                metallic_roughness_texture: None,
+                occlusion_texture: None,
+                emissive_texture: None,
+            }],
+            textures: Vec::new(),
+        };
+        let payload = bincode::serialize(&legacy).unwrap();
+        let mut bytes = Vec::with_capacity(BINARY_HEADER_SIZE + payload.len());
+        bytes.extend_from_slice(BINARY_MAGIC);
+        bytes.extend_from_slice(&1_u32.to_le_bytes());
+        bytes.extend_from_slice(&payload);
+
+        let model = ModelData::from_binary(&bytes).unwrap();
+
+        assert_eq!(model.materials[0].name, "Legacy material");
+        assert!(model.materials[0].ior.is_none());
+        assert!(model.materials[0].sheen.is_none());
+        assert!(model.materials[0].transmission.is_none());
+        assert!(model.materials[0].volume.is_none());
+    }
+
+    #[test]
     fn binary_model_rejects_unsupported_versions() {
         let mut serialized = ModelData {
             meshes: Vec::new(),
@@ -195,7 +225,7 @@ mod tests {
         }
         .to_binary()
         .unwrap();
-        serialized[8..12].copy_from_slice(&2_u32.to_le_bytes());
+        serialized[8..12].copy_from_slice(&3_u32.to_le_bytes());
 
         assert!(
             ModelData::from_binary(&serialized)
