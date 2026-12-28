@@ -11,13 +11,16 @@ pub enum MaterialAlphaMode {
 
 #[derive(Debug, Serialize, Deserialize)]
 pub struct SheenData {
+    #[serde(default)]
     pub color_factor: Option<[f32; 3]>,
+    #[serde(default)]
     pub roughness_factor: Option<f32>,
 }
 
 #[derive(Debug, Serialize, Deserialize)]
 pub struct TransmissionData {
     pub factor: f32,
+    #[serde(default)]
     pub texture: Option<TextureReference>,
 }
 
@@ -26,6 +29,7 @@ pub struct VolumeData {
     pub thickness_factor: f32,
     pub attenuation_distance: f32,
     pub attenuation_color: [f32; 3],
+    #[serde(default)]
     pub thickness_texture: Option<TextureReference>,
 }
 
