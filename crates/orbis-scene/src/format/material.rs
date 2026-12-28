@@ -10,6 +10,26 @@ pub enum MaterialAlphaMode {
 }
 
 #[derive(Debug, Serialize, Deserialize)]
+pub struct SheenData {
+    pub color_factor: Option<[f32; 3]>,
+    pub roughness_factor: Option<f32>,
+}
+
+#[derive(Debug, Serialize, Deserialize)]
+pub struct TransmissionData {
+    pub factor: f32,
+    pub texture: Option<TextureReference>,
+}
+
+#[derive(Debug, Serialize, Deserialize)]
+pub struct VolumeData {
+    pub thickness_factor: f32,
+    pub attenuation_distance: f32,
+    pub attenuation_color: [f32; 3],
+    pub thickness_texture: Option<TextureReference>,
+}
+
+#[derive(Debug, Serialize, Deserialize)]
 pub struct MaterialData {
     pub name: String,
     pub base_color_factor: [f32; 4],
@@ -22,6 +42,14 @@ pub struct MaterialData {
     pub metallic_roughness_texture: Option<TextureReference>,
     pub occlusion_texture: Option<OcclusionTextureData>,
     pub emissive_texture: Option<TextureReference>,
+    #[serde(default)]
+    pub ior: Option<f32>,
+    #[serde(default)]
+    pub sheen: Option<SheenData>,
+    #[serde(default)]
+    pub transmission: Option<TransmissionData>,
+    #[serde(default)]
+    pub volume: Option<VolumeData>,
 }
 
 #[cfg(test)]
@@ -73,6 +101,29 @@ mod tests {
                 tex_coord: 0,
                 transform: None,
             }),
+            ior: Some(1.33),
+            sheen: Some(SheenData {
+                color_factor: Some([0.2, 0.4, 0.6]),
+                roughness_factor: Some(0.35),
+            }),
+            transmission: Some(TransmissionData {
+                factor: 0.8,
+                texture: Some(TextureReference {
+                    texture_index: 7,
+                    tex_coord: 1,
+                    transform: None,
+                }),
+            }),
+            volume: Some(VolumeData {
+                thickness_factor: 0.7,
+                attenuation_distance: 2.5,
+                attenuation_color: [0.9, 0.8, 0.7],
+                thickness_texture: Some(TextureReference {
+                    texture_index: 8,
+                    tex_coord: 0,
+                    transform: None,
+                }),
+            }),
         };
 
         let serialized = ron::to_string(&material).unwrap();
@@ -84,6 +135,18 @@ mod tests {
         assert_eq!(deserialized.roughness_factor, material.roughness_factor);
         assert_eq!(deserialized.metallic_factor, material.metallic_factor);
         assert_eq!(deserialized.emissive_factor, material.emissive_factor);
+        assert_eq!(deserialized.ior, Some(1.33));
+        let sheen = deserialized.sheen.as_ref().unwrap();
+        assert_eq!(sheen.color_factor, Some([0.2, 0.4, 0.6]));
+        assert_eq!(sheen.roughness_factor, Some(0.35));
+        let transmission = deserialized.transmission.as_ref().unwrap();
+        assert_eq!(transmission.factor, 0.8);
+        assert_eq!(transmission.texture.as_ref().unwrap().texture_index, 7);
+        let volume = deserialized.volume.as_ref().unwrap();
+        assert_eq!(volume.thickness_factor, 0.7);
+        assert_eq!(volume.attenuation_distance, 2.5);
+        assert_eq!(volume.attenuation_color, [0.9, 0.8, 0.7]);
+        assert_eq!(volume.thickness_texture.as_ref().unwrap().texture_index, 8);
 
         let base_color = deserialized.base_color_texture.as_ref().unwrap();
         assert_eq!(base_color.texture_index, 2);
