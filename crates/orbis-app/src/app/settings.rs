@@ -201,10 +201,15 @@ fn normalize_recent_path(path: &Path) -> PathBuf {
     };
     let asset_root: PathBuf = asset_root.components().collect();
 
-    // Canonicalize existing paths to account for symlinks. A recent file may
-    // not exist yet, so retain the normalized absolute path when this fails.
-    let absolute_path = fs::canonicalize(&absolute_path).unwrap_or(absolute_path);
-    let asset_root = fs::canonicalize(&asset_root).unwrap_or(asset_root);
+    // Canonicalize both paths together to account for symlinks. If either
+    // path does not exist, compare the lexical absolute paths instead.
+    let (absolute_path, asset_root) = match (
+        fs::canonicalize(&absolute_path),
+        fs::canonicalize(&asset_root),
+    ) {
+        (Ok(absolute_path), Ok(asset_root)) => (absolute_path, asset_root),
+        _ => (absolute_path, asset_root),
+    };
 
     if let Ok(relative) = absolute_path.strip_prefix(&asset_root) {
         relative.to_path_buf()
