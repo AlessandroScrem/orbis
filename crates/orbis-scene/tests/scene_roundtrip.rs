@@ -92,6 +92,31 @@ fn scene_document_can_be_saved_and_loaded_from_file() {
 }
 
 #[test]
+fn scene_document_rejects_legacy_gltf_scene_descriptor() {
+    let path = temporary_path("legacy-gltf-scene");
+    let legacy = r#"{
+        "version": 1,
+        "scenes": [{
+            "path": "../models/cube/cube.gltf",
+            "transform": {
+                "position": [0.0, 0.0, 0.0],
+                "rotation": [0.0, 0.0, 0.0],
+                "scale": [1.0, 1.0, 1.0]
+            }
+        }],
+        "lights": []
+    }"#;
+    std::fs::write(&path, legacy).unwrap();
+
+    assert!(matches!(
+        SceneDocument::load_from_file(&path),
+        Err(SceneFileError::Deserialization(_))
+    ));
+
+    std::fs::remove_file(path).unwrap();
+}
+
+#[test]
 fn scene_document_returns_io_error_when_loading_missing_file() {
     let path = temporary_path("missing");
 
