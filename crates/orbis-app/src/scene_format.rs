@@ -247,7 +247,7 @@ pub(crate) fn to_persistent_model(
     }).collect();
 
     let materials = loaded.materials.iter().map(|material| {
-        let alpha_mode = match material.alpha_mode {
+        let alpha_mode = match &material.alpha_mode {
             AlphaMode::Opaque => MaterialAlphaMode::Opaque,
             AlphaMode::Blend => MaterialAlphaMode::Blend,
             AlphaMode::Mask { .. } => anyhow::bail!(
