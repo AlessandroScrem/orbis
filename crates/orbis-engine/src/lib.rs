@@ -145,19 +145,19 @@ impl<A: Application> Engine<A> {
     }
 }
 
-/// Resolves a runtime asset from the packaged executable or the workspace.
+/// Resolves a runtime asset from packaged assets or the workspace.
 pub fn asset_path(path: impl AsRef<std::path::Path>) -> std::path::PathBuf {
     use std::path::Path;
 
     let path = path.as_ref();
-    let executable_assets = std::env::current_exe()
+    let executable_dir = std::env::current_exe()
         .ok()
-        .and_then(|executable| executable.parent().map(|parent| parent.join("assets")));
+        .and_then(|executable| executable.parent().map(Path::to_path_buf));
+    let executable_assets = executable_dir.as_ref().map(|dir| dir.join("assets"));
 
-    if let Some(asset_path) = executable_assets
-        .as_ref()
-        .map(|assets_dir| assets_dir.join(path))
-        .filter(|asset_path| asset_path.is_file())
+    if let Some(asset_path) = executable_dir
+        .as_deref()
+        .and_then(|dir| packaged_asset_path(path, dir))
     {
         return asset_path;
     }
@@ -178,9 +178,16 @@ pub fn asset_path(path: impl AsRef<std::path::Path>) -> std::path::PathBuf {
     #[cfg(not(debug_assertions))]
     {
         executable_assets
-            .unwrap_or_else(|| std::path::PathBuf::from("assets"))
+            .unwrap_or_else(|| Path::new("assets").to_path_buf())
             .join(path)
     }
+}
+
+fn packaged_asset_path(path: &std::path::Path, executable_dir: &std::path::Path) -> Option<std::path::PathBuf> {
+    executable_dir
+        .ancestors()
+        .map(|directory| directory.join("assets").join(path))
+        .find(|candidate| candidate.is_file())
 }
 
 /// Resolves a path relative to the engine crate directory.
@@ -220,8 +227,39 @@ macro_rules! project_path {
     };
 }
 
-#[cfg(all(test, debug_assertions))]
+#[cfg(test)]
 mod asset_path_tests {
+    use std::{
+        fs,
+        path::{Path, PathBuf},
+        time::{SystemTime, UNIX_EPOCH},
+    };
+
+    #[test]
+    fn resolves_packaged_asset_from_ancestor_assets_directory() {
+        let unique = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .unwrap()
+            .as_nanos();
+        let root = std::env::temp_dir().join(format!(
+            "orbis-asset-path-{}-{unique}",
+            std::process::id()
+        ));
+        let executable_dir = root.join("target/debug");
+        let expected = root.join("target/assets/models/demo-cube.orbis.ron");
+        fs::create_dir_all(expected.parent().unwrap()).unwrap();
+        fs::write(&expected, "()").unwrap();
+
+        let resolved = super::packaged_asset_path(
+            Path::new("models/demo-cube.orbis.ron"),
+            &executable_dir,
+        );
+
+        assert_eq!(resolved, Some(expected.clone()));
+        fs::remove_dir_all(root).unwrap();
+    }
+
+    #[cfg(debug_assertions)]
     #[test]
     fn resolves_runtime_ibl_source_from_workspace_assets() {
         let path = super::asset_path("core/Cannon_Exterior.hdr");
