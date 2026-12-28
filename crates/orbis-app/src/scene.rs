@@ -951,7 +951,9 @@ mod tests {
         };
         let mut world = World::default();
 
-        let entities = spawn_persistent_entities(&persistent_scene, &mut world);
+        let entities =
+            spawn_persistent_entities(&persistent_scene, &mut world, &mut AssetStore::default())
+                .unwrap();
         let entry = world.entry_ref(entities[&entity_id]).unwrap();
         let light = entry
             .get_component::<crate::ecs::components::LightComponent>()
