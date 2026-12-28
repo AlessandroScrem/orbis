@@ -471,7 +471,7 @@ fn persist_model_source(source_path: &Path) -> anyhow::Result<String> {
         return Ok(relative.into());
     }
 
-    if source_path.extension().is_some_and(|extension| extension == "ron") {
+    if source_path.extension().and_then(|extension| extension.to_str()) == Some("ron") {
         let relative = source.to_string();
         let asset = orbis_scene::AssetReference::new(relative.clone())?;
         crate::scene_format::load_persistent_model(&asset)?;
