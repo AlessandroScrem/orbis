@@ -524,7 +524,12 @@ mod tests {
 
         assert!(texture_cache.get(texture_id).is_some());
         assert_eq!(
-            asset_store.textures.get(texture_id).unwrap().cpu_data.as_deref(),
+            asset_store
+                .textures
+                .get(texture_id)
+                .unwrap()
+                .cpu_data
+                .as_deref(),
             Some(&[10, 20, 30, 255][..])
         );
         assert_eq!(asset_store.stats.textures.estimated_bytes, 4);

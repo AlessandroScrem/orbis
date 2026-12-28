@@ -60,7 +60,11 @@ fn scene_document_preserves_entities_hierarchy_and_components_after_roundtrip() 
         Component::Transform(_)
     ));
     match &loaded.scene.entities[1].components[..] {
-        [Component::Mesh(mesh), Component::Light(light), Component::Camera(camera)] => {
+        [
+            Component::Mesh(mesh),
+            Component::Light(light),
+            Component::Camera(camera),
+        ] => {
             assert_eq!(mesh.asset.path(), "models/cube");
             assert_eq!(mesh.submesh_index, 2);
             assert_eq!(light.color, [0.8, 0.6, 0.4]);

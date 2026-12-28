@@ -147,8 +147,7 @@ impl<A: Application> Engine<A> {
 
 /// Resolves an asset under the single canonical assets directory.
 pub fn asset_path(path: impl AsRef<std::path::Path>) -> std::path::PathBuf {
-    let executable = std::env::current_exe()
-        .expect("Failed to locate the Orbis executable");
+    let executable = std::env::current_exe().expect("Failed to locate the Orbis executable");
     let executable_dir = executable
         .parent()
         .expect("Orbis executable has no parent directory");
@@ -221,10 +220,8 @@ mod asset_path_tests {
             .duration_since(UNIX_EPOCH)
             .unwrap()
             .as_nanos();
-        let root = std::env::temp_dir().join(format!(
-            "orbis-asset-path-{}-{unique}",
-            std::process::id()
-        ));
+        let root =
+            std::env::temp_dir().join(format!("orbis-asset-path-{}-{unique}", std::process::id()));
         let workspace_dir = root.join("workspace");
         let executable_dir = root.join("dist");
         let relative = Path::new("models/demo-cube.orbis.ron");
@@ -242,7 +239,10 @@ mod asset_path_tests {
         let distribution_root = super::asset_root(&workspace_dir, &executable_dir, false);
 
         assert_eq!(debug_root.join(relative), workspace_asset);
-        assert_eq!(release_root.join(relative), release_dir.join("assets").join(relative));
+        assert_eq!(
+            release_root.join(relative),
+            release_dir.join("assets").join(relative)
+        );
         assert_eq!(distribution_root.join(relative), packaged_asset);
 
         fs::remove_dir_all(root).unwrap();
@@ -252,7 +252,11 @@ mod asset_path_tests {
     #[test]
     fn resolves_runtime_ibl_source_from_workspace_assets() {
         let path = super::asset_path("core/Cannon_Exterior.hdr");
-        assert!(path.is_file(), "IBL source asset not found: {}", path.display());
+        assert!(
+            path.is_file(),
+            "IBL source asset not found: {}",
+            path.display()
+        );
         assert!(path.starts_with(env!("ORBIS_WORKSPACE_DIR")));
     }
 }

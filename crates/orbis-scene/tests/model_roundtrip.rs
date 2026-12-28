@@ -64,18 +64,29 @@ fn model_data_preserves_asset_data_and_local_references_after_roundtrip() {
     let deserialized: ModelData = ron::from_str(&serialized).unwrap();
 
     assert_eq!(deserialized.meshes.len(), 1);
-    assert_eq!(deserialized.meshes[0].geometry.vertices[0].position, [1.0, 2.0, 3.0]);
+    assert_eq!(
+        deserialized.meshes[0].geometry.vertices[0].position,
+        [1.0, 2.0, 3.0]
+    );
     assert_eq!(deserialized.meshes[0].geometry.indices, vec![0, 1, 2]);
     assert_eq!(deserialized.meshes[0].submeshes[0].material_index, 0);
 
     assert_eq!(deserialized.materials.len(), 1);
     assert_eq!(deserialized.materials[0].name, "Textured");
     assert_eq!(
-        deserialized.materials[0].base_color_texture.as_ref().unwrap().texture_index,
+        deserialized.materials[0]
+            .base_color_texture
+            .as_ref()
+            .unwrap()
+            .texture_index,
         0
     );
     assert_eq!(
-        deserialized.materials[0].normal_texture.as_ref().unwrap().scale,
+        deserialized.materials[0]
+            .normal_texture
+            .as_ref()
+            .unwrap()
+            .scale,
         0.75
     );
 

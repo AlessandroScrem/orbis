@@ -1,6 +1,6 @@
 use serde::{Deserialize, Serialize};
 
-use super::{TextureReference, NormalTextureData, OcclusionTextureData};
+use super::{NormalTextureData, OcclusionTextureData, TextureReference};
 
 #[derive(Debug, Serialize, Deserialize, PartialEq)]
 pub enum MaterialAlphaMode {
@@ -23,7 +23,6 @@ pub struct MaterialData {
     pub occlusion_texture: Option<OcclusionTextureData>,
     pub emissive_texture: Option<TextureReference>,
 }
-
 
 #[cfg(test)]
 mod tests {

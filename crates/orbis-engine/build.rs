@@ -12,7 +12,10 @@ fn main() {
     let workspace_assets = workspace_dir.join("assets");
     let engine_assets = manifest_dir.join("assets");
 
-    println!("cargo:rustc-env=ORBIS_WORKSPACE_DIR={}", workspace_dir.display());
+    println!(
+        "cargo:rustc-env=ORBIS_WORKSPACE_DIR={}",
+        workspace_dir.display()
+    );
     copy_assets_to_target(&workspace_assets);
 
     let out_dir = PathBuf::from(env::var("OUT_DIR").unwrap());
@@ -22,8 +25,14 @@ fn main() {
     let textures = [
         ("WHITE_TEXTURE", engine_assets.join("core/white.png")),
         ("BLACK_TEXTURE", engine_assets.join("core/black.png")),
-        ("LIGHTBULB_TEXTURE", engine_assets.join("core/lightbulb-icon32.png")),
-        ("NORMAL_TEXTURE", engine_assets.join("core/empty_normal.png")),
+        (
+            "LIGHTBULB_TEXTURE",
+            engine_assets.join("core/lightbulb-icon32.png"),
+        ),
+        (
+            "NORMAL_TEXTURE",
+            engine_assets.join("core/empty_normal.png"),
+        ),
     ];
 
     for (var_name, path) in textures {
@@ -75,8 +84,12 @@ fn copy_assets_to_target(source: &Path) {
         return;
     }
 
-    copy_dir_all(source, &target_assets)
-        .unwrap_or_else(|error| panic!("Failed to copy assets beside executable at {}: {error}", target_assets.display()));
+    copy_dir_all(source, &target_assets).unwrap_or_else(|error| {
+        panic!(
+            "Failed to copy assets beside executable at {}: {error}",
+            target_assets.display()
+        )
+    });
 
     fs::write(&marker, "ORBIS assets").unwrap();
 }

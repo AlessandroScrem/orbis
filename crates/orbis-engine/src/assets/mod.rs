@@ -24,7 +24,7 @@ pub use self::loaded_scene::{
     LoadedTransform, TextureInfo,
 };
 pub use self::material_asset::MaterialAsset;
-pub use self::mesh_asset::{MeshAsset, SubMesh, MeshDesc};
+pub use self::mesh_asset::{MeshAsset, MeshDesc, SubMesh};
 pub use self::scene_registration::{RegisteredScene, register_scene};
 pub use self::texture_asset::TextureAsset;
 pub use self::vertexdata::*;

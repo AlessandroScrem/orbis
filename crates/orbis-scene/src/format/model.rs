@@ -48,7 +48,9 @@ impl ModelData {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::{BoundingBox, MaterialAlphaMode, MeshGeometry, MeshSubmesh, MeshVertexData, TextureReference};
+    use crate::{
+        BoundingBox, MaterialAlphaMode, MeshGeometry, MeshSubmesh, MeshVertexData, TextureReference,
+    };
 
     #[test]
     fn model_data_preserves_mesh_material_and_texture_data_in_binary_roundtrip() {
@@ -99,12 +101,25 @@ mod tests {
         let deserialized = ModelData::from_binary(&serialized).unwrap();
 
         assert!(ModelData::is_binary(&serialized));
-        assert_eq!(deserialized.meshes[0].geometry.vertices[0].position, [1.0, 2.0, 3.0]);
+        assert_eq!(
+            deserialized.meshes[0].geometry.vertices[0].position,
+            [1.0, 2.0, 3.0]
+        );
         assert_eq!(deserialized.meshes[0].geometry.indices, vec![0, 1, 2]);
         assert_eq!(deserialized.meshes[0].submeshes[0].material_index, 0);
         assert_eq!(deserialized.materials[0].name, "Binary material");
-        assert_eq!(deserialized.materials[0].base_color_factor, [0.8, 0.7, 0.6, 1.0]);
-        assert_eq!(deserialized.materials[0].base_color_texture.as_ref().unwrap().texture_index, 0);
+        assert_eq!(
+            deserialized.materials[0].base_color_factor,
+            [0.8, 0.7, 0.6, 1.0]
+        );
+        assert_eq!(
+            deserialized.materials[0]
+                .base_color_texture
+                .as_ref()
+                .unwrap()
+                .texture_index,
+            0
+        );
         assert_eq!(deserialized.textures[0].pixels, model.textures[0].pixels);
         assert_eq!(deserialized.textures[0].size, model.textures[0].size);
         assert!(serialized.len() < model.textures[0].pixels.len() + 512);
@@ -121,8 +136,10 @@ mod tests {
         .unwrap();
         serialized[8..12].copy_from_slice(&2_u32.to_le_bytes());
 
-        assert!(ModelData::from_binary(&serialized)
-            .unwrap_err()
-            .contains("Unsupported binary model version"));
+        assert!(
+            ModelData::from_binary(&serialized)
+                .unwrap_err()
+                .contains("Unsupported binary model version")
+        );
     }
 }

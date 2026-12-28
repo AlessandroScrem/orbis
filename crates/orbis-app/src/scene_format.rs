@@ -1,6 +1,9 @@
 use std::path::PathBuf;
 
-use crate::ecs::components::{CameraComponent as RuntimeCameraComponent, LightComponent as RuntimeLightComponent, TransformComponent};
+use crate::ecs::components::{
+    CameraComponent as RuntimeCameraComponent, LightComponent as RuntimeLightComponent,
+    TransformComponent,
+};
 use orbis_engine::BoundingBox as RuntimeBoundingBox;
 use orbis_engine::assets::MeshVertexData as RuntimeMeshVertexData;
 
@@ -26,9 +29,7 @@ pub(crate) fn to_persistent_transform(transform: &TransformComponent) -> orbis_s
     }
 }
 
-pub(crate) fn to_runtime_camera(
-    camera: &orbis_scene::CameraComponent,
-) -> RuntimeCameraComponent {
+pub(crate) fn to_runtime_camera(camera: &orbis_scene::CameraComponent) -> RuntimeCameraComponent {
     RuntimeCameraComponent {
         fov_y: camera.fov_y,
         near: camera.near,
@@ -129,7 +130,6 @@ pub(crate) fn to_loaded_mesh(
     }
 }
 
-
 fn to_loaded_texture_info(
     reference: &orbis_scene::TextureReference,
 ) -> orbis_engine::assets::loaded_scene::TextureInfo {
@@ -138,11 +138,14 @@ fn to_loaded_texture_info(
     TextureInfo {
         image_index: reference.texture_index as usize,
         tex_coord: reference.tex_coord,
-        transform: reference.transform.as_ref().map(|transform| TextureTransform {
-            offset: transform.offset,
-            rotation: transform.rotation,
-            scale: transform.scale,
-        }),
+        transform: reference
+            .transform
+            .as_ref()
+            .map(|transform| TextureTransform {
+                offset: transform.offset,
+                rotation: transform.rotation,
+                scale: transform.scale,
+            }),
     }
 }
 
@@ -176,18 +179,26 @@ pub(crate) fn to_loaded_scene(
             roughness_factor: material.roughness_factor,
             metallic_factor: material.metallic_factor,
             emissive_factor: material.emissive_factor,
-            base_texture: material.base_color_texture.as_ref().map(to_loaded_texture_info),
-            normal_texture: material.normal_texture.as_ref().map(|texture| {
-                (to_loaded_texture_info(&texture.reference), texture.scale)
-            }),
+            base_texture: material
+                .base_color_texture
+                .as_ref()
+                .map(to_loaded_texture_info),
+            normal_texture: material
+                .normal_texture
+                .as_ref()
+                .map(|texture| (to_loaded_texture_info(&texture.reference), texture.scale)),
             metallic_roughness_texture: material
                 .metallic_roughness_texture
                 .as_ref()
                 .map(to_loaded_texture_info),
-            occlusion_texture: material.occlusion_texture.as_ref().map(|texture| {
-                (to_loaded_texture_info(&texture.reference), texture.strength)
-            }),
-            emissive_texture: material.emissive_texture.as_ref().map(to_loaded_texture_info),
+            occlusion_texture: material
+                .occlusion_texture
+                .as_ref()
+                .map(|texture| (to_loaded_texture_info(&texture.reference), texture.strength)),
+            emissive_texture: material
+                .emissive_texture
+                .as_ref()
+                .map(to_loaded_texture_info),
             ..Default::default()
         })
         .collect();
@@ -195,10 +206,12 @@ pub(crate) fn to_loaded_scene(
     let textures = model
         .textures
         .into_iter()
-        .map(|texture| Some(LoadedTexture {
-            pixels: texture.pixels,
-            size: texture.size,
-        }))
+        .map(|texture| {
+            Some(LoadedTexture {
+                pixels: texture.pixels,
+                size: texture.size,
+            })
+        })
         .collect();
 
     LoadedScene {
@@ -209,8 +222,6 @@ pub(crate) fn to_loaded_scene(
         name,
     }
 }
-
-
 
 pub(crate) fn load_persistent_model(
     asset: &AssetReference,
@@ -223,15 +234,26 @@ pub(crate) fn load_persistent_model(
 
     let deserialize_started = std::time::Instant::now();
     let (model, format) = if orbis_scene::ModelData::is_binary(&contents) {
-        (orbis_scene::ModelData::from_binary(&contents).map_err(anyhow::Error::msg)?, "binary")
+        (
+            orbis_scene::ModelData::from_binary(&contents).map_err(anyhow::Error::msg)?,
+            "binary",
+        )
     } else {
         let text = std::str::from_utf8(&contents)?;
         (ron::from_str(text)?, "legacy RON")
     };
     let deserialize_elapsed = deserialize_started.elapsed();
 
-    let texture_bytes: usize = model.textures.iter().map(|texture| texture.pixels.len()).sum();
-    let vertex_count: usize = model.meshes.iter().map(|mesh| mesh.geometry.vertices.len()).sum();
+    let texture_bytes: usize = model
+        .textures
+        .iter()
+        .map(|texture| texture.pixels.len())
+        .sum();
+    let vertex_count: usize = model
+        .meshes
+        .iter()
+        .map(|mesh| mesh.geometry.vertices.len())
+        .sum();
 
     log::debug!(
         "Model load [{format}]: read {:.3} ms | deserialization {:.3} ms | file {:.2} MiB | textures {:.2} MiB ({} images) | {} meshes | {} vertices",
@@ -265,13 +287,14 @@ fn to_persistent_texture_reference(
     orbis_scene::TextureReference {
         texture_index: info.image_index as u32,
         tex_coord: info.tex_coord,
-        transform: info.transform.as_ref().map(|transform| {
-            orbis_scene::TextureTransformData {
+        transform: info
+            .transform
+            .as_ref()
+            .map(|transform| orbis_scene::TextureTransformData {
                 offset: transform.offset,
                 rotation: transform.rotation,
                 scale: transform.scale,
-            }
-        }),
+            }),
     }
 }
 
@@ -283,63 +306,95 @@ pub(crate) fn to_persistent_model(
         MaterialAlphaMode, MaterialData, MeshData, MeshGeometry, MeshSubmesh, TextureData,
     };
 
-    let meshes = loaded.meshes.iter().map(|mesh| MeshData {
-        geometry: MeshGeometry {
-            vertices: mesh.vertices.iter().map(to_persistent_mesh_vertex).collect(),
-            indices: mesh.indices.clone(),
-            bounds: to_persistent_mesh_boundingbox(&mesh.bounds),
-        },
-        submeshes: mesh.submeshes.iter().map(|submesh| MeshSubmesh {
-            index_range: [submesh.index_range.start, submesh.index_range.end],
-            material_index: submesh.material,
-        }).collect(),
-    }).collect();
-
-    let materials = loaded.materials.iter().map(|material| {
-        let alpha_mode = match &material.alpha_mode {
-            AlphaMode::Opaque => MaterialAlphaMode::Opaque,
-            AlphaMode::Blend => MaterialAlphaMode::Blend,
-            AlphaMode::Mask { alpha_cutoff } => {
-                MaterialAlphaMode::Mask { alpha_cutoff: *alpha_cutoff }
+    let meshes = loaded
+        .meshes
+        .iter()
+        .map(|mesh| MeshData {
+            geometry: MeshGeometry {
+                vertices: mesh
+                    .vertices
+                    .iter()
+                    .map(to_persistent_mesh_vertex)
+                    .collect(),
+                indices: mesh.indices.clone(),
+                bounds: to_persistent_mesh_boundingbox(&mesh.bounds),
             },
-        };
-        Ok(MaterialData {
-            name: material.name.clone(),
-            base_color_factor: material.base_color_factor,
-            alpha_mode,
-            roughness_factor: material.roughness_factor,
-            metallic_factor: material.metallic_factor,
-            emissive_factor: material.emissive_factor,
-            base_color_texture: material.base_texture.as_ref().map(to_persistent_texture_reference),
-            normal_texture: material.normal_texture.as_ref().map(|(info, scale)| {
-                orbis_scene::NormalTextureData {
-                    reference: to_persistent_texture_reference(info),
-                    scale: *scale,
-                }
-            }),
-            metallic_roughness_texture: material.metallic_roughness_texture.as_ref()
-                .map(to_persistent_texture_reference),
-            occlusion_texture: material.occlusion_texture.as_ref().map(|(info, strength)| {
-                orbis_scene::OcclusionTextureData {
-                    reference: to_persistent_texture_reference(info),
-                    strength: *strength,
-                }
-            }),
-            emissive_texture: material.emissive_texture.as_ref().map(to_persistent_texture_reference),
+            submeshes: mesh
+                .submeshes
+                .iter()
+                .map(|submesh| MeshSubmesh {
+                    index_range: [submesh.index_range.start, submesh.index_range.end],
+                    material_index: submesh.material,
+                })
+                .collect(),
         })
-    }).collect::<anyhow::Result<Vec<_>>>()?;
+        .collect();
 
-    let textures = loaded.textures.iter().map(|texture| {
-        let texture = texture.as_ref().ok_or_else(|| {
-            anyhow::anyhow!("Cannot persist a texture whose source image failed to load")
-        })?;
-        Ok(TextureData {
-            pixels: texture.pixels.clone(),
-            size: texture.size,
+    let materials = loaded
+        .materials
+        .iter()
+        .map(|material| {
+            let alpha_mode = match &material.alpha_mode {
+                AlphaMode::Opaque => MaterialAlphaMode::Opaque,
+                AlphaMode::Blend => MaterialAlphaMode::Blend,
+                AlphaMode::Mask { alpha_cutoff } => MaterialAlphaMode::Mask {
+                    alpha_cutoff: *alpha_cutoff,
+                },
+            };
+            Ok(MaterialData {
+                name: material.name.clone(),
+                base_color_factor: material.base_color_factor,
+                alpha_mode,
+                roughness_factor: material.roughness_factor,
+                metallic_factor: material.metallic_factor,
+                emissive_factor: material.emissive_factor,
+                base_color_texture: material
+                    .base_texture
+                    .as_ref()
+                    .map(to_persistent_texture_reference),
+                normal_texture: material.normal_texture.as_ref().map(|(info, scale)| {
+                    orbis_scene::NormalTextureData {
+                        reference: to_persistent_texture_reference(info),
+                        scale: *scale,
+                    }
+                }),
+                metallic_roughness_texture: material
+                    .metallic_roughness_texture
+                    .as_ref()
+                    .map(to_persistent_texture_reference),
+                occlusion_texture: material.occlusion_texture.as_ref().map(|(info, strength)| {
+                    orbis_scene::OcclusionTextureData {
+                        reference: to_persistent_texture_reference(info),
+                        strength: *strength,
+                    }
+                }),
+                emissive_texture: material
+                    .emissive_texture
+                    .as_ref()
+                    .map(to_persistent_texture_reference),
+            })
         })
-    }).collect::<anyhow::Result<Vec<_>>>()?;
+        .collect::<anyhow::Result<Vec<_>>>()?;
 
-    Ok(orbis_scene::ModelData { meshes, materials, textures })
+    let textures = loaded
+        .textures
+        .iter()
+        .map(|texture| {
+            let texture = texture.as_ref().ok_or_else(|| {
+                anyhow::anyhow!("Cannot persist a texture whose source image failed to load")
+            })?;
+            Ok(TextureData {
+                pixels: texture.pixels.clone(),
+                size: texture.size,
+            })
+        })
+        .collect::<anyhow::Result<Vec<_>>>()?;
+
+    Ok(orbis_scene::ModelData {
+        meshes,
+        materials,
+        textures,
+    })
 }
 
 #[cfg(test)]
@@ -361,298 +416,297 @@ mod tests {
         assert_eq!(runtime.scale, [2.0, 2.0, 2.0]);
     }
 
-#[test]
-fn runtime_transform_converts_to_persistent_transform() {
-    let runtime = TransformComponent {
-        position: [1.0, 2.0, 3.0],
-        rotation: [0.1, 0.2, 0.3],
-        scale: [2.0, 2.0, 2.0],
-    };
+    #[test]
+    fn runtime_transform_converts_to_persistent_transform() {
+        let runtime = TransformComponent {
+            position: [1.0, 2.0, 3.0],
+            rotation: [0.1, 0.2, 0.3],
+            scale: [2.0, 2.0, 2.0],
+        };
 
-    let persistent = to_persistent_transform(&runtime);
+        let persistent = to_persistent_transform(&runtime);
 
-    assert_eq!(persistent.translation, [1.0, 2.0, 3.0]);
-    assert_eq!(persistent.rotation, [0.1, 0.2, 0.3]);
-    assert_eq!(persistent.scale, [2.0, 2.0, 2.0]);
-}
+        assert_eq!(persistent.translation, [1.0, 2.0, 3.0]);
+        assert_eq!(persistent.rotation, [0.1, 0.2, 0.3]);
+        assert_eq!(persistent.scale, [2.0, 2.0, 2.0]);
+    }
 
-#[test]
-fn persistent_light_converts_to_runtime_light() {
-    let persistent = LightComponent {
-        color: [0.8, 0.6, 0.4],
-        directional: true,
-        cast_shadow: true,
-        frustum: false,
-    };
+    #[test]
+    fn persistent_light_converts_to_runtime_light() {
+        let persistent = LightComponent {
+            color: [0.8, 0.6, 0.4],
+            directional: true,
+            cast_shadow: true,
+            frustum: false,
+        };
 
-    let runtime = to_runtime_light(&persistent);
+        let runtime = to_runtime_light(&persistent);
 
-    assert_eq!(runtime.color, [0.8, 0.6, 0.4]);
-    assert!(runtime.directional);
-    assert!(runtime.cast_shadow);
-    assert!(!runtime.frustum);
-}
+        assert_eq!(runtime.color, [0.8, 0.6, 0.4]);
+        assert!(runtime.directional);
+        assert!(runtime.cast_shadow);
+        assert!(!runtime.frustum);
+    }
 
-#[test]
-fn runtime_light_converts_to_persistent_light() {
-    let runtime = RuntimeLightComponent {
-        color: [0.8, 0.6, 0.4],
-        directional: true,
-        cast_shadow: true,
-        frustum: false,
-    };
+    #[test]
+    fn runtime_light_converts_to_persistent_light() {
+        let runtime = RuntimeLightComponent {
+            color: [0.8, 0.6, 0.4],
+            directional: true,
+            cast_shadow: true,
+            frustum: false,
+        };
 
-    let persistent = to_persistent_light(&runtime);
+        let persistent = to_persistent_light(&runtime);
 
-    assert_eq!(persistent.color, [0.8, 0.6, 0.4]);
-    assert!(persistent.directional);
-    assert!(persistent.cast_shadow);
-    assert!(!persistent.frustum);
-}
+        assert_eq!(persistent.color, [0.8, 0.6, 0.4]);
+        assert!(persistent.directional);
+        assert!(persistent.cast_shadow);
+        assert!(!persistent.frustum);
+    }
 
-#[test]
-fn runtime_mesh_vertex_converts_to_persistent_mesh_vertex() {
-    let runtime = RuntimeMeshVertexData {
-        position: [1.0, 2.0, 3.0],
-        normal: [0.0, 1.0, 0.0],
-        tangent: [1.0, 0.0, 0.0, 1.0],
-        uv: [0.25, 0.75, 0.0, 0.0],
-    };
+    #[test]
+    fn runtime_mesh_vertex_converts_to_persistent_mesh_vertex() {
+        let runtime = RuntimeMeshVertexData {
+            position: [1.0, 2.0, 3.0],
+            normal: [0.0, 1.0, 0.0],
+            tangent: [1.0, 0.0, 0.0, 1.0],
+            uv: [0.25, 0.75, 0.0, 0.0],
+        };
 
-    let persistent = to_persistent_mesh_vertex(&runtime);
+        let persistent = to_persistent_mesh_vertex(&runtime);
 
-    assert_eq!(persistent.position, runtime.position);
-    assert_eq!(persistent.normal, runtime.normal);
-    assert_eq!(persistent.tangent, runtime.tangent);
-    assert_eq!(persistent.uv, runtime.uv);
-}
+        assert_eq!(persistent.position, runtime.position);
+        assert_eq!(persistent.normal, runtime.normal);
+        assert_eq!(persistent.tangent, runtime.tangent);
+        assert_eq!(persistent.uv, runtime.uv);
+    }
 
-#[test]
-fn persistent_mesh_vertex_convert_to_runtime_mesh_vertex() {
-    let persistent = orbis_scene::MeshVertexData {
-        position: [1.0, 2.0, 3.0],
-        normal: [0.0, 1.0, 0.0],
-        tangent: [1.0, 0.0, 0.0, 1.0],
-        uv: [0.25, 0.75, 0.0, 0.0],
-    };
+    #[test]
+    fn persistent_mesh_vertex_convert_to_runtime_mesh_vertex() {
+        let persistent = orbis_scene::MeshVertexData {
+            position: [1.0, 2.0, 3.0],
+            normal: [0.0, 1.0, 0.0],
+            tangent: [1.0, 0.0, 0.0, 1.0],
+            uv: [0.25, 0.75, 0.0, 0.0],
+        };
 
-    let runtime = to_runtime_mesh_vertex(&persistent);
+        let runtime = to_runtime_mesh_vertex(&persistent);
 
-    assert_eq!(runtime.position, persistent.position);
-    assert_eq!(runtime.normal, persistent.normal);
-    assert_eq!(runtime.tangent, persistent.tangent);
-    assert_eq!(runtime.uv, persistent.uv);
-}
+        assert_eq!(runtime.position, persistent.position);
+        assert_eq!(runtime.normal, persistent.normal);
+        assert_eq!(runtime.tangent, persistent.tangent);
+        assert_eq!(runtime.uv, persistent.uv);
+    }
 
-#[test]
-fn runtime_mesh_boundingbox_to_persistent_mesh_boundingbox() {
-    let runtime = RuntimeBoundingBox {
-        min: [1.0, 2.0, 3.0],
-        max: [4.0, 5.0, 6.0],
-    };
+    #[test]
+    fn runtime_mesh_boundingbox_to_persistent_mesh_boundingbox() {
+        let runtime = RuntimeBoundingBox {
+            min: [1.0, 2.0, 3.0],
+            max: [4.0, 5.0, 6.0],
+        };
 
-    let persistent = to_persistent_mesh_boundingbox(&runtime);
+        let persistent = to_persistent_mesh_boundingbox(&runtime);
 
-    assert_eq!(persistent.min, runtime.min);
-    assert_eq!(persistent.max, runtime.max);
-}
+        assert_eq!(persistent.min, runtime.min);
+        assert_eq!(persistent.max, runtime.max);
+    }
 
-#[test]
-fn persistent_mesh_boundingbox_converts_to_runtime_mesh_boundingbox() {
-    let persistent = orbis_scene::BoundingBox {
-        min: [1.0, 2.0, 3.0],
-        max: [4.0, 5.0, 6.0],
-    };
+    #[test]
+    fn persistent_mesh_boundingbox_converts_to_runtime_mesh_boundingbox() {
+        let persistent = orbis_scene::BoundingBox {
+            min: [1.0, 2.0, 3.0],
+            max: [4.0, 5.0, 6.0],
+        };
 
-    let runtime = to_runtime_mesh_boundingbox(&persistent);
+        let runtime = to_runtime_mesh_boundingbox(&persistent);
 
-    assert_eq!(runtime.min, persistent.min);
-    assert_eq!(runtime.max, persistent.max);
-}
+        assert_eq!(runtime.min, persistent.min);
+        assert_eq!(runtime.max, persistent.max);
+    }
 
-#[test]
-fn persistent_mesh_converts_to_loaded_mesh() {
-    let persistent = orbis_scene::MeshData {
-        geometry: orbis_scene::MeshGeometry {
-            vertices: vec![
-                orbis_scene::MeshVertexData {
-                    position: [0.0, 0.0, 0.0],
-                    normal: [0.0, 1.0, 0.0],
-                    tangent: [1.0, 0.0, 0.0, 1.0],
-                    uv: [0.0, 0.0, 0.0, 0.0],
-                },
-                orbis_scene::MeshVertexData {
-                    position: [1.0, 0.0, 0.0],
-                    normal: [0.0, 1.0, 0.0],
-                    tangent: [1.0, 0.0, 0.0, 1.0],
-                    uv: [1.0, 0.0, 0.0, 0.0],
-                },
-                orbis_scene::MeshVertexData {
-                    position: [0.0, 1.0, 0.0],
-                    normal: [0.0, 1.0, 0.0],
-                    tangent: [1.0, 0.0, 0.0, 1.0],
-                    uv: [0.0, 1.0, 0.0, 0.0],
-                },
-            ],
-            indices: vec![0, 1, 2],
-            bounds: orbis_scene::BoundingBox {
-                min: [0.0, 0.0, 0.0],
-                max: [1.0, 1.0, 0.0],
-            },
-        },
-        submeshes: vec![orbis_scene::MeshSubmesh {
-            index_range: [0, 3],
-            material_index: 2,
-        }],
-    };
-
-    let loaded = to_loaded_mesh(&persistent, "test-mesh".into());
-
-    assert_eq!(loaded.name, "test-mesh");
-    assert_eq!(loaded.vertices.len(), 3);
-    assert_eq!(loaded.vertices[1].position, [1.0, 0.0, 0.0]);
-    assert_eq!(loaded.indices, vec![0, 1, 2]);
-    assert_eq!(loaded.bounds.min, [0.0, 0.0, 0.0]);
-    assert_eq!(loaded.bounds.max, [1.0, 1.0, 0.0]);
-    assert_eq!(loaded.submeshes.len(), 1);
-    assert_eq!(loaded.submeshes[0].index_range, 0..3);
-    assert_eq!(loaded.submeshes[0].material, 2);
-}
-
-#[test]
-fn asset_reference_resolves_relative_to_assets_directory() {
-    let asset = AssetReference::new("models/cube/cube.gltf").unwrap();
-
-    let path = resolve_asset_reference(&asset);
-
-    assert!(path.is_file(), "Asset not found: {}", path.display());
-}
-
-
-#[test]
-fn persistent_model_converts_to_loaded_scene_preserving_local_references() {
-    let model = orbis_scene::ModelData {
-        meshes: vec![orbis_scene::MeshData {
+    #[test]
+    fn persistent_mesh_converts_to_loaded_mesh() {
+        let persistent = orbis_scene::MeshData {
             geometry: orbis_scene::MeshGeometry {
-                vertices: vec![orbis_scene::MeshVertexData {
-                    position: [1.0, 2.0, 3.0],
-                    normal: [0.0, 1.0, 0.0],
-                    tangent: [1.0, 0.0, 0.0, 1.0],
-                    uv: [0.5, 0.25, 0.0, 0.0],
-                }],
+                vertices: vec![
+                    orbis_scene::MeshVertexData {
+                        position: [0.0, 0.0, 0.0],
+                        normal: [0.0, 1.0, 0.0],
+                        tangent: [1.0, 0.0, 0.0, 1.0],
+                        uv: [0.0, 0.0, 0.0, 0.0],
+                    },
+                    orbis_scene::MeshVertexData {
+                        position: [1.0, 0.0, 0.0],
+                        normal: [0.0, 1.0, 0.0],
+                        tangent: [1.0, 0.0, 0.0, 1.0],
+                        uv: [1.0, 0.0, 0.0, 0.0],
+                    },
+                    orbis_scene::MeshVertexData {
+                        position: [0.0, 1.0, 0.0],
+                        normal: [0.0, 1.0, 0.0],
+                        tangent: [1.0, 0.0, 0.0, 1.0],
+                        uv: [0.0, 1.0, 0.0, 0.0],
+                    },
+                ],
                 indices: vec![0, 1, 2],
                 bounds: orbis_scene::BoundingBox {
-                    min: [0.0; 3],
-                    max: [1.0; 3],
+                    min: [0.0, 0.0, 0.0],
+                    max: [1.0, 1.0, 0.0],
                 },
             },
             submeshes: vec![orbis_scene::MeshSubmesh {
                 index_range: [0, 3],
-                material_index: 0,
+                material_index: 2,
             }],
-        }],
-        materials: vec![orbis_scene::MaterialData {
-            name: "TestMaterial".into(),
-            base_color_factor: [0.8, 0.7, 0.6, 1.0],
-            alpha_mode: orbis_scene::MaterialAlphaMode::Blend,
-            roughness_factor: 0.4,
-            metallic_factor: 0.2,
-            emissive_factor: [0.1, 0.2, 0.3],
-            base_color_texture: Some(orbis_scene::TextureReference {
-                texture_index: 0,
-                tex_coord: 1,
-                transform: Some(orbis_scene::TextureTransformData {
-                    offset: [0.25, 0.5],
-                    rotation: 1.0,
-                    scale: [2.0, 3.0],
-                }),
-            }),
-            normal_texture: Some(orbis_scene::NormalTextureData {
-                reference: orbis_scene::TextureReference {
-                    texture_index: 1,
-                    tex_coord: 0,
-                    transform: None,
-                },
-                scale: 0.75,
-            }),
-            metallic_roughness_texture: Some(orbis_scene::TextureReference {
-                texture_index: 2,
-                tex_coord: 1,
-                transform: None,
-            }),
-            occlusion_texture: Some(orbis_scene::OcclusionTextureData {
-                reference: orbis_scene::TextureReference {
-                    texture_index: 3,
-                    tex_coord: 0,
-                    transform: None,
-                },
-                strength: 0.6,
-            }),
-            emissive_texture: Some(orbis_scene::TextureReference {
-                texture_index: 4,
-                tex_coord: 1,
-                transform: None,
-            }),
-        }],
-        textures: (0..5)
-            .map(|index| orbis_scene::TextureData {
-                pixels: vec![index as u8, 128, 64, 255],
-                size: (1, 1),
-            })
-            .collect(),
-    };
+        };
 
-    let loaded = to_loaded_scene(model, "test-model".into());
+        let loaded = to_loaded_mesh(&persistent, "test-mesh".into());
 
-    assert_eq!(loaded.name, "test-model");
-    assert_eq!(loaded.meshes.len(), 1);
-    assert_eq!(loaded.meshes[0].name, "test-model/mesh_0");
-    assert_eq!(loaded.meshes[0].indices, vec![0, 1, 2]);
-    assert_eq!(loaded.meshes[0].submeshes[0].material, 0);
-
-    assert_eq!(loaded.materials.len(), 1);
-    assert_eq!(loaded.materials[0].name, "TestMaterial");
-    assert_eq!(loaded.materials[0].base_color_factor, [0.8, 0.7, 0.6, 1.0]);
-    assert!(matches!(
-        loaded.materials[0].alpha_mode,
-        orbis_engine::assets::loaded_scene::AlphaMode::Blend
-    ));
-
-    let material = &loaded.materials[0];
-
-    let base_color = material.base_texture.as_ref().unwrap();
-    assert_eq!(base_color.image_index, 0);
-    assert_eq!(base_color.tex_coord, 1);
-    let transform = base_color.transform.as_ref().unwrap();
-    assert_eq!(transform.offset, [0.25, 0.5]);
-    assert_eq!(transform.rotation, 1.0);
-    assert_eq!(transform.scale, [2.0, 3.0]);
-
-    let (normal, normal_scale) = material.normal_texture.as_ref().unwrap();
-    assert_eq!(normal.image_index, 1);
-    assert_eq!(normal.tex_coord, 0);
-    assert_eq!(*normal_scale, 0.75);
-
-    let metallic_roughness = material.metallic_roughness_texture.as_ref().unwrap();
-    assert_eq!(metallic_roughness.image_index, 2);
-    assert_eq!(metallic_roughness.tex_coord, 1);
-
-    let (occlusion, occlusion_strength) = material.occlusion_texture.as_ref().unwrap();
-    assert_eq!(occlusion.image_index, 3);
-    assert_eq!(occlusion.tex_coord, 0);
-    assert_eq!(*occlusion_strength, 0.6);
-
-    let emissive = material.emissive_texture.as_ref().unwrap();
-    assert_eq!(emissive.image_index, 4);
-    assert_eq!(emissive.tex_coord, 1);
-
-    assert_eq!(loaded.textures.len(), 5);
-    for (index, texture) in loaded.textures.iter().enumerate() {
-        let texture = texture.as_ref().unwrap();
-        assert_eq!(texture.size, (1, 1));
-        assert_eq!(texture.pixels, &[index as u8, 128, 64, 255]);
+        assert_eq!(loaded.name, "test-mesh");
+        assert_eq!(loaded.vertices.len(), 3);
+        assert_eq!(loaded.vertices[1].position, [1.0, 0.0, 0.0]);
+        assert_eq!(loaded.indices, vec![0, 1, 2]);
+        assert_eq!(loaded.bounds.min, [0.0, 0.0, 0.0]);
+        assert_eq!(loaded.bounds.max, [1.0, 1.0, 0.0]);
+        assert_eq!(loaded.submeshes.len(), 1);
+        assert_eq!(loaded.submeshes[0].index_range, 0..3);
+        assert_eq!(loaded.submeshes[0].material, 2);
     }
-}
+
+    #[test]
+    fn asset_reference_resolves_relative_to_assets_directory() {
+        let asset = AssetReference::new("models/cube/cube.gltf").unwrap();
+
+        let path = resolve_asset_reference(&asset);
+
+        assert!(path.is_file(), "Asset not found: {}", path.display());
+    }
+
+    #[test]
+    fn persistent_model_converts_to_loaded_scene_preserving_local_references() {
+        let model = orbis_scene::ModelData {
+            meshes: vec![orbis_scene::MeshData {
+                geometry: orbis_scene::MeshGeometry {
+                    vertices: vec![orbis_scene::MeshVertexData {
+                        position: [1.0, 2.0, 3.0],
+                        normal: [0.0, 1.0, 0.0],
+                        tangent: [1.0, 0.0, 0.0, 1.0],
+                        uv: [0.5, 0.25, 0.0, 0.0],
+                    }],
+                    indices: vec![0, 1, 2],
+                    bounds: orbis_scene::BoundingBox {
+                        min: [0.0; 3],
+                        max: [1.0; 3],
+                    },
+                },
+                submeshes: vec![orbis_scene::MeshSubmesh {
+                    index_range: [0, 3],
+                    material_index: 0,
+                }],
+            }],
+            materials: vec![orbis_scene::MaterialData {
+                name: "TestMaterial".into(),
+                base_color_factor: [0.8, 0.7, 0.6, 1.0],
+                alpha_mode: orbis_scene::MaterialAlphaMode::Blend,
+                roughness_factor: 0.4,
+                metallic_factor: 0.2,
+                emissive_factor: [0.1, 0.2, 0.3],
+                base_color_texture: Some(orbis_scene::TextureReference {
+                    texture_index: 0,
+                    tex_coord: 1,
+                    transform: Some(orbis_scene::TextureTransformData {
+                        offset: [0.25, 0.5],
+                        rotation: 1.0,
+                        scale: [2.0, 3.0],
+                    }),
+                }),
+                normal_texture: Some(orbis_scene::NormalTextureData {
+                    reference: orbis_scene::TextureReference {
+                        texture_index: 1,
+                        tex_coord: 0,
+                        transform: None,
+                    },
+                    scale: 0.75,
+                }),
+                metallic_roughness_texture: Some(orbis_scene::TextureReference {
+                    texture_index: 2,
+                    tex_coord: 1,
+                    transform: None,
+                }),
+                occlusion_texture: Some(orbis_scene::OcclusionTextureData {
+                    reference: orbis_scene::TextureReference {
+                        texture_index: 3,
+                        tex_coord: 0,
+                        transform: None,
+                    },
+                    strength: 0.6,
+                }),
+                emissive_texture: Some(orbis_scene::TextureReference {
+                    texture_index: 4,
+                    tex_coord: 1,
+                    transform: None,
+                }),
+            }],
+            textures: (0..5)
+                .map(|index| orbis_scene::TextureData {
+                    pixels: vec![index as u8, 128, 64, 255],
+                    size: (1, 1),
+                })
+                .collect(),
+        };
+
+        let loaded = to_loaded_scene(model, "test-model".into());
+
+        assert_eq!(loaded.name, "test-model");
+        assert_eq!(loaded.meshes.len(), 1);
+        assert_eq!(loaded.meshes[0].name, "test-model/mesh_0");
+        assert_eq!(loaded.meshes[0].indices, vec![0, 1, 2]);
+        assert_eq!(loaded.meshes[0].submeshes[0].material, 0);
+
+        assert_eq!(loaded.materials.len(), 1);
+        assert_eq!(loaded.materials[0].name, "TestMaterial");
+        assert_eq!(loaded.materials[0].base_color_factor, [0.8, 0.7, 0.6, 1.0]);
+        assert!(matches!(
+            loaded.materials[0].alpha_mode,
+            orbis_engine::assets::loaded_scene::AlphaMode::Blend
+        ));
+
+        let material = &loaded.materials[0];
+
+        let base_color = material.base_texture.as_ref().unwrap();
+        assert_eq!(base_color.image_index, 0);
+        assert_eq!(base_color.tex_coord, 1);
+        let transform = base_color.transform.as_ref().unwrap();
+        assert_eq!(transform.offset, [0.25, 0.5]);
+        assert_eq!(transform.rotation, 1.0);
+        assert_eq!(transform.scale, [2.0, 3.0]);
+
+        let (normal, normal_scale) = material.normal_texture.as_ref().unwrap();
+        assert_eq!(normal.image_index, 1);
+        assert_eq!(normal.tex_coord, 0);
+        assert_eq!(*normal_scale, 0.75);
+
+        let metallic_roughness = material.metallic_roughness_texture.as_ref().unwrap();
+        assert_eq!(metallic_roughness.image_index, 2);
+        assert_eq!(metallic_roughness.tex_coord, 1);
+
+        let (occlusion, occlusion_strength) = material.occlusion_texture.as_ref().unwrap();
+        assert_eq!(occlusion.image_index, 3);
+        assert_eq!(occlusion.tex_coord, 0);
+        assert_eq!(*occlusion_strength, 0.6);
+
+        let emissive = material.emissive_texture.as_ref().unwrap();
+        assert_eq!(emissive.image_index, 4);
+        assert_eq!(emissive.tex_coord, 1);
+
+        assert_eq!(loaded.textures.len(), 5);
+        for (index, texture) in loaded.textures.iter().enumerate() {
+            let texture = texture.as_ref().unwrap();
+            assert_eq!(texture.size, (1, 1));
+            assert_eq!(texture.pixels, &[index as u8, 128, 64, 255]);
+        }
+    }
 
     #[test]
     fn demo_cube_loaded_scene_converts_to_persistent_model_without_external_references() {
@@ -666,7 +720,11 @@ fn persistent_model_converts_to_loaded_scene_preserving_local_references() {
         assert_eq!(model.materials.len(), 1);
         assert_eq!(model.materials[0].name, "Demo cube material");
         assert_eq!(
-            model.materials[0].base_color_texture.as_ref().unwrap().texture_index,
+            model.materials[0]
+                .base_color_texture
+                .as_ref()
+                .unwrap()
+                .texture_index,
             0
         );
         assert_eq!(model.textures.len(), 1);
@@ -681,7 +739,9 @@ fn persistent_model_converts_to_loaded_scene_preserving_local_references() {
         let path = resolve_asset_reference(&asset);
 
         save_persistent_model(&model, &path).unwrap();
-        assert!(orbis_scene::ModelData::is_binary(&std::fs::read(&path).unwrap()));
+        assert!(orbis_scene::ModelData::is_binary(
+            &std::fs::read(&path).unwrap()
+        ));
         let loaded = load_persistent_model(&asset).unwrap();
         std::fs::remove_file(&path).unwrap();
 
@@ -695,7 +755,10 @@ fn persistent_model_converts_to_loaded_scene_preserving_local_references() {
     #[test]
     fn persistent_model_loader_keeps_legacy_ron_compatibility() {
         let legacy_ron = "(meshes:[],materials:[],textures:[(pixels:[255,0,127,255],size:(1,1))])";
-        let relative_path = format!("models/orbis-legacy-test-{}.orbis.ron", uuid::Uuid::new_v4());
+        let relative_path = format!(
+            "models/orbis-legacy-test-{}.orbis.ron",
+            uuid::Uuid::new_v4()
+        );
         let asset = AssetReference::new(relative_path).unwrap();
         let path = resolve_asset_reference(&asset);
         std::fs::create_dir_all(path.parent().unwrap()).unwrap();
@@ -707,5 +770,4 @@ fn persistent_model_converts_to_loaded_scene_preserving_local_references() {
         assert_eq!(loaded.textures[0].size, (1, 1));
         std::fs::remove_file(path).unwrap();
     }
-
 }

@@ -118,9 +118,12 @@ impl Scene {
             if !visited.insert(entity) {
                 continue;
             }
-            let entry = self.world.entry_ref(entity)
+            let entry = self
+                .world
+                .entry_ref(entity)
                 .map_err(|_| anyhow::anyhow!("Scene hierarchy contains a missing entity"))?;
-            let hierarchy = entry.get_component::<HierarchyComponent>()
+            let hierarchy = entry
+                .get_component::<HierarchyComponent>()
                 .map_err(|_| anyhow::anyhow!("Scene entity has no hierarchy component"))?;
             pending.extend(hierarchy.children.iter().copied());
             ordered.push(entity);
@@ -129,7 +132,10 @@ impl Scene {
         let mut ids = HashMap::with_capacity(ordered.len());
         for entity in ordered.iter().copied() {
             let existing = self.world.entry_ref(entity).ok().and_then(|entry| {
-                entry.get_component::<PersistentIdComponent>().ok().map(|component| component.id)
+                entry
+                    .get_component::<PersistentIdComponent>()
+                    .ok()
+                    .map(|component| component.id)
             });
             let id = existing.unwrap_or_else(Uuid::new_v4);
             if existing.is_none()
@@ -143,13 +149,18 @@ impl Scene {
         let mut entities = Vec::with_capacity(ordered.len());
 
         for runtime_entity in ordered {
-            let entry = self.world.entry_ref(runtime_entity)
+            let entry = self
+                .world
+                .entry_ref(runtime_entity)
                 .map_err(|_| anyhow::anyhow!("Scene hierarchy contains a missing entity"))?;
-            let tag = entry.get_component::<TagComponent>()
+            let tag = entry
+                .get_component::<TagComponent>()
                 .map_err(|_| anyhow::anyhow!("Scene entity has no tag component"))?;
-            let transform = entry.get_component::<TransformComponent>()
+            let transform = entry
+                .get_component::<TransformComponent>()
                 .map_err(|_| anyhow::anyhow!("Scene entity has no transform component"))?;
-            let hierarchy = entry.get_component::<HierarchyComponent>()
+            let hierarchy = entry
+                .get_component::<HierarchyComponent>()
                 .map_err(|_| anyhow::anyhow!("Scene entity has no hierarchy component"))?;
 
             let mut components = vec![orbis_scene::Component::Transform(
@@ -157,8 +168,13 @@ impl Scene {
             )];
 
             if let Ok(mesh_component) = entry.get_component::<MeshComponent>() {
-                let mesh_asset = asset_store.meshes.get(mesh_component.handle)
-                    .ok_or_else(|| anyhow::anyhow!("Scene entity references a missing mesh asset"))?;
+                let mesh_asset =
+                    asset_store
+                        .meshes
+                        .get(mesh_component.handle)
+                        .ok_or_else(|| {
+                            anyhow::anyhow!("Scene entity references a missing mesh asset")
+                        })?;
                 let orbis_engine::assets::mesh_asset::MeshSource::File {
                     path: source_path,
                     submesh_index,
@@ -188,11 +204,14 @@ impl Scene {
                 ));
             }
 
-            let parent = hierarchy.parent.map(|parent| {
-                ids.get(&parent).copied().ok_or_else(|| {
-                    anyhow::anyhow!("Scene entity parent is not part of the hierarchy")
+            let parent = hierarchy
+                .parent
+                .map(|parent| {
+                    ids.get(&parent).copied().ok_or_else(|| {
+                        anyhow::anyhow!("Scene entity parent is not part of the hierarchy")
+                    })
                 })
-            }).transpose()?;
+                .transpose()?;
 
             entities.push(orbis_scene::Entity {
                 id: ids[&runtime_entity],
@@ -203,7 +222,11 @@ impl Scene {
         }
 
         let mut document = orbis_scene::SceneDocument::new(
-            filename.as_ref().file_stem().and_then(|name| name.to_str()).unwrap_or("Scene"),
+            filename
+                .as_ref()
+                .file_stem()
+                .and_then(|name| name.to_str())
+                .unwrap_or("Scene"),
         );
         document.scene.entities = entities;
         document.save_to_file(&filename)?;
@@ -362,10 +385,9 @@ fn spawn_persistent_entities(
                     for id in registered_roots.drain(..) {
                         asset_store.release(id.into());
                     }
-                    return Err(error.context(format!(
-                        "Failed to load model asset '{}'",
-                        asset_path
-                    )));
+                    return Err(
+                        error.context(format!("Failed to load model asset '{}'", asset_path))
+                    );
                 }
             };
             log::debug!(
@@ -536,7 +558,10 @@ fn persist_model_source(source_path: &Path) -> anyhow::Result<String> {
         return Ok(relative.into());
     }
 
-    match source_path.extension().and_then(|extension| extension.to_str()) {
+    match source_path
+        .extension()
+        .and_then(|extension| extension.to_str())
+    {
         Some("orbis") => {
             let relative = source.to_string();
             let asset = orbis_scene::AssetReference::new(relative.clone())?;
@@ -550,7 +575,10 @@ fn persist_model_source(source_path: &Path) -> anyhow::Result<String> {
             let relative = if let Some(stem) = source.strip_suffix(".orbis.ron") {
                 format!("{stem}.orbis")
             } else {
-                source_path.with_extension("orbis").to_string_lossy().to_string()
+                source_path
+                    .with_extension("orbis")
+                    .to_string_lossy()
+                    .to_string()
             };
             let asset = orbis_scene::AssetReference::new(relative.clone())?;
             crate::scene_format::save_persistent_model(
@@ -562,15 +590,22 @@ fn persist_model_source(source_path: &Path) -> anyhow::Result<String> {
         _ => {}
     }
 
-    let loaded = load_gltf(source_path)
-        .ok_or_else(|| anyhow::anyhow!("Failed to reload imported model '{}'", source_path.display()))?;
+    let loaded = load_gltf(source_path).ok_or_else(|| {
+        anyhow::anyhow!(
+            "Failed to reload imported model '{}'",
+            source_path.display()
+        )
+    })?;
     let model = crate::scene_format::to_persistent_model(&loaded)?;
 
     use std::hash::{Hash, Hasher};
     let mut hasher = std::collections::hash_map::DefaultHasher::new();
     source_path.to_string_lossy().hash(&mut hasher);
     let hash = hasher.finish();
-    let stem = source_path.file_stem().and_then(|name| name.to_str()).unwrap_or("model");
+    let stem = source_path
+        .file_stem()
+        .and_then(|name| name.to_str())
+        .unwrap_or("model");
     let relative = format!("models/{stem}-{hash:016x}.orbis");
     let asset = orbis_scene::AssetReference::new(relative.clone())?;
     crate::scene_format::save_persistent_model(
@@ -846,7 +881,6 @@ pub(crate) fn spawn_demo_cube(
     transform: TransformComponent,
 ) {
     spawn_scene(world, demo_cube_scene(), asset_store, transform);
-
 }
 
 #[cfg(test)]
@@ -956,20 +990,19 @@ mod tests {
         let child_id = child.id;
         child.parent = Some(root_id);
 
-        root.components.push(orbis_scene::Component::Transform(
-            orbis_scene::Transform {
+        root.components
+            .push(orbis_scene::Component::Transform(orbis_scene::Transform {
                 translation: [1.0, 2.0, 3.0],
                 rotation: [0.1, 0.2, 0.3],
                 scale: [2.0, 2.0, 2.0],
-            },
-        ));
-        child.components.push(orbis_scene::Component::Transform(
-            orbis_scene::Transform {
+            }));
+        child
+            .components
+            .push(orbis_scene::Component::Transform(orbis_scene::Transform {
                 translation: [4.0, 5.0, 6.0],
                 rotation: [0.4, 0.5, 0.6],
                 scale: [1.0, 1.0, 1.0],
-            },
-        ));
+            }));
 
         let persistent_scene = orbis_scene::Scene {
             name: "Test scene".into(),
@@ -977,7 +1010,9 @@ mod tests {
         };
         let mut world = World::default();
 
-        let entities = spawn_persistent_entities(&persistent_scene, &mut world, &mut AssetStore::default()).unwrap();
+        let entities =
+            spawn_persistent_entities(&persistent_scene, &mut world, &mut AssetStore::default())
+                .unwrap();
 
         let root_entity = entities[&root_id];
         let child_entity = entities[&child_id];
@@ -1004,18 +1039,17 @@ mod tests {
         assert!(child_hierarchy.children.is_empty());
     }
 
-
     #[test]
     fn persistent_scene_entities_rebuild_runtime_lights() {
         let mut entity = orbis_scene::Entity::new("Directional light");
-        entity.components.push(orbis_scene::Component::Light(
-            orbis_scene::LightComponent {
+        entity
+            .components
+            .push(orbis_scene::Component::Light(orbis_scene::LightComponent {
                 color: [0.8, 0.6, 0.4],
                 directional: true,
                 cast_shadow: true,
                 frustum: false,
-            },
-        ));
+            }));
         let entity_id = entity.id;
         let persistent_scene = orbis_scene::Scene {
             name: "Lighting scene".into(),
@@ -1037,7 +1071,6 @@ mod tests {
         assert!(!light.frustum);
     }
 
-
     #[test]
     fn persistent_scene_rebuilds_cube_mesh_from_model_asset() {
         let model = crate::scene_format::to_persistent_model(&demo_cube_scene()).unwrap();
@@ -1048,20 +1081,20 @@ mod tests {
 
         let mut entity = orbis_scene::Entity::new("Persistent Cube");
         let entity_id = entity.id;
-        entity.components.push(orbis_scene::Component::Mesh(
-            orbis_scene::MeshComponent {
+        entity
+            .components
+            .push(orbis_scene::Component::Mesh(orbis_scene::MeshComponent {
                 asset,
                 submesh_index: 0,
-            },
-        ));
+            }));
         let mut second_entity = orbis_scene::Entity::new("Persistent Cube Instance");
         let second_entity_id = second_entity.id;
-        second_entity.components.push(orbis_scene::Component::Mesh(
-            orbis_scene::MeshComponent {
+        second_entity
+            .components
+            .push(orbis_scene::Component::Mesh(orbis_scene::MeshComponent {
                 asset: orbis_scene::AssetReference::new(relative_path).unwrap(),
                 submesh_index: 0,
-            },
-        ));
+            }));
         let persistent_scene = orbis_scene::Scene {
             name: "Persistent cube scene".into(),
             entities: vec![entity, second_entity],
@@ -1099,7 +1132,6 @@ mod tests {
         assert!(asset_store.textures.get(texture_id).is_some());
     }
 
-
     #[test]
     fn demo_cube_scene_saves_and_reloads_with_mesh_material_texture_and_transform() {
         let scene_path = std::env::temp_dir().join(format!(
@@ -1116,7 +1148,9 @@ mod tests {
         };
 
         spawn_demo_cube(&mut scene.world, &mut asset_store, transform.clone());
-        scene.save_persistent_scene(&scene_path, &asset_store).unwrap();
+        scene
+            .save_persistent_scene(&scene_path, &asset_store)
+            .unwrap();
         let first_document = orbis_scene::SceneDocument::load_from_file(&scene_path).unwrap();
         let persistent_id = first_document.scene.entities[0].id;
 
@@ -1131,9 +1165,20 @@ mod tests {
         assert!(asset_store.materials.is_empty());
         assert!(asset_store.textures.is_empty());
 
-        scene.open_persistent_scene(&scene_path, orbis_scene::SceneDocument::load_from_file(&scene_path).unwrap(), &mut asset_store).unwrap();
+        scene
+            .open_persistent_scene(
+                &scene_path,
+                orbis_scene::SceneDocument::load_from_file(&scene_path).unwrap(),
+                &mut asset_store,
+            )
+            .unwrap();
 
-        let mut query = <(&MeshComponent, &TagComponent, &TransformComponent, &SceneComponent)>::query();
+        let mut query = <(
+            &MeshComponent,
+            &TagComponent,
+            &TransformComponent,
+            &SceneComponent,
+        )>::query();
         let entities: Vec<_> = query.iter(&scene.world).collect();
         assert_eq!(entities.len(), 1);
         let (mesh_component, tag, loaded_transform, scene_component) = entities[0];
@@ -1141,18 +1186,35 @@ mod tests {
         assert_eq!(loaded_transform.position, transform.position);
         assert_eq!(loaded_transform.rotation, transform.rotation);
         assert_eq!(loaded_transform.scale, transform.scale);
-        assert_eq!(scene_component.path, scene_path.file_stem().unwrap().to_string_lossy().to_string());
+        assert_eq!(
+            scene_component.path,
+            scene_path
+                .file_stem()
+                .unwrap()
+                .to_string_lossy()
+                .to_string()
+        );
 
         let mesh = asset_store.meshes.get(mesh_component.handle).unwrap();
         assert_eq!(mesh.desc.vertices.len(), 24);
         assert_eq!(mesh.desc.indices.len(), 36);
         let material_id = mesh.desc.submeshes[0].material;
         let material = asset_store.materials.get(material_id).unwrap();
-        let texture_id = material.desc.texture(MaterialTextureSlot::BaseColor).unwrap();
+        let texture_id = material
+            .desc
+            .texture(MaterialTextureSlot::BaseColor)
+            .unwrap();
         let texture = asset_store.textures.get(texture_id).unwrap();
-        assert!(texture.cpu_data.as_ref().is_some_and(|pixels| !pixels.is_empty()));
+        assert!(
+            texture
+                .cpu_data
+                .as_ref()
+                .is_some_and(|pixels| !pixels.is_empty())
+        );
 
-        scene.save_persistent_scene(&scene_path, &asset_store).unwrap();
+        scene
+            .save_persistent_scene(&scene_path, &asset_store)
+            .unwrap();
         let second_document = orbis_scene::SceneDocument::load_from_file(&scene_path).unwrap();
         assert_eq!(second_document.scene.entities[0].id, persistent_id);
 
@@ -1160,7 +1222,6 @@ mod tests {
         let _ = std::fs::remove_file(scene_path);
         let _ = std::fs::remove_file(model_path);
     }
-
 
     #[test]
     fn persistent_scene_entities_rebuild_runtime_cameras() {
@@ -1195,17 +1256,14 @@ mod tests {
             "orbis-invalid-model-scene-{}.ron",
             uuid::Uuid::new_v4()
         ));
-        let missing_model = format!(
-            "models/missing-model-{}.orbis.ron",
-            uuid::Uuid::new_v4()
-        );
+        let missing_model = format!("models/missing-model-{}.orbis.ron", uuid::Uuid::new_v4());
         let mut entity = orbis_scene::Entity::new("Missing model");
-        entity.components.push(orbis_scene::Component::Mesh(
-            orbis_scene::MeshComponent {
+        entity
+            .components
+            .push(orbis_scene::Component::Mesh(orbis_scene::MeshComponent {
                 asset: orbis_scene::AssetReference::new(missing_model).unwrap(),
                 submesh_index: 0,
-            },
-        ));
+            }));
         let mut document = orbis_scene::SceneDocument::new("Invalid model scene");
         document.scene.entities.push(entity);
         document.save_to_file(&scene_path).unwrap();
@@ -1224,7 +1282,10 @@ mod tests {
         assert!(result.is_err());
         let mut query = <&TagComponent>::query();
         assert_eq!(
-            query.iter(&scene.world).map(|tag| tag.name.as_str()).collect::<Vec<_>>(),
+            query
+                .iter(&scene.world)
+                .map(|tag| tag.name.as_str())
+                .collect::<Vec<_>>(),
             vec!["Demo Cube"]
         );
 
@@ -1258,5 +1319,4 @@ mod tests {
         std::fs::remove_file(legacy_path).unwrap();
         std::fs::remove_file(binary_path).unwrap();
     }
-
 }

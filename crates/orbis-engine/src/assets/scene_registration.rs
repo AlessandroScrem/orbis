@@ -370,7 +370,6 @@ fn validate_scene(
     true
 }
 
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -428,8 +427,14 @@ mod tests {
         assert_eq!(asset_store.textures.len(), 1);
 
         let mesh = asset_store.meshes.get(registered.meshes[0]).unwrap();
-        let first_material = asset_store.materials.get(mesh.desc.submeshes[0].material).unwrap();
-        let second_material = asset_store.materials.get(mesh.desc.submeshes[1].material).unwrap();
+        let first_material = asset_store
+            .materials
+            .get(mesh.desc.submeshes[0].material)
+            .unwrap();
+        let second_material = asset_store
+            .materials
+            .get(mesh.desc.submeshes[1].material)
+            .unwrap();
         assert_eq!(
             first_material.desc.texture(MaterialTextureSlot::BaseColor),
             second_material.desc.texture(MaterialTextureSlot::BaseColor)

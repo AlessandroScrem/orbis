@@ -150,7 +150,9 @@ impl EntityListUi {
                     match value {
                         "entity_list.import_external_file" => {
                             if let Some(path) = file_open(FileFilter::Gltf) {
-                                commands.send(EditorCommand::Asset(AssetCommand::ImportExternalFile(path)));
+                                commands.send(EditorCommand::Asset(
+                                    AssetCommand::ImportExternalFile(path),
+                                ));
                             }
                         }
                         "entity_list.add_light" => {
@@ -186,8 +188,9 @@ impl EntityListUi {
                                 if is_light {
                                     commands.send(EditorCommand::Entity(EntityCommand::AddLight));
                                 } else if let Some(path) = file_open(FileFilter::Gltf) {
-                                    commands
-                                        .send(EditorCommand::Asset(AssetCommand::ImportExternalFile(path)));
+                                    commands.send(EditorCommand::Asset(
+                                        AssetCommand::ImportExternalFile(path),
+                                    ));
                                 }
                             }
                         }

@@ -46,7 +46,10 @@ pub fn handle_scene_event(app: &mut App, event: SceneEvent) {
             app.selected.clear();
             app.editor_scene_revision = app.editor_scene_revision.wrapping_add(1);
         }
-        SceneEvent::SaveAs(path) => match app.current_scene.save_persistent_scene(&path, &app.asset_store) {
+        SceneEvent::SaveAs(path) => match app
+            .current_scene
+            .save_persistent_scene(&path, &app.asset_store)
+        {
             Ok(()) => {
                 log::info!("Scene saved: {}", path.display());
                 add_recent_file(app, path);
@@ -74,7 +77,10 @@ pub fn handle_scene_event(app: &mut App, event: SceneEvent) {
             );
             if let Ok(document) = document {
                 let entity_count = document.scene.entities.len();
-                match app.current_scene.open_persistent_scene(&path, document, &mut app.asset_store) {
+                match app
+                    .current_scene
+                    .open_persistent_scene(&path, document, &mut app.asset_store)
+                {
                     Ok(()) => {
                         log::info!(
                             "Scene loaded: {} ({} entities)",

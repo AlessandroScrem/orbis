@@ -61,10 +61,7 @@ impl Settings {
             Ok(data) => match serde_json::from_str::<Self>(&data) {
                 Ok(settings) => settings,
                 Err(error) => {
-                    log::warn!(
-                        "Failed to parse settings '{}': {error}",
-                        path.display()
-                    );
+                    log::warn!("Failed to parse settings '{}': {error}", path.display());
                     return Self::default();
                 }
             },
@@ -80,7 +77,8 @@ impl Settings {
         let mut migrated = false;
         for recent in &mut settings.recent_files {
             let stored_path = PathBuf::from(&recent.path);
-            let normalized_path = if stored_path.is_absolute() || stored_path.starts_with("assets") {
+            let normalized_path = if stored_path.is_absolute() || stored_path.starts_with("assets")
+            {
                 normalize_recent_path(&stored_path)
             } else {
                 normalize_recent_path(&executable_dir().join(&stored_path))
