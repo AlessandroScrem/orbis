@@ -133,6 +133,18 @@ impl Scene {
         Ok(())
     }
 
+    pub fn open_persistent_scene<P: AsRef<Path>>(
+        &mut self,
+        filename: P,
+        asset_store: &mut AssetStore,
+    ) -> anyhow::Result<()> {
+        let document = orbis_scene::SceneDocument::load_from_file(&filename)?;
+        spawn_persistent_entities(&document.scene, &mut self.world, asset_store)?;
+        self.filename = Some(filename.as_ref().to_string_lossy().to_string());
+        self.dirty = true;
+        Ok(())
+    }
+
     pub fn open_scene<P: AsRef<Path>>(&mut self, filename: P) -> anyhow::Result<Vec<DomainEvent>> {
         let json = fs::read_to_string(&filename)?;
         let scene_file: SceneFile = serde_json::from_str(&json)?;
