@@ -456,7 +456,8 @@ fn spawn_persistent_entities(
                     }
                 }
                 orbis_scene::Component::Mesh(mesh) => {
-                    let mesh_id = model_meshes[mesh.asset.path()][mesh.submesh_index];
+                    let model_key = crate::scene_format::resolve_asset_reference(&mesh.asset);
+                    let mesh_id = model_meshes[&model_key][mesh.submesh_index];
                     asset_store.retain(mesh_id.into());
                     if let Some(mut entry) = world.entry(entity) {
                         entry.add_component(MeshComponent { handle: mesh_id });
