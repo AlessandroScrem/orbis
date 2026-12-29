@@ -36,6 +36,7 @@ struct PlatformApplication<A: Application> {
     size: PhysicalSize<u32>,
     window: Option<Arc<Window>>,
     last_frame: Instant,
+    last_ui_cursor: Option<UiCursor>,
 }
 
 impl<A: Application> PlatformApplication<A> {
@@ -52,6 +53,7 @@ impl<A: Application> PlatformApplication<A> {
             size: PhysicalSize::new(width, height),
             window: None,
             last_frame: Instant::now(),
+            last_ui_cursor: None,
         }
     }
 
@@ -410,7 +412,11 @@ impl<A: Application> ApplicationHandler for PlatformApplication<A> {
                 });
 
                 if let Some(input) = self.engine.ui_input() {
-                    apply_ui_cursor(window.as_ref(), input.cursor);
+                    apply_ui_cursor(
+                        window.as_ref(),
+                        input.cursor,
+                        &mut self.last_ui_cursor,
+                    );
                 }
 
                 if let Some(ui) = self.ui_frontend.as_mut() {
@@ -457,16 +463,25 @@ fn winit_cursor(cursor: UiCursor) -> winit::window::CursorIcon {
     }
 }
 
-fn apply_ui_cursor(window: &Window, cursor: Option<UiCursor>) {
+fn apply_ui_cursor(
+    window: &Window,
+    cursor: Option<UiCursor>,
+    last_cursor: &mut Option<UiCursor>,
+) {
     let Some(cursor) = cursor else {
         return;
     };
 
-    if cursor == UiCursor::Hidden {
-        window.set_cursor_visible(false);
+    if *last_cursor == Some(cursor) {
         return;
     }
 
-    window.set_cursor_visible(true);
-    window.set_cursor(winit_cursor(cursor));
+    if cursor == UiCursor::Hidden {
+        window.set_cursor_visible(false);
+    } else {
+        window.set_cursor_visible(true);
+        window.set_cursor(winit_cursor(cursor));
+    }
+
+    *last_cursor = Some(cursor);
 }
