@@ -5,6 +5,12 @@ on:
     tags:
       - "Rev*"
   workflow_dispatch:
+    inputs:
+      build_macos:
+        description: Build the macOS package (uses macOS Actions minutes)
+        type: boolean
+        required: false
+        default: false
 
 permissions:
   contents: write
@@ -23,11 +29,17 @@ jobs:
 
   build-macos:
     name: Build macOS (optional)
+    if: github.event_name == 'workflow_dispatch' && inputs.build_macos
     uses: ./.github/workflows/release-macos.yml
 
   release:
     name: Create draft GitHub Release
-    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/Rev')
+    if: >-
+      always() &&
+      (github.event_name == 'push' || github.event_name == 'workflow_dispatch') &&
+      startsWith(github.ref, 'refs/tags/Rev') &&
+      needs.build-linux.result == 'success' &&
+      needs.build-windows.result == 'success'
     needs:
       - build-linux
       - build-windows
