@@ -184,12 +184,14 @@ pub(crate) fn sync_gpu_assets(
     let phase_started = std::time::Instant::now();
     sync_environments(
         asset_store,
-        requests,
-        gpu_context,
-        &gpu_cache.textures,
-        ibl_manager,
-        hdr_vec,
-        material_preview_renderer,
+        EnvironmentSyncContext {
+            requests,
+            gpu_context,
+            texture_cache: &gpu_cache.textures,
+            ibl_manager,
+            hdr_vec,
+            material_preview_renderer,
+        },
         changes.ibls_removed,
         &texture_changes,
     );
@@ -346,18 +348,31 @@ fn sync_meshes(
     }
 }
 
+/// Resources used to synchronize environment maps with GPU assets.
+struct EnvironmentSyncContext<'a> {
+    requests: &'a mut Vec<RuntimeRequest>,
+    gpu_context: &'a GpuContext,
+    texture_cache: &'a GpuTextureCache,
+    ibl_manager: &'a mut IblManager,
+    hdr_vec: &'a mut Vec<(TextureId, IblId)>,
+    material_preview_renderer: &'a mut MaterialPreviewRenderer,
+}
+
 /// Reconciles IBL GPU resources against the live CPU assets and HDR textures.
 fn sync_environments(
     asset_store: &AssetStore,
-    requests: &mut Vec<RuntimeRequest>,
-    gpu_context: &GpuContext,
-    texture_cache: &GpuTextureCache,
-    ibl_manager: &mut IblManager,
-    hdr_vec: &mut Vec<(TextureId, IblId)>,
-    material_preview_renderer: &mut MaterialPreviewRenderer,
+    context: EnvironmentSyncContext<'_>,
     removed_ibls: Vec<IblId>,
     texture_changes: &TextureChanges,
 ) {
+    let EnvironmentSyncContext {
+        requests,
+        gpu_context,
+        texture_cache,
+        ibl_manager,
+        hdr_vec,
+        material_preview_renderer,
+    } = context;
     let mut ibl_removed = !removed_ibls.is_empty();
 
     for id in removed_ibls {
