@@ -133,6 +133,13 @@ impl Settings {
         let path = Self::file_path();
         let data = serde_json::to_string_pretty(self).expect("Failed to serialize settings");
 
+        match fs::read_to_string(&path) {
+            Ok(existing) if existing == data => return Ok(()),
+            Ok(_) => {}
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
+            Err(error) => return Err(error),
+        }
+
         if let Some(parent) = path.parent() {
             fs::create_dir_all(parent)?;
         }
