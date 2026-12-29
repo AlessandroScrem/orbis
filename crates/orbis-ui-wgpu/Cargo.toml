@@ -1,8 +1,8 @@
 [package]
 name = "orbis-ui-wgpu"
-version = "0.1.0"
-edition = "2024"
+version.workspace = true
+edition.workspace = true
 
 [dependencies]
 orbis-ui = { path = "../orbis-ui" }
-wgpu = "29.0"
+wgpu.workspace = true
