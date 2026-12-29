@@ -61,7 +61,7 @@ impl Application for App {
         let timer = std::time::Instant::now();
         self.settings = Settings::load();
         crate::ecs::components::light::new(&mut self.current_scene.world);
-        let hdr_path = orbis_engine::asset_path("core/Cannon_Exterior.hdr");
+        let hdr_path = crate::asset_path("core/Cannon_Exterior.hdr");
         let hdr_texture_asset = TextureAsset::from_file(
             hdr_path.clone(),
             orbis_engine::assets::texture_asset::TextureUsage::HDR16,
@@ -98,9 +98,11 @@ impl Application for App {
 
     fn on_file_dropped(&mut self, path: std::path::PathBuf) {
         match path.extension().and_then(|ext| ext.to_str()) {
-            Some("json") => self.send_domain_event(DomainEvent::Scene(SceneEvent::Open(path))),
+            Some("json") | Some("ron") => {
+                self.send_domain_event(DomainEvent::Scene(SceneEvent::Open(path)))
+            }
             Some("gltf") | Some("glb") => {
-                self.send_domain_event(DomainEvent::Assets(AssetEvent::LoadGltf(path)))
+                self.send_domain_event(DomainEvent::Assets(AssetEvent::ImportExternalFile(path)))
             }
             _ => {}
         }

@@ -135,6 +135,8 @@ pub struct EditorResourceStatsData {
 #[derive(Clone, Debug, Default)]
 pub struct SceneSettingsData {
     pub recent: Vec<(String, String)>,
+    pub current_file: Option<std::path::PathBuf>,
+    pub scene_directory: std::path::PathBuf,
 }
 
 #[allow(dead_code)]

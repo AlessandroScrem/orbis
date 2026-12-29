@@ -29,10 +29,10 @@ impl EntityListUi {
             )
             .with_children(vec![
                 icon_button(
-                    "entity-list.load-gltf",
+                    "entity-list.import-external-file",
                     UiIcon::Folder,
-                    "entity_list.load_gltf",
-                    "Load glTF / GLB",
+                    "entity_list.import_external_file",
+                    "Import glTF / GLB",
                 ),
                 icon_button(
                     "entity-list.add-light",
@@ -148,9 +148,11 @@ impl EntityListUi {
                 UiInteraction::Action { action, .. } => {
                     let value = action.as_str();
                     match value {
-                        "entity_list.load_gltf" => {
+                        "entity_list.import_external_file" => {
                             if let Some(path) = file_open(FileFilter::Gltf) {
-                                commands.send(EditorCommand::Asset(AssetCommand::LoadGltf(path)));
+                                commands.send(EditorCommand::Asset(
+                                    AssetCommand::ImportExternalFile(path),
+                                ));
                             }
                         }
                         "entity_list.add_light" => {
@@ -186,8 +188,9 @@ impl EntityListUi {
                                 if is_light {
                                     commands.send(EditorCommand::Entity(EntityCommand::AddLight));
                                 } else if let Some(path) = file_open(FileFilter::Gltf) {
-                                    commands
-                                        .send(EditorCommand::Asset(AssetCommand::LoadGltf(path)));
+                                    commands.send(EditorCommand::Asset(
+                                        AssetCommand::ImportExternalFile(path),
+                                    ));
                                 }
                             }
                         }
@@ -287,7 +290,7 @@ fn row_actions(node: &HierarchyNode) -> UiNode {
             if node.is_light {
                 "Add Light"
             } else {
-                "Load glTF / GLB"
+                "Import glTF / GLB"
             },
         ),
         icon_button(

@@ -1,6 +1,6 @@
 use std::{
     fs,
-    path::{Component, Path, PathBuf},
+    path::{Path, PathBuf},
 };
 
 use serde::{Deserialize, Serialize};
@@ -30,14 +30,20 @@ impl From<PathBuf> for RecentFile {
 
 impl RecentFile {
     pub fn resolved_path(&self) -> PathBuf {
-        let path = PathBuf::from(&self.path);
+        let path = PathBuf::from(self.path.replace('\\', "/"));
 
-        if path.starts_with("assets") {
-            resolve_asset_path(&path)
-        } else if path.is_absolute() {
+        if path.is_absolute() {
             path
-        } else {
+        } else if let Ok(asset_path) = path.strip_prefix("assets") {
+            // Compatibility with settings written before recent paths became
+            // relative to the asset root.
+            crate::asset_path(asset_path)
+        } else if path.starts_with("..") {
+            // External files from legacy settings were stored relative to the
+            // executable directory.
             executable_dir().join(path)
+        } else {
+            crate::asset_path(path)
         }
     }
 }
@@ -51,25 +57,35 @@ impl Settings {
     const MAX_RECENT: usize = 5;
 
     fn file_path() -> PathBuf {
-        executable_dir().join("settings.json")
+        crate::asset_path("settings.json")
     }
 
     pub fn load() -> Self {
         let path = Self::file_path();
-
-        let mut settings = match fs::read_to_string(&path) {
-            Ok(data) => match serde_json::from_str::<Self>(&data) {
-                Ok(settings) => settings,
-                Err(error) => {
-                    log::warn!(
-                        "Failed to parse settings '{}': {error}",
-                        path.display()
-                    );
-                    return Self::default();
-                }
-            },
+        let (data, loaded_from_legacy_path) = match fs::read_to_string(&path) {
+            Ok(data) => (data, false),
             Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
-                return Self::default();
+                let legacy_path = executable_dir().join("settings.json");
+                match fs::read_to_string(&legacy_path) {
+                    Ok(data) => {
+                        log::info!(
+                            "Migrating settings from '{}' to '{}'",
+                            legacy_path.display(),
+                            path.display()
+                        );
+                        (data, true)
+                    }
+                    Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
+                        return Self::default();
+                    }
+                    Err(error) => {
+                        log::warn!(
+                            "Failed to read legacy settings '{}': {error}",
+                            legacy_path.display()
+                        );
+                        return Self::default();
+                    }
+                }
             }
             Err(error) => {
                 log::warn!("Failed to read settings '{}': {error}", path.display());
@@ -77,14 +93,19 @@ impl Settings {
             }
         };
 
-        let mut migrated = false;
+        let mut settings = match serde_json::from_str::<Self>(&data) {
+            Ok(settings) => settings,
+            Err(error) => {
+                log::warn!("Failed to parse settings '{}': {error}", path.display());
+                return Self::default();
+            }
+        };
+
+        let mut migrated = loaded_from_legacy_path;
         for recent in &mut settings.recent_files {
-            let stored_path = PathBuf::from(&recent.path);
-            let normalized_path = if stored_path.is_absolute() || stored_path.starts_with("assets") {
-                normalize_recent_path(&stored_path)
-            } else {
-                normalize_recent_path(&executable_dir().join(&stored_path))
-            };
+            let stored_path = PathBuf::from(recent.path.replace('\\', "/"));
+            let resolved_path = resolve_stored_recent_path(&stored_path, loaded_from_legacy_path);
+            let normalized_path = normalize_recent_path(&resolved_path);
             if normalized_path != stored_path {
                 recent.path = normalized_path.to_string_lossy().into_owned();
                 migrated = true;
@@ -99,7 +120,7 @@ impl Settings {
         migrated |= settings.recent_files.len() != previous_count;
 
         if migrated {
-            log::info!("Migrated recent-file paths to paths relative to the assets directory");
+            log::info!("Migrated recent-file paths to be relative to the asset root");
             if let Err(error) = settings.save() {
                 log::warn!("Failed to save migrated settings: {error}");
             }
@@ -111,6 +132,10 @@ impl Settings {
     pub fn save(&self) -> std::io::Result<()> {
         let path = Self::file_path();
         let data = serde_json::to_string_pretty(self).expect("Failed to serialize settings");
+
+        if let Some(parent) = path.parent() {
+            fs::create_dir_all(parent)?;
+        }
 
         if let Err(error) = fs::write(&path, data) {
             log::warn!("Failed to save settings '{}': {error}", path.display());
@@ -142,98 +167,100 @@ fn executable_dir() -> PathBuf {
         .unwrap_or_else(|| PathBuf::from("."))
 }
 
+fn resolve_stored_recent_path(path: &Path, legacy_settings: bool) -> PathBuf {
+    if path.is_absolute() {
+        path.to_path_buf()
+    } else if let Ok(asset_path) = path.strip_prefix("assets") {
+        crate::asset_path(asset_path)
+    } else if legacy_settings || path.starts_with("..") {
+        executable_dir().join(path)
+    } else {
+        // New format: relative to the canonical assets directory.
+        crate::asset_path(path)
+    }
+}
+
+/// Stores files inside the asset directory relative to its root; external files stay absolute.
 fn normalize_recent_path(path: &Path) -> PathBuf {
-    if path.starts_with("assets") {
-        return path.to_path_buf();
-    }
+    let current_dir = std::env::current_dir().unwrap_or_else(|_| PathBuf::from("."));
 
+    // Resolve relative inputs against the same working directory, then remove
+    // lexical components such as "." before comparing the two paths.
     let absolute_path = if path.is_absolute() {
         path.to_path_buf()
     } else {
-        std::env::current_dir()
-            .map(|current_dir| current_dir.join(path))
-            .unwrap_or_else(|_| path.to_path_buf())
+        current_dir.join(path)
     };
-    let absolute_path = fs::canonicalize(&absolute_path).unwrap_or(absolute_path);
+    let absolute_path: PathBuf = absolute_path.components().collect();
 
-    let components: Vec<_> = absolute_path.components().collect();
-    if let Some(index) = components
-        .iter()
-        .rposition(|component| component.as_os_str() == "assets")
-    {
-        let mut relative = PathBuf::from("assets");
-        for component in &components[index + 1..] {
-            relative.push(component.as_os_str());
-        }
-        return relative;
-    }
-
-    relative_to_executable(&absolute_path)
-}
-
-fn resolve_asset_path(path: &Path) -> PathBuf {
-    let executable_dir = executable_dir();
-    let packaged_path = executable_dir.join(path);
-
-    if packaged_path.exists() {
-        return packaged_path;
-    }
-
-    for ancestor in executable_dir.ancestors().skip(1) {
-        let candidate = ancestor.join(path);
-        if candidate.exists() {
-            return candidate;
-        }
-    }
-
-    packaged_path
-}
-
-fn relative_to_executable(path: &Path) -> PathBuf {
-    let absolute_path = if path.is_absolute() {
-        path.to_path_buf()
+    let asset_root = crate::asset_path("");
+    let asset_root = if asset_root.is_absolute() {
+        asset_root
     } else {
-        std::env::current_dir()
-            .map(|current_dir| current_dir.join(path))
-            .unwrap_or_else(|_| path.to_path_buf())
+        current_dir.join(asset_root)
+    };
+    let asset_root: PathBuf = asset_root.components().collect();
+
+    // Canonicalize both paths together to account for symlinks. If either
+    // path does not exist, compare the lexical absolute paths instead.
+    let (absolute_path, asset_root) = match (
+        fs::canonicalize(&absolute_path),
+        fs::canonicalize(&asset_root),
+    ) {
+        (Ok(absolute_path), Ok(asset_root)) => (absolute_path, asset_root),
+        _ => (absolute_path, asset_root),
     };
 
-    let base = executable_dir();
-    let base = fs::canonicalize(&base).unwrap_or(base);
-    let target = fs::canonicalize(&absolute_path).unwrap_or(absolute_path);
-
-    relative_path(&base, &target).unwrap_or(target)
+    if let Ok(relative) = absolute_path.strip_prefix(&asset_root) {
+        relative.to_path_buf()
+    } else {
+        // Keep external files absolute to avoid ambiguity with asset-relative
+        // paths (for example, an external file beside the executable).
+        absolute_path
+    }
 }
 
-fn relative_path(base: &Path, target: &Path) -> Option<PathBuf> {
-    let base_components: Vec<_> = base.components().collect();
-    let target_components: Vec<_> = target.components().collect();
+#[cfg(test)]
+mod tests {
+    use super::*;
 
-    let common = base_components
-        .iter()
-        .zip(&target_components)
-        .take_while(|(left, right)| left == right)
-        .count();
-
-    if common == 0 {
-        return None;
+    #[test]
+    fn settings_file_uses_app_asset_root() {
+        assert_eq!(Settings::file_path(), crate::asset_path("settings.json"));
     }
 
-    let mut relative = PathBuf::new();
-
-    for component in &base_components[common..] {
-        if matches!(component, Component::Normal(_)) {
-            relative.push("..");
-        }
+    #[test]
+    fn recent_asset_path_is_relative_to_asset_root() {
+        let path = crate::asset_path("scenes/scene.json");
+        assert_eq!(
+            normalize_recent_path(&path),
+            PathBuf::from("scenes").join("scene.json")
+        );
     }
 
-    for component in &target_components[common..] {
-        relative.push(component.as_os_str());
+    #[test]
+    fn legacy_recent_asset_path_resolves_from_asset_root() {
+        let recent = RecentFile {
+            name: "scene.json".into(),
+            path: "assets\\scenes\\scene.json".into(),
+        };
+
+        assert_eq!(
+            recent.resolved_path(),
+            crate::asset_path("scenes/scene.json")
+        );
     }
 
-    Some(if relative.as_os_str().is_empty() {
-        PathBuf::from(".")
-    } else {
-        relative
-    })
+    #[test]
+    fn new_recent_asset_path_resolves_from_asset_root() {
+        let recent = RecentFile {
+            name: "scene.json".into(),
+            path: "scenes\\scene.json".into(),
+        };
+
+        assert_eq!(
+            recent.resolved_path(),
+            crate::asset_path("scenes/scene.json")
+        );
+    }
 }

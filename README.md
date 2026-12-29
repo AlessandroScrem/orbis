@@ -100,6 +100,9 @@ cargo run -p orbis --release -- --ui-backend egui
 
 # Combine the backend option with the usual application arguments
 cargo run -p orbis --release -- scene.gltf --width 1600 --height 900 --ui-backend egui
+
+# Run tests suite
+cargo test-summary
 ```
 
 Available values are `imgui` and `egui`. If the option is omitted, the launcher
