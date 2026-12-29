@@ -7,8 +7,7 @@ pub fn read_meshes(
     gltf: &gltf::Document,
     buffers: &[gltf::buffer::Data],
 ) -> Result<Vec<LoadedMesh>, ImportError> {
-    let mut meshes = Vec::new();
-    meshes.reserve(gltf.meshes().len());
+    let mut meshes = Vec::with_capacity(gltf.meshes().len());
 
     for g_mesh in gltf.meshes() {
         let mut vertices = Vec::new();
@@ -52,9 +51,10 @@ pub fn read_meshes(
             let index_range = index_start as u32..indices.len() as u32;
 
             log::info!(
-                "glTF mesh_id {}: primitive '{}': {} vertices, {} indices, material_index: {:?}",
+                "glTF mesh_id {}: primitive '{:?}_{}': {} vertices, {} indices, material_index: {:?}",
                 g_mesh.index(),
-                format!("{:?}_{}", g_mesh.name(), primitive.index()),
+                g_mesh.name(),
+                primitive.index(),
                 vertices.len(),
                 indices.len(),
                 material,
@@ -134,7 +134,7 @@ where
         }
     } else {
         log::warn!("Gltf: missing TANGENTS Recalculating...");
-        generate_mikktspace_tangents(vertices, &indices);
+        generate_mikktspace_tangents(vertices, indices);
     }
 
     Ok(())
@@ -222,7 +222,7 @@ fn generate_mikktspace_tangents(vertices: &mut [MeshVertexData], indices: &[u32]
 
     let result = generate_tangents(&mut geom);
 
-    if result == false {
+    if !result {
         log::warn!("mikkspace: failed to generate TANGENTS");
     }
 }

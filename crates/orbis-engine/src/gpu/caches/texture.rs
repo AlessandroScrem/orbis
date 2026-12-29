@@ -81,6 +81,10 @@ impl GpuTextureCache {
         self.map.get(&id)
     }
 
+    pub(crate) fn iter(&self) -> impl Iterator<Item = (TextureId, &GpuTexture)> {
+        self.map.iter().map(|(id, texture)| (*id, texture))
+    }
+
     pub fn get_or(&self, id: Option<TextureId>, slot: CacheTextureSlot) -> &GpuTexture {
         id.and_then(|id| self.map.get(&id))
             .unwrap_or_else(|| self.builtin.get(slot))

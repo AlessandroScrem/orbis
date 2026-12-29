@@ -44,17 +44,27 @@ pub fn load_and_decode(
         TextureDesc::File { path, usage, .. } => {
             let color_space = usage.color_space();
             trace!("read texture {:?}", path.as_path());
-            let buffer = file::read_bytes(path).map_err(|_| None)?;
+            let buffer = match file::read_bytes(&path) {
+                Ok(buffer) => buffer,
+                Err(error) => {
+                    warn!("Failed to load texture '{}': {}", path.display(), error);
+                    return Err(None);
+                }
+            };
 
             let decoded = match color_space {
-                ColorSpace::Rgba8 | ColorSpace::Srgba8 => decode_stb_image_rgaba8(&buffer).ok(),
-                ColorSpace::Rgbaf16 => decode_stb_image_rgbaf16(&buffer).ok(),
-                ColorSpace::Rgbaf32 => decode_image_rgbaf32(&buffer).ok(),
+                ColorSpace::Rgba8 | ColorSpace::Srgba8 => decode_stb_image_rgaba8(&buffer),
+                ColorSpace::Rgbaf16 => decode_stb_image_rgbaf16(&buffer),
+                ColorSpace::Rgbaf32 => decode_image_rgbaf32(&buffer),
                 ColorSpace::Rg32ui => unimplemented!(),
                 ColorSpace::Depth32f => unimplemented!(),
             };
-            let Some((pixels, width, height)) = decoded else {
-                return Err(None);
+            let (pixels, width, height) = match decoded {
+                Ok(decoded) => decoded,
+                Err(error) => {
+                    warn!("Failed to decode texture '{}': {}", path.display(), error);
+                    return Err(None);
+                }
             };
 
             Ok(TextureData {

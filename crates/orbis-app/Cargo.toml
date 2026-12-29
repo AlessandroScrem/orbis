@@ -1,12 +1,18 @@
 [package]
-name = "orbis"
-version = "0.1.0"
-edition = "2024"
-default-run = "orbis"
+name = "orbis-app"
+version.workspace = true
+edition.workspace = true
+
 
 [dependencies]
 orbis-engine = { path = "../orbis-engine" }
-clap = "2.33.0"
-colored = "3.0.0"
-env_logger = "0.11.8"
-log = "0.4.28"
+orbis-scene = { path = "../orbis-scene" }
+cgmath.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+ron.workspace = true
+image.workspace = true
+log.workspace = true
+anyhow.workspace = true
+uuid.workspace = true
+legion = { version = "0.4.0", features = ["extended-tuple-impls"] }

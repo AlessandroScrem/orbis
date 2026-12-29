@@ -10,6 +10,11 @@ on:
         description: Existing Git tag to build and release (for example Rev03)
         required: true
         type: string
+      build_macos:
+        description: Build the macOS package (uses macOS Actions minutes)
+        type: boolean
+        required: false
+        default: false
 
 permissions:
   contents: write
@@ -18,78 +23,39 @@ env:
   CARGO_TERM_COLOR: always
 
 jobs:
-  build:
-    name: Build (${{ matrix.platform }})
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - os: ubuntu-latest
-            platform: linux-x86_64
-          - os: windows-latest
-            platform: windows-x86_64
-          - os: macos-latest
-            platform: macos
+  build-linux:
+    name: Build Linux
+    uses: ./.github/workflows/release-linux.yml
+    with:
+      tag: ${{ inputs.tag }}
 
-    runs-on: ${{ matrix.os }}
+  build-windows:
+    name: Build Windows
+    uses: ./.github/workflows/release-windows.yml
+    with:
+      tag: ${{ inputs.tag }}
 
-    steps:
-      - name: Checkout tagged source
-        uses: actions/checkout@v7
-        with:
-          ref: ${{ inputs.tag || github.ref }}
-          fetch-depth: 0
-
-      - name: Verify tag belongs to master
-        shell: bash
-        run: |
-          git fetch origin master
-          if ! git merge-base --is-ancestor HEAD origin/master; then
-            echo "The selected tag does not point to a commit contained in master."
-            exit 1
-          fi
-
-      - name: Install Rust
-        uses: dtolnay/rust-toolchain@stable
-
-      - name: Cache Cargo
-        uses: Swatinem/rust-cache@v2
-
-      - name: Install Linux graphics dependencies
-        if: runner.os == 'Linux'
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y libvulkan1 mesa-vulkan-drivers
-
-      - name: Build application
-        run: cargo build --locked --release -p orbis
-
-      - name: Assemble release package
-        shell: bash
-        env:
-          PLATFORM: ${{ matrix.platform }}
-        run: |
-          mkdir -p dist/package
-          if [ "$RUNNER_OS" = "Windows" ]; then
-            cp target/release/orbis.exe dist/package/
-          else
-            cp target/release/orbis dist/package/
-          fi
-          cp -R crates/orbis-engine/assets dist/package/assets
-          cp LICENSE-MIT.txt README.md dist/package/
-          tar -czf "dist/orbis-${PLATFORM}.tar.gz" -C dist/package .
-
-      - name: Upload release package
-        uses: actions/upload-artifact@v7
-        with:
-          name: orbis-${{ matrix.platform }}
-          path: dist/orbis-*.tar.gz
-          if-no-files-found: error
-          retention-days: 7
+  build-macos:
+    name: Build macOS (optional)
+    if: github.event_name == 'workflow_dispatch' && inputs.build_macos
+    uses: ./.github/workflows/release-macos.yml
+    with:
+      tag: ${{ inputs.tag }}
 
   release:
     name: Create GitHub Release
-    needs: build
+    if: >-
+      always() &&
+      (
+        (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/Rev')) ||
+        (github.event_name == 'workflow_dispatch' && startsWith(inputs.tag, 'Rev'))
+      ) &&
+      needs.build-linux.result == 'success' &&
+      needs.build-windows.result == 'success'
+    needs:
+      - build-linux
+      - build-windows
+      - build-macos
     runs-on: ubuntu-latest
 
     steps:

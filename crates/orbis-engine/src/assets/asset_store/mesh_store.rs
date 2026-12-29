@@ -7,7 +7,7 @@ use crate::assets::asset_store::{AssetIdAllocator, MeshId};
 ///
 /// Reference counting and cross-store dependencies remain coordinated by AssetStore.
 #[derive(Default)]
-pub(crate) struct MeshStore {
+pub struct MeshStore {
     ids: AssetIdAllocator<MeshId>,
     meshes: HashMap<MeshId, MeshAsset>,
     keys: HashMap<crate::assets::mesh_asset::MeshSource, MeshId>,
@@ -26,8 +26,19 @@ impl MeshStore {
         (id, true)
     }
 
-    pub(crate) fn get(&self, id: MeshId) -> Option<&MeshAsset> {
+    /// Returns the mesh associated with `id`, if it is registered.
+    pub fn get(&self, id: MeshId) -> Option<&MeshAsset> {
         self.meshes.get(&id)
+    }
+
+    /// Returns the number of registered mesh assets.
+    pub fn len(&self) -> usize {
+        self.meshes.len()
+    }
+
+    /// Returns whether the store contains no mesh assets.
+    pub fn is_empty(&self) -> bool {
+        self.meshes.is_empty()
     }
 
     pub(super) fn remove(&mut self, id: MeshId) -> Option<MeshAsset> {
@@ -35,8 +46,8 @@ impl MeshStore {
         self.keys.remove(&asset.mesh_source);
         Some(asset)
     }
-    #[cfg(test)]
-    pub(crate) fn iter(&self) -> impl Iterator<Item = (MeshId, &MeshAsset)> {
+    /// Iterates over registered mesh assets and their typed IDs.
+    pub fn iter(&self) -> impl Iterator<Item = (MeshId, &MeshAsset)> {
         self.meshes.iter().map(|(id, asset)| (*id, asset))
     }
 }

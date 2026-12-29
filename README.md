@@ -9,7 +9,7 @@
 [![Rust Linux](https://github.com/AlessandroScrem/app/actions/workflows/rust-linux.yml/badge.svg)](https://github.com/AlessandroScrem/app/actions/workflows/rust-linux.yml)
 [![Rust Windows](https://github.com/AlessandroScrem/app/actions/workflows/rust-windows.yml/badge.svg)](https://github.com/AlessandroScrem/app/actions/workflows/rust-windows.yml)
 [![Rust macOS](https://github.com/AlessandroScrem/app/actions/workflows/rust-macos.yml/badge.svg)](https://github.com/AlessandroScrem/app/actions/workflows/rust-macos.yml)
-[![Lines of Code](https://img.shields.io/endpoint?url=https%3A%2F%2Ftokei.kojix2.net%2Fapi%2Fbadge%2Flines%3Furl%3Dhttps%3A%2F%2Fgithub.com%2FAlessandroScrem%2Forbis.git)](https://github.com/AlessandroScrem/orbis)
+[![Lines of Code](https://aschey.tech/tokei/github/AlessandroScrem/orbis?category=code)](https://github.com/AlessandroScrem/orbis)
 
 # A modern 3D/2D render engine that uses wgpu 
 
@@ -68,6 +68,7 @@ cgmath = "0.18.0"
 
 - [Asset loading](docs/asset-loading.md) — format-independent CPU preparation, dependency registration, and runtime GPU synchronization.
 - [Resource IDs](docs/resource-id.md) — identity model, asset handles, GPU caches, runtime resources, and usage rules.
+- [Workspace architecture](docs/workspace-architecture.md) — proposed separation of Engine, App, Platform and Launcher, including UI ownership and the phased migration plan.
 
 ## Compiling and running
 
@@ -85,8 +86,31 @@ cargo run -p orbis --release -- -w<WIDTH> -h<HEIGHT> --verbose
 ```
 
 
+## UI backends
+
+The editor UI is rendered through a selectable backend. Choose it at launch with
+`--ui-backend`:
+
+```bash
+# Dear ImGui (default; includes docking support)
+cargo run -p orbis --release -- --ui-backend imgui
+
+# egui (alternative backend; docking is not currently supported)
+cargo run -p orbis --release -- --ui-backend egui
+
+# Combine the backend option with the usual application arguments
+cargo run -p orbis --release -- scene.gltf --width 1600 --height 900 --ui-backend egui
+
+# Run tests suite
+cargo test-summary
+```
+
+Available values are `imgui` and `egui`. If the option is omitted, the launcher
+uses `imgui`. Docking is currently an ImGui-specific feature and is not part of
+the toolkit-independent UI interface.
+
 ## Screenshots
-![Hello PBR Cube](/crates/orbis-engine/assets/screenshots/hello_cube-2025-09-27.jpg?raw=true "Hello PBR cube!")
+![Editor](/screenshots/Screenshot_173856.jpg?raw=true "Editor!")
 
 ## Known issues
 | Fixed    | Prioriry |              Description                                                   |

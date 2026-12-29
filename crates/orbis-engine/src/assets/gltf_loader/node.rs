@@ -1,6 +1,6 @@
 use gltf::Document;
 
-use crate::{assets::LoadedNode, ecs::components::TransformComponent};
+use crate::assets::{LoadedNode, LoadedTransform};
 
 pub fn read_nodes(gltf: &Document, root_name: &str) -> Vec<LoadedNode> {
     let mut nodes = Vec::new();
@@ -24,7 +24,7 @@ pub fn read_nodes(gltf: &Document, root_name: &str) -> Vec<LoadedNode> {
 
         nodes.push(LoadedNode {
             name: node.name().unwrap_or("no-name").to_string(),
-            local_transform: TransformComponent::from_gltf(&node),
+            local_transform: LoadedTransform::from_gltf(&node),
             mesh: node.mesh().map(|m| m.index()),
             children,
         });
@@ -42,7 +42,7 @@ pub fn read_nodes(gltf: &Document, root_name: &str) -> Vec<LoadedNode> {
 fn create_virtual_root_node(root_name: &str) -> LoadedNode {
     LoadedNode {
         name: root_name.to_string(),
-        local_transform: TransformComponent::default(),
+        local_transform: LoadedTransform::default(),
         mesh: None,
         children: Vec::new(),
     }

@@ -1,0 +1,260 @@
+{
+  "format_version": 1,
+  "scene": {
+    "name": "scena1",
+    "entities": [
+      {
+        "id": "813f8fd7-89ff-47e4-9281-7c0b9ab1f5b4",
+        "name": "cube.gltf",
+        "parent": null,
+        "components": [
+          {
+            "Transform": {
+              "translation": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "rotation": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "scale": [
+                1.0,
+                1.0,
+                1.0
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "id": "63666d18-c04d-40d2-ae44-1395604dcd32",
+        "name": "Cube",
+        "parent": "813f8fd7-89ff-47e4-9281-7c0b9ab1f5b4",
+        "components": [
+          {
+            "Transform": {
+              "translation": [
+                0.0,
+                -1.4,
+                0.0
+              ],
+              "rotation": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "scale": [
+                14.3,
+                0.8,
+                13.8
+              ]
+            }
+          },
+          {
+            "Mesh": {
+              "asset": {
+                "path": "models/cube-5b3ad88dfcb9c739.orbis"
+              },
+              "submesh_index": 0
+            }
+          }
+        ]
+      },
+      {
+        "id": "14c1b53c-be93-42ac-a1b4-81d8bcb112c5",
+        "name": "Lantern.gltf",
+        "parent": null,
+        "components": [
+          {
+            "Transform": {
+              "translation": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "rotation": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "scale": [
+                1.0,
+                1.0,
+                1.0
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "id": "8e64ee3f-2941-45cb-b499-c46b2db3c6b7",
+        "name": "Lantern",
+        "parent": "14c1b53c-be93-42ac-a1b4-81d8bcb112c5",
+        "components": [
+          {
+            "Transform": {
+              "translation": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "rotation": [
+                3.1415927,
+                0.0,
+                3.1415927
+              ],
+              "scale": [
+                1.0,
+                1.0,
+                1.0
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "id": "ba7669bd-ee11-4d3f-886f-88e396e451d0",
+        "name": "LanternPole_Lantern",
+        "parent": "8e64ee3f-2941-45cb-b499-c46b2db3c6b7",
+        "components": [
+          {
+            "Transform": {
+              "translation": [
+                -9.582007,
+                18.009151,
+                0.0
+              ],
+              "rotation": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "scale": [
+                1.0,
+                1.0,
+                1.0
+              ]
+            }
+          },
+          {
+            "Mesh": {
+              "asset": {
+                "path": "models/Lantern-78a0eee9ccf4f07b.orbis"
+              },
+              "submesh_index": 2
+            }
+          }
+        ]
+      },
+      {
+        "id": "6d23e3a2-5453-4991-9162-5a4827eeafad",
+        "name": "LanternPole_Chain",
+        "parent": "8e64ee3f-2941-45cb-b499-c46b2db3c6b7",
+        "components": [
+          {
+            "Transform": {
+              "translation": [
+                -9.582001,
+                21.037872,
+                0.0
+              ],
+              "rotation": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "scale": [
+                1.0,
+                1.0,
+                1.0
+              ]
+            }
+          },
+          {
+            "Mesh": {
+              "asset": {
+                "path": "models/Lantern-78a0eee9ccf4f07b.orbis"
+              },
+              "submesh_index": 1
+            }
+          }
+        ]
+      },
+      {
+        "id": "9bbfa0cb-ff75-46cf-8c98-1440e27c3935",
+        "name": "LanternPole_Body",
+        "parent": "8e64ee3f-2941-45cb-b499-c46b2db3c6b7",
+        "components": [
+          {
+            "Transform": {
+              "translation": [
+                -3.8231542,
+                13.01603,
+                0.0
+              ],
+              "rotation": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "scale": [
+                1.0,
+                1.0,
+                1.0
+              ]
+            }
+          },
+          {
+            "Mesh": {
+              "asset": {
+                "path": "models/Lantern-78a0eee9ccf4f07b.orbis"
+              },
+              "submesh_index": 0
+            }
+          }
+        ]
+      },
+      {
+        "id": "c82609bc-e81d-4efb-8439-0b21d4673a4b",
+        "name": "Light",
+        "parent": null,
+        "components": [
+          {
+            "Transform": {
+              "translation": [
+                3.0,
+                20.0,
+                10.0
+              ],
+              "rotation": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "scale": [
+                1.0,
+                1.0,
+                1.0
+              ]
+            }
+          },
+          {
+            "Light": {
+              "color": [
+                1.0,
+                1.0,
+                1.0
+              ],
+              "directional": true,
+              "cast_shadow": false,
+              "frustum": false
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

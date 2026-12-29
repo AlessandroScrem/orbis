@@ -1,0 +1,208 @@
+{
+  "format_version": 1,
+  "scene": {
+    "name": "shader_ball",
+    "entities": [
+      {
+        "id": "9ac4c411-acbb-41d0-9951-ed955461794f",
+        "name": "USDShaderBallForGltf.gltf",
+        "parent": null,
+        "components": [
+          {
+            "Transform": {
+              "translation": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "rotation": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "scale": [
+                1.0,
+                1.0,
+                1.0
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "id": "1e79f49e-99af-4a38-90a1-6abf177e4d95",
+        "name": "sss_bars",
+        "parent": "9ac4c411-acbb-41d0-9951-ed955461794f",
+        "components": [
+          {
+            "Transform": {
+              "translation": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "rotation": [
+                1.6292067e-7,
+                0.0,
+                0.0
+              ],
+              "scale": [
+                0.01,
+                0.01,
+                0.01
+              ]
+            }
+          },
+          {
+            "Mesh": {
+              "asset": {
+                "path": "models/USDShaderBallForGltf-a456d12abd44df63.orbis"
+              },
+              "submesh_index": 3
+            }
+          }
+        ]
+      },
+      {
+        "id": "20ae5ac5-3bc4-4dd5-a4c3-409c8a013196",
+        "name": "material_surface",
+        "parent": "9ac4c411-acbb-41d0-9951-ed955461794f",
+        "components": [
+          {
+            "Transform": {
+              "translation": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "rotation": [
+                1.6292067e-7,
+                0.0,
+                0.0
+              ],
+              "scale": [
+                0.01,
+                0.01,
+                0.01
+              ]
+            }
+          },
+          {
+            "Mesh": {
+              "asset": {
+                "path": "models/USDShaderBallForGltf-a456d12abd44df63.orbis"
+              },
+              "submesh_index": 2
+            }
+          }
+        ]
+      },
+      {
+        "id": "b85fe955-88e6-4891-8d71-f12fb105df62",
+        "name": "core",
+        "parent": "9ac4c411-acbb-41d0-9951-ed955461794f",
+        "components": [
+          {
+            "Transform": {
+              "translation": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "rotation": [
+                1.6292067e-7,
+                0.0,
+                0.0
+              ],
+              "scale": [
+                0.01,
+                0.01,
+                0.01
+              ]
+            }
+          },
+          {
+            "Mesh": {
+              "asset": {
+                "path": "models/USDShaderBallForGltf-a456d12abd44df63.orbis"
+              },
+              "submesh_index": 1
+            }
+          }
+        ]
+      },
+      {
+        "id": "d1dd557f-b3b9-41ed-952c-5de1d33b66f3",
+        "name": "base",
+        "parent": "9ac4c411-acbb-41d0-9951-ed955461794f",
+        "components": [
+          {
+            "Transform": {
+              "translation": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "rotation": [
+                1.6292067e-7,
+                0.0,
+                0.0
+              ],
+              "scale": [
+                0.01,
+                0.01,
+                0.01
+              ]
+            }
+          },
+          {
+            "Mesh": {
+              "asset": {
+                "path": "models/USDShaderBallForGltf-a456d12abd44df63.orbis"
+              },
+              "submesh_index": 0
+            }
+          }
+        ]
+      },
+      {
+        "id": "e2cc3ec3-82b6-4e78-9e4b-d57bc02271eb",
+        "name": "Light",
+        "parent": null,
+        "components": [
+          {
+            "Transform": {
+              "translation": [
+                3.0,
+                20.0,
+                10.0
+              ],
+              "rotation": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "scale": [
+                1.0,
+                1.0,
+                1.0
+              ]
+            }
+          },
+          {
+            "Light": {
+              "color": [
+                1.0,
+                1.0,
+                1.0
+              ],
+              "directional": true,
+              "cast_shadow": false,
+              "frustum": false
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

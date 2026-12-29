@@ -16,7 +16,7 @@ use crate::assets::{
 };
 
 /// The global asset handles and source node data produced by scene registration.
-pub(crate) struct RegisteredScene {
+pub struct RegisteredScene {
     pub meshes: Vec<MeshId>,
     pub nodes: Vec<LoadedNode>,
     pub name: String,
@@ -30,7 +30,7 @@ struct RegisteredTexture {
 }
 
 /// Converts scene-local references into global asset IDs and registers dependencies.
-pub(crate) fn register_scene(
+pub fn register_scene(
     asset_store: &mut AssetStore,
     loaded: LoadedScene,
 ) -> Option<RegisteredScene> {
@@ -51,8 +51,12 @@ pub(crate) fn register_scene(
     let mesh_ids = register_meshes(asset_store, meshes, &material_ids, &name);
 
     // Meshes own materials and materials own textures; release importer's temporary roots.
-    asset_store.release_many(material_ids.into_iter().map(Into::into));
-    asset_store.release_many(texture_roots.into_iter().map(Into::into));
+    for material_id in material_ids {
+        asset_store.release(material_id.into());
+    }
+    for texture_id in texture_roots {
+        asset_store.release(texture_id.into());
+    }
 
     Some(RegisteredScene {
         meshes: mesh_ids,
@@ -69,6 +73,7 @@ fn register_textures(
     materials: &[LoadedMaterial],
 ) -> (Vec<Vec<RegisteredTexture>>, Vec<TextureId>) {
     let mut texture_roots = Vec::<TextureId>::new();
+    let mut registered_images = std::collections::HashMap::new();
     let mut material_textures = Vec::<Vec<RegisteredTexture>>::with_capacity(materials.len());
 
     for material in materials {
@@ -78,16 +83,22 @@ fn register_textures(
                 unreachable!("Scene references are validated before registration");
             };
             let usage = crate::assets::texture_asset::TextureUsage::from(slot);
-            let asset = TextureAsset::from_data(
-                texture.pixels.clone(),
-                texture.size,
-                usage.color_space(),
-                usage,
-                SamplerDesc::default(),
-                true,
-            );
-            let id = asset_store.create_texture(asset);
-            texture_roots.push(id);
+            let id = if let Some(id) = registered_images.get(&(info.image_index, usage)) {
+                *id
+            } else {
+                let asset = TextureAsset::from_data(
+                    texture.pixels.clone(),
+                    texture.size,
+                    usage.color_space(),
+                    usage,
+                    SamplerDesc::default(),
+                    true,
+                );
+                let id = asset_store.create_texture(asset);
+                registered_images.insert((info.image_index, usage), id);
+                texture_roots.push(id);
+                id
+            };
             registered.push(RegisteredTexture {
                 slot,
                 id,
@@ -115,40 +126,42 @@ fn register_materials(
     let mut material_roots = Vec::<MaterialId>::with_capacity(materials.len());
 
     for (material_index, material) in materials.into_iter().enumerate() {
-        let mut desc = MaterialDesc::default();
-        desc.name = material.name;
-        desc.base_color_factor = crate::math::Vec4::new(
-            material.base_color_factor[0],
-            material.base_color_factor[1],
-            material.base_color_factor[2],
-            material.base_color_factor[3],
-        );
-        desc.emissive_factor = crate::math::Vec4::new(
-            material.emissive_factor[0],
-            material.emissive_factor[1],
-            material.emissive_factor[2],
-            0.0,
-        );
-        desc.roughness_factor = material.roughness_factor;
-        desc.metallic_factor = material.metallic_factor;
-        desc.ior = material.ior.unwrap_or(IOR);
-        desc.alpha_mode = match material.alpha_mode {
-            LoadedAlphaMode::Opaque => AlphaMode::Opaque,
-            LoadedAlphaMode::Blend => AlphaMode::Blend,
-            LoadedAlphaMode::Mask { alpha_cutoff } => AlphaMode::Mask { alpha_cutoff },
+        let mut desc = MaterialDesc {
+            name: material.name,
+            base_color_factor: crate::math::Vec4::new(
+                material.base_color_factor[0],
+                material.base_color_factor[1],
+                material.base_color_factor[2],
+                material.base_color_factor[3],
+            ),
+            emissive_factor: crate::math::Vec4::new(
+                material.emissive_factor[0],
+                material.emissive_factor[1],
+                material.emissive_factor[2],
+                0.0,
+            ),
+            roughness_factor: material.roughness_factor,
+            metallic_factor: material.metallic_factor,
+            ior: material.ior.unwrap_or(IOR),
+            alpha_mode: match material.alpha_mode {
+                LoadedAlphaMode::Opaque => AlphaMode::Opaque,
+                LoadedAlphaMode::Blend => AlphaMode::Blend,
+                LoadedAlphaMode::Mask { alpha_cutoff } => AlphaMode::Mask { alpha_cutoff },
+            },
+            sheen: material.sheen.map(|sheen| Sheen {
+                color_factor: sheen.color_factor.unwrap_or([0.0; 3]),
+                roughness_factor: sheen.roughness_factor.unwrap_or(0.0),
+            }),
+            transmission: material.transmission.as_ref().map(|value| Transmission {
+                factor: value.factor,
+            }),
+            volume: material.volume.as_ref().map(|value| Volume {
+                thickness_factor: value.thickness_factor,
+                attenuation_distance: value.attenuation_distance,
+                attenuation_color: value.attenuation_color,
+            }),
+            ..Default::default()
         };
-        desc.sheen = material.sheen.map(|sheen| Sheen {
-            color_factor: sheen.color_factor.unwrap_or([0.0; 3]),
-            roughness_factor: sheen.roughness_factor.unwrap_or(0.0),
-        });
-        desc.transmission = material.transmission.as_ref().map(|value| Transmission {
-            factor: value.factor,
-        });
-        desc.volume = material.volume.as_ref().map(|value| Volume {
-            thickness_factor: value.thickness_factor,
-            attenuation_distance: value.attenuation_distance,
-            attenuation_color: value.attenuation_color,
-        });
 
         if let Some((_, scale)) = material.normal_texture.as_ref() {
             desc.normal_scale = *scale;
@@ -355,4 +368,79 @@ fn validate_scene(
     }
 
     true
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::assets::loaded_scene::{
+        LoadedMaterial, LoadedMesh, LoadedScene, LoadedSubMesh, LoadedTexture, TextureInfo,
+    };
+    use crate::assets::material_desc::MaterialTextureSlot;
+
+    #[test]
+    fn shared_image_with_same_usage_is_registered_once_across_materials() {
+        let mut asset_store = AssetStore::default();
+        let texture_info = TextureInfo {
+            image_index: 0,
+            tex_coord: 0,
+            transform: None,
+        };
+        let scene = LoadedScene {
+            name: "shared-texture-test".into(),
+            textures: vec![Some(LoadedTexture {
+                pixels: vec![12, 34, 56, 255],
+                size: (1, 1),
+            })],
+            materials: vec![
+                LoadedMaterial {
+                    name: "material-a".into(),
+                    base_texture: Some(texture_info.clone()),
+                    ..LoadedMaterial::default()
+                },
+                LoadedMaterial {
+                    name: "material-b".into(),
+                    base_texture: Some(texture_info),
+                    ..LoadedMaterial::default()
+                },
+            ],
+            meshes: vec![LoadedMesh {
+                vertices: Vec::new(),
+                indices: Vec::new(),
+                submeshes: vec![
+                    LoadedSubMesh {
+                        index_range: 0..3,
+                        material: 0,
+                    },
+                    LoadedSubMesh {
+                        index_range: 3..6,
+                        material: 1,
+                    },
+                ],
+                bounds: crate::BoundingBox::new_empty(),
+                name: "shared-mesh".into(),
+            }],
+            ..LoadedScene::default()
+        };
+
+        let registered = register_scene(&mut asset_store, scene).unwrap();
+        assert_eq!(asset_store.textures.len(), 1);
+
+        let mesh = asset_store.meshes.get(registered.meshes[0]).unwrap();
+        let first_material = asset_store
+            .materials
+            .get(mesh.desc.submeshes[0].material)
+            .unwrap();
+        let second_material = asset_store
+            .materials
+            .get(mesh.desc.submeshes[1].material)
+            .unwrap();
+        assert_eq!(
+            first_material.desc.texture(MaterialTextureSlot::BaseColor),
+            second_material.desc.texture(MaterialTextureSlot::BaseColor)
+        );
+
+        asset_store.release(registered.meshes[0].into());
+        assert!(asset_store.textures.is_empty());
+    }
 }

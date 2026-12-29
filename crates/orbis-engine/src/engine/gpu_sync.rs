@@ -1,23 +1,21 @@
-use crate::app::domain::events::DomainEvent::Selection;
-use crate::app::domain::events::SelectionEvent::SelectIbl;
 use crate::assets::AssetStore;
 use crate::assets::asset_store::{AssetEventKind, AssetId};
 use crate::assets::texture_asset::TextureDesc;
 use crate::assets::texture_upload::{TextureData, load_and_decode};
 use crate::assets::{IblId, TextureId};
-use crate::engine::RuntimeEvent;
-use crate::engine::core::EventBus;
+use crate::engine::RuntimeRequest;
 use crate::gpu::texture::GpuTextureBuilder;
 use crate::gpu::{
     BindgroupLayoutKind, GpuCache, GpuContext, GpuManager, GpuMaterial, GpuMesh, GpuTextureCache,
     IblManager,
 };
-use crate::renderer::{ImguiRender, MaterialPreviewRenderer};
+use crate::renderer::MaterialPreviewRenderer;
 use rayon::iter::{IntoParallelIterator, ParallelIterator};
 use std::collections::{HashMap, HashSet};
 use std::sync::mpsc::{self, Receiver, Sender};
 
 type DecodedTexture = (TextureId, u64, Result<TextureData, Option<Vec<u8>>>);
+type ReadyTexture = (TextureId, Result<TextureData, Option<Vec<u8>>>);
 
 pub(crate) struct TextureLoadService {
     sender: Sender<Vec<DecodedTexture>>,
@@ -57,12 +55,19 @@ impl TextureLoadService {
 
         let sender = self.sender.clone();
         std::thread::spawn(move || {
+            let started = std::time::Instant::now();
+            let job_count = jobs.len();
             let decoded = jobs
                 .into_par_iter()
                 .map(|(id, generation, desc, cpu_data)| {
                     (id, generation, load_and_decode(desc, cpu_data))
                 })
                 .collect();
+            log::debug!(
+                "GPU asset sync [async texture decode]: {:.3} ms ({} textures)",
+                started.elapsed().as_secs_f64() * 1000.0,
+                job_count
+            );
             let _ = sender.send(decoded);
         });
     }
@@ -75,7 +80,7 @@ impl TextureLoadService {
         self.generations.get(&id) == Some(&generation)
     }
 
-    fn poll(&mut self) -> Vec<(TextureId, Result<TextureData, Option<Vec<u8>>>)> {
+    fn poll(&mut self) -> Vec<ReadyTexture> {
         let mut ready = Vec::new();
         while let Ok(batch) = self.receiver.try_recv() {
             for (id, generation, result) in batch {
@@ -126,27 +131,36 @@ struct TextureChanges {
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn sync_gpu_assets(
     asset_store: &mut AssetStore,
-    bus: &mut EventBus,
+    requests: &mut Vec<RuntimeRequest>,
     gpu_context: &GpuContext,
     gpu_cache: &mut GpuCache,
     texture_loader: &mut TextureLoadService,
     gpu_manager: &mut GpuManager,
     ibl_manager: &mut IblManager,
-    imgui_render: &mut ImguiRender,
     hdr_vec: &mut Vec<(TextureId, IblId)>,
     material_preview_renderer: &mut MaterialPreviewRenderer,
 ) {
+    let sync_started = std::time::Instant::now();
     let changes = collect_asset_changes(asset_store);
+    let has_changes = !changes.textures.created_or_updated.is_empty()
+        || !changes.textures.removed.is_empty()
+        || !changes.materials.created_or_updated.is_empty()
+        || !changes.materials.removed.is_empty()
+        || !changes.meshes.created_or_updated.is_empty()
+        || !changes.meshes.removed.is_empty()
+        || !changes.ibls_removed.is_empty();
 
+    let phase_started = std::time::Instant::now();
     let texture_changes = sync_textures(
         asset_store,
         &gpu_context.as_ref(),
         &mut gpu_cache.textures,
         texture_loader,
-        Some(imgui_render),
         changes.textures,
     );
+    let texture_sync_time = phase_started.elapsed();
 
+    let phase_started = std::time::Instant::now();
     sync_materials(
         asset_store,
         gpu_context,
@@ -156,17 +170,21 @@ pub(crate) fn sync_gpu_assets(
         changes.materials,
         &texture_changes,
     );
+    let material_sync_time = phase_started.elapsed();
 
+    let phase_started = std::time::Instant::now();
     sync_meshes(
         asset_store,
         gpu_context,
         &mut gpu_cache.mesh,
         changes.meshes,
     );
+    let mesh_sync_time = phase_started.elapsed();
 
+    let phase_started = std::time::Instant::now();
     sync_environments(
         asset_store,
-        bus,
+        requests,
         gpu_context,
         &gpu_cache.textures,
         ibl_manager,
@@ -175,6 +193,19 @@ pub(crate) fn sync_gpu_assets(
         changes.ibls_removed,
         &texture_changes,
     );
+    let environment_sync_time = phase_started.elapsed();
+
+    let total_time = sync_started.elapsed();
+    if has_changes || total_time.as_millis() >= 1 {
+        log::debug!(
+            "GPU asset sync: total {:.3} ms | textures {:.3} ms | materials {:.3} ms | meshes {:.3} ms | environments {:.3} ms",
+            total_time.as_secs_f64() * 1000.0,
+            texture_sync_time.as_secs_f64() * 1000.0,
+            material_sync_time.as_secs_f64() * 1000.0,
+            mesh_sync_time.as_secs_f64() * 1000.0,
+            environment_sync_time.as_secs_f64() * 1000.0
+        );
+    }
 }
 
 /// Drains the event queue and groups changes by asset type.
@@ -218,7 +249,6 @@ fn sync_textures(
     gpu_context: &crate::gpu::GpuContextRef<'_>,
     texture_cache: &mut GpuTextureCache,
     texture_loader: &mut TextureLoadService,
-    mut imgui_render: Option<&mut ImguiRender>,
     changes: TextureAssetChanges,
 ) -> TextureChanges {
     let mut jobs = Vec::new();
@@ -230,15 +260,15 @@ fn sync_textures(
             continue;
         };
 
-        let cpu_data = asset_store.take_texture_data(id);
-        remove_gpu_texture(texture_cache, imgui_render.as_deref_mut(), id);
+        let cpu_data = asset_store.copy_texture_data(id);
+        texture_cache.remove(id);
         jobs.push((id, desc, cpu_data));
     }
 
     for id in changes.removed {
         changed.insert(id);
         texture_loader.invalidate(id);
-        remove_gpu_texture(texture_cache, imgui_render.as_deref_mut(), id);
+        texture_cache.remove(id);
     }
 
     texture_loader.request(jobs);
@@ -246,14 +276,9 @@ fn sync_textures(
     for (id, result) in texture_loader.poll() {
         match result {
             Ok(data) => {
+                asset_store.restore_texture_data(id, data.pixels.clone());
                 let texture = GpuTextureBuilder::from_cpu(data).build(gpu_context);
-                register_gpu_texture(
-                    texture_cache,
-                    imgui_render.as_deref_mut(),
-                    &gpu_context.device,
-                    id,
-                    texture,
-                );
+                texture_cache.insert(id, texture);
             }
             Err(Some(cpu_data)) => asset_store.restore_texture_data(id, cpu_data),
             Err(None) => {}
@@ -324,7 +349,7 @@ fn sync_meshes(
 /// Reconciles IBL GPU resources against the live CPU assets and HDR textures.
 fn sync_environments(
     asset_store: &AssetStore,
-    bus: &mut EventBus,
+    requests: &mut Vec<RuntimeRequest>,
     gpu_context: &GpuContext,
     texture_cache: &GpuTextureCache,
     ibl_manager: &mut IblManager,
@@ -357,7 +382,7 @@ fn sync_environments(
     }
 
     if ibl_removed {
-        select_fallback_ibl(hdr_vec, bus);
+        select_fallback_ibl(hdr_vec, requests);
         material_preview_renderer.invalidate_environment();
     }
 
@@ -383,42 +408,15 @@ fn sync_environments(
         hdr_vec.push((asset.hrd_id, id));
 
         material_preview_renderer.invalidate_environment();
-        bus.send_domain(Selection(SelectIbl(id)));
-        bus.send_runtime(RuntimeEvent::UpdateIblMaps(id));
+        requests.push(RuntimeRequest::UpdateIblMaps(id));
     }
 }
 
-fn select_fallback_ibl(hdr_vec: &[(TextureId, IblId)], bus: &mut EventBus) {
+fn select_fallback_ibl(hdr_vec: &[(TextureId, IblId)], requests: &mut Vec<RuntimeRequest>) {
     if let Some((_, id)) = hdr_vec.first() {
-        bus.send_domain(Selection(SelectIbl(*id)));
-        bus.send_runtime(RuntimeEvent::UpdateIblMaps(*id));
+        requests.push(RuntimeRequest::UpdateIblMaps(*id));
     } else {
-        bus.send_runtime(RuntimeEvent::ClearIblMaps);
-    }
-}
-
-fn register_gpu_texture(
-    cache: &mut GpuTextureCache,
-    imgui: Option<&mut ImguiRender>,
-    device: &wgpu::Device,
-    id: TextureId,
-    texture: crate::gpu::texture::GpuTexture,
-) {
-    cache.insert(id, texture);
-    let texture = cache
-        .get(id)
-        .expect("registered GPU texture must be available");
-    if let Some(imgui) = imgui {
-        imgui
-            .registry
-            .add_asset(&mut imgui.renderer, device, id, texture);
-    }
-}
-
-fn remove_gpu_texture(cache: &mut GpuTextureCache, imgui: Option<&mut ImguiRender>, id: TextureId) {
-    cache.remove(id);
-    if let Some(imgui) = imgui {
-        imgui.registry.remove_asset(&mut imgui.renderer, id);
+        requests.push(RuntimeRequest::ClearIblMaps);
     }
 }
 
@@ -505,7 +503,6 @@ mod tests {
             &gpu,
             &mut texture_cache,
             &mut loader,
-            None,
             changes.textures,
         );
 
@@ -520,13 +517,22 @@ mod tests {
                 &gpu,
                 &mut texture_cache,
                 &mut loader,
-                None,
                 super::TextureAssetChanges::default(),
             );
             std::thread::yield_now();
         }
 
         assert!(texture_cache.get(texture_id).is_some());
+        assert_eq!(
+            asset_store
+                .textures
+                .get(texture_id)
+                .unwrap()
+                .cpu_data
+                .as_deref(),
+            Some(&[10, 20, 30, 255][..])
+        );
+        assert_eq!(asset_store.stats.textures.estimated_bytes, 4);
 
         asset_store.release(texture_id.into());
         let changes = collect_asset_changes(&mut asset_store);
@@ -536,7 +542,6 @@ mod tests {
             &gpu,
             &mut texture_cache,
             &mut loader,
-            None,
             changes.textures,
         );
 

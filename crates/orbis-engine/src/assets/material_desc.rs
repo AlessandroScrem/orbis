@@ -154,6 +154,10 @@ impl MaterialDesc {
         size_of::<MaterialDesc>()
     }
 
+    pub fn texture_coord(&self, slot: MaterialTextureSlot) -> u32 {
+        self.texture_set[slot].coord
+    }
+
     pub fn slot_get(&self, slot: MaterialTextureSlot) -> bool {
         self.texture_set[slot].enabled
     }
@@ -194,15 +198,23 @@ impl MaterialDesc {
         transform: Option<TextureTransform>,
     ) {
         if let Some(id) = id {
-            self.texture_set[slot].texture = Some(id);
-            self.texture_set[slot].transform = transform;
-            self.texture_set[slot].coord = coord;
-            self.texture_set[slot].enabled = true;
+            let texture_slot = &mut self.texture_set[slot];
+            texture_slot.texture = Some(id);
+            texture_slot.transform = transform;
+            texture_slot.coord = coord;
+            texture_slot.enabled = true;
         }
     }
 
+    /// Removes the assigned texture while preserving UV metadata.
+    pub fn clear_texture(&mut self, slot: MaterialTextureSlot) {
+        let texture_slot = &mut self.texture_set[slot];
+        texture_slot.texture = None;
+        texture_slot.enabled = false;
+    }
+
     /// Stores texture slot metadata before a global texture ID is assigned.
-    pub(crate) fn set_texture_metadata(
+    pub fn set_texture_metadata(
         &mut self,
         slot: MaterialTextureSlot,
         coord: u32,

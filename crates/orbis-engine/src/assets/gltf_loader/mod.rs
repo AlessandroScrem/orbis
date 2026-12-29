@@ -29,9 +29,10 @@ impl From<gltf::Error> for ImportError {
 
 // Public wrapper keeps importer errors at the file-loading boundary.
 pub fn load_gltf<P: AsRef<Path>>(path: P) -> Option<LoadedScene> {
-    let mut scene = LoadedScene::default();
-
-    scene.name = path.as_ref().to_string_lossy().into_owned();
+    let mut scene = LoadedScene {
+        name: path.as_ref().to_string_lossy().into_owned(),
+        ..Default::default()
+    };
 
     match load_gltf_internal(&path, &mut scene) {
         Ok(()) => Some(scene),
@@ -109,7 +110,7 @@ mod tests {
 
     #[test]
     fn should_load_scene() {
-        let path = "./assets/cube/cube.gltf";
+        let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets/models/cube/cube.gltf");
         let mut scene = LoadedScene::default();
         assert!(load_gltf_internal(path, &mut scene).is_ok());
         assert_eq!(scene.meshes.len(), 1);

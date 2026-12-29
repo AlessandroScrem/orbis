@@ -1,0 +1,9 @@
+[package]
+name = "orbis-platform"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+orbis-engine = { path = "../orbis-engine" }
+image.workspace = true
+winit = "0.30.9"

@@ -1,0 +1,9 @@
+[package]
+name = "orbis-editor-ui"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+orbis-ui = { path = "../orbis-ui" }
+orbis-app = { path = "../orbis-app" }
+rfd = "0.15.4"

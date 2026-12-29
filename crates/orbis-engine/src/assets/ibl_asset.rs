@@ -17,7 +17,7 @@ impl IblAsset {
 }
 
 impl IblAsset {
-    pub(crate) fn dependencies(&self) -> Vec<AssetId> {
+    pub fn dependencies(&self) -> Vec<AssetId> {
         vec![self.hrd_id.into()]
     }
 

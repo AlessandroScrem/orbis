@@ -7,10 +7,10 @@ mod material_store;
 mod mesh_store;
 mod texture_store;
 
-pub(crate) use self::ibl_store::IblStore;
-pub(crate) use self::material_store::MaterialStore;
-pub(crate) use self::mesh_store::MeshStore;
-pub(crate) use self::texture_store::TextureStore;
+pub use self::ibl_store::IblStore;
+pub use self::material_store::MaterialStore;
+pub use self::mesh_store::MeshStore;
+pub use self::texture_store::TextureStore;
 
 use std::collections::{HashMap, HashSet, VecDeque};
 
@@ -19,7 +19,10 @@ use crate::assets::{
     mesh_asset::MeshAsset, texture_asset::TextureAsset,
 };
 
-pub(crate) use self::asset_id::{AssetId, AssetIdAllocator, IblId, MaterialId, MeshId, TextureId};
+pub(crate) use self::asset_id::AssetIdAllocator;
+pub use self::asset_id::IblId;
+pub use self::asset_id::{AssetId, MeshId};
+pub use self::asset_id::{MaterialId, TextureId};
 use self::dependency_graph::DependencyGraph;
 pub(crate) use self::resource_stats::ResourceStats;
 
@@ -44,12 +47,17 @@ pub(crate) struct AssetStats {
     pub ibls: ResourceStats,
 }
 
+/// Coordinates CPU asset identity, storage, dependency references and lifetime.
+///
+/// The public typed stores provide read access. Asset creation, descriptor updates,
+/// reference management and removal are coordinated through this type; low-level
+/// store insertion/removal is kept internal to the engine crate.
 #[derive(Default)]
-pub(crate) struct AssetStore {
-    pub(crate) meshes: MeshStore,
-    pub(crate) textures: TextureStore,
-    pub(crate) materials: MaterialStore,
-    pub(crate) ibls: IblStore,
+pub struct AssetStore {
+    pub meshes: MeshStore,
+    pub textures: TextureStore,
+    pub materials: MaterialStore,
+    pub ibls: IblStore,
     pub(crate) stats: AssetStats,
     ref_counts: HashMap<AssetId, u32>,
     graph: DependencyGraph,
@@ -68,25 +76,20 @@ impl AssetStore {
 
     /// Creates a texture and returns one owned reference.
     /// Reusing an existing texture acquires another reference for the caller.
-    pub(crate) fn create_texture(&mut self, asset: TextureAsset) -> TextureId {
+    pub fn create_texture(&mut self, asset: TextureAsset) -> TextureId {
         let (id, created) = self.textures.insert(asset);
         self.track_texture_asset(id, created);
         id
     }
 
-    /// Transfers the CPU pixel payload to the asynchronous GPU upload job.
-    /// The immutable descriptor remains in the store as the texture identity.
-    pub(crate) fn take_texture_data(&mut self, id: TextureId) -> Option<Vec<u8>> {
-        let pixels = self.textures.get_mut(id)?.cpu_data.take()?;
-        self.stats.textures.estimated_bytes = self
-            .stats
-            .textures
-            .estimated_bytes
-            .saturating_sub(pixels.len());
-        Some(pixels)
+    /// Copies the CPU pixel payload for the asynchronous GPU upload job.
+    /// The asset store retains the original pixels as the authoritative data.
+    pub(crate) fn copy_texture_data(&self, id: TextureId) -> Option<Vec<u8>> {
+        self.textures.get(id)?.cpu_data.clone()
     }
 
-    /// Restores CPU pixels when an in-memory texture cannot be decoded/uploaded.
+    /// Retains decoded CPU pixels and accounts for their memory.
+    /// This also caches file-backed textures after their first successful decode.
     pub(crate) fn restore_texture_data(&mut self, id: TextureId, pixels: Vec<u8>) {
         let Some(asset) = self.textures.get_mut(id) else {
             return;
@@ -111,7 +114,7 @@ impl AssetStore {
 
     /// Creates an IBL and returns one owned reference.
     /// Reusing an existing IBL acquires another reference for the caller.
-    pub(crate) fn create_ibl(&mut self, asset: IblAsset) -> IblId {
+    pub fn create_ibl(&mut self, asset: IblAsset) -> IblId {
         let (id, created) = self.ibls.insert(asset);
         self.track_ibl_asset(id, created);
         id
@@ -186,7 +189,7 @@ impl AssetStore {
 
     /// Acquires one additional owned reference to an existing asset.
     /// The caller must later balance this with one `release`.
-    pub(crate) fn retain(&mut self, id: AssetId) {
+    pub fn retain(&mut self, id: AssetId) {
         if self.contains(id) {
             let count = self.ref_counts.entry(id).or_insert(0);
             *count = count
@@ -195,18 +198,10 @@ impl AssetStore {
         }
     }
 
-    /// Releases one owned reference for each ID in the batch.
-    /// Assets with no remaining references are removed with their dependencies.
-    pub(crate) fn release_many(&mut self, ids: impl IntoIterator<Item = AssetId>) {
-        for id in ids {
-            self.release(id);
-        }
-    }
-
     /// Relinquishes one owned reference. When the count reaches zero, the asset
     /// is removed and its dependency references are released recursively.
     /// This ID-based API cannot identify which owner is releasing a reference.
-    pub(crate) fn release(&mut self, id: AssetId) {
+    pub fn release(&mut self, id: AssetId) {
         let should_destroy = match self.ref_counts.get_mut(&id) {
             Some(count) if *count > 0 => {
                 *count -= 1;
@@ -222,7 +217,7 @@ impl AssetStore {
 
     /// Replaces a material's descriptor, then reconciles its size and texture
     /// dependency references with those required by the new descriptor.
-    pub(crate) fn update_material(&mut self, id: MaterialId, desc: MaterialDesc) {
+    pub fn update_material(&mut self, id: MaterialId, desc: MaterialDesc) {
         let Some((previous_size, previous_dependencies)) = self.materials.get(id).map(|asset| {
             (
                 asset.estimated_size(),
@@ -387,7 +382,7 @@ mod tests {
     }
 
     #[test]
-    fn taking_texture_pixels_transfers_ownership_and_can_restore_on_failure() {
+    fn taking_texture_pixels_keeps_cpu_data_and_resource_stats_unchanged() {
         let mut store = AssetStore::default();
         let usage = TextureUsage::Albedo;
         let id = store.create_texture(TextureAsset::from_data(
@@ -400,16 +395,34 @@ mod tests {
         ));
 
         assert_eq!(store.stats.textures.estimated_bytes, 4);
-        let pixels = store.take_texture_data(id).unwrap();
-        assert!(store.textures.get(id).unwrap().cpu_data.is_none());
-        assert_eq!(store.stats.textures.estimated_bytes, 0);
-
-        store.restore_texture_data(id, pixels);
+        let pixels = store.copy_texture_data(id).unwrap();
+        assert_eq!(pixels, vec![1, 2, 3, 4]);
         assert_eq!(
             store.textures.get(id).unwrap().cpu_data.as_deref(),
             Some(&[1, 2, 3, 4][..])
         );
         assert_eq!(store.stats.textures.estimated_bytes, 4);
+
+        store.restore_texture_data(id, pixels);
+        assert_eq!(store.stats.textures.estimated_bytes, 4);
+    }
+
+    #[test]
+    fn caching_decoded_file_texture_updates_and_releases_cpu_resource_stats() {
+        let mut store = AssetStore::default();
+        let id = store.create_texture(texture("cached.png", TextureUsage::Albedo));
+
+        assert_eq!(store.stats.textures.estimated_bytes, 0);
+        store.restore_texture_data(id, vec![1, 2, 3, 4]);
+
+        assert_eq!(
+            store.textures.get(id).unwrap().cpu_data.as_deref(),
+            Some(&[1, 2, 3, 4][..])
+        );
+        assert_eq!(store.stats.textures.estimated_bytes, 4);
+
+        store.release(id.into());
+        assert_eq!(store.stats.textures.estimated_bytes, 0);
     }
 
     #[test]
@@ -444,9 +457,8 @@ mod tests {
     fn register_maps_scene_indices_and_uses_image_pixels() {
         use crate::assets::loaded_scene::{
             LoadedMaterial, LoadedMesh, LoadedNode, LoadedScene, LoadedSubMesh, LoadedTexture,
-            TextureInfo,
+            LoadedTransform, TextureInfo,
         };
-        use crate::ecs::components::TransformComponent;
 
         let mut store = AssetStore::default();
         let scene = LoadedScene {
@@ -479,7 +491,7 @@ mod tests {
             }],
             nodes: vec![LoadedNode {
                 name: "root".into(),
-                local_transform: TransformComponent::default(),
+                local_transform: LoadedTransform::default(),
                 mesh: Some(0),
                 children: Vec::new(),
             }],
@@ -684,5 +696,42 @@ mod tests {
         assert!(store.drain_events().iter().any(|event| {
             event.id == material.into() && event.kind == super::AssetEventKind::Updated
         }));
+    }
+
+    #[test]
+    fn clearing_material_texture_releases_dependency_and_preserves_uv_metadata() {
+        use crate::assets::material_desc::{MaterialDesc, MaterialTextureSlot, TextureTransform};
+
+        let mut store = AssetStore::default();
+        let texture_id = store.create_texture(texture("clear-me.png", TextureUsage::Albedo));
+
+        let mut desc = MaterialDesc::default();
+        desc.set_texture(
+            Some(texture_id),
+            MaterialTextureSlot::BaseColor,
+            1,
+            Some(TextureTransform::default()),
+        );
+        let material_id = store.create_material(MaterialAsset {
+            desc,
+            key: "clear-texture".into(),
+        });
+
+        store.release(texture_id.into());
+        assert!(store.textures.get(texture_id).is_some());
+
+        let mut updated = store.materials.get(material_id).unwrap().desc.clone();
+        updated.clear_texture(MaterialTextureSlot::BaseColor);
+        store.update_material(material_id, updated);
+
+        let updated = &store.materials.get(material_id).unwrap().desc;
+        assert_eq!(updated.texture(MaterialTextureSlot::BaseColor), None);
+        assert_eq!(updated.texture_coord(MaterialTextureSlot::BaseColor), 1);
+        assert!(
+            updated
+                .uvtransform(MaterialTextureSlot::BaseColor)
+                .is_some()
+        );
+        assert!(store.textures.get(texture_id).is_none());
     }
 }
