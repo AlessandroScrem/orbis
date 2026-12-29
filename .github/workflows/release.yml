@@ -6,6 +6,10 @@ on:
       - "Rev*"
   workflow_dispatch:
     inputs:
+      tag:
+        description: Existing Git tag to build and release (for example Rev03)
+        required: true
+        type: string
       build_macos:
         description: Build the macOS package (uses macOS Actions minutes)
         type: boolean
@@ -22,22 +26,30 @@ jobs:
   build-linux:
     name: Build Linux
     uses: ./.github/workflows/release-linux.yml
+    with:
+      tag: ${{ inputs.tag }}
 
   build-windows:
     name: Build Windows
     uses: ./.github/workflows/release-windows.yml
+    with:
+      tag: ${{ inputs.tag }}
 
   build-macos:
     name: Build macOS (optional)
     if: github.event_name == 'workflow_dispatch' && inputs.build_macos
     uses: ./.github/workflows/release-macos.yml
+    with:
+      tag: ${{ inputs.tag }}
 
   release:
     name: Create draft GitHub Release
     if: >-
       always() &&
-      (github.event_name == 'push' || github.event_name == 'workflow_dispatch') &&
-      startsWith(github.ref, 'refs/tags/Rev') &&
+      (
+        (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/Rev')) ||
+        (github.event_name == 'workflow_dispatch' && inputs.tag != '')
+      ) &&
       needs.build-linux.result == 'success' &&
       needs.build-windows.result == 'success'
     needs:
@@ -61,8 +73,8 @@ jobs:
       - name: Publish draft release
         uses: softprops/action-gh-release@v3
         with:
-          tag_name: ${{ github.ref_name }}
-          name: Orbis ${{ github.ref_name }}
+          tag_name: ${{ inputs.tag || github.ref_name }}
+          name: Orbis ${{ inputs.tag || github.ref_name }}
           draft: true
           generate_release_notes: true
           fail_on_unmatched_files: true
