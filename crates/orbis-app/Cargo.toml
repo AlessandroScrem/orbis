@@ -6,10 +6,13 @@ edition = "2024"
 
 [dependencies]
 orbis-engine = { path = "../orbis-engine" }
+orbis-scene = { path = "../orbis-scene" }
+uuid = "1.30.0"
 cgmath = "0.18.0"
 legion = { version = "0.4.0", features = ["extended-tuple-impls"] }
 serde = { version = "1.0.228", features = ["derive"] }
 serde_json = "1.0.149"
+ron = "0.12"
 anyhow = "1.0.99"
 image = "0.25.6"
 log = "0.4.28"

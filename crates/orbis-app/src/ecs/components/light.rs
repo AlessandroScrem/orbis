@@ -46,22 +46,6 @@ pub fn new(world: &mut World) -> Entity {
     ))
 }
 
-/// A function to help create a light entity.
-pub fn add(
-    world: &mut World,
-    light: LightComponent,
-    name: TagComponent,
-    transform: TransformComponent,
-) -> Entity {
-    world.push((
-        name,
-        transform,
-        HierarchyComponent::default(),
-        GlobalModelComponent::default(),
-        light,
-    ))
-}
-
 pub fn enable_all_lights(enable: bool, world: &mut legion::World) {
     use legion::query::IntoQuery;
 

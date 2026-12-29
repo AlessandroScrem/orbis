@@ -20,7 +20,11 @@ impl MenuBarUi {
             menu_item("file.save", "Save", "file.save"),
             UiNode::new("file.separator.1", UiNodeKind::Separator),
             menu_item("file.demo_cube", "Create Demo Cube", "file.demo_cube"),
-            menu_item("file.load_gltf", "Load Gltf", "file.load_gltf"),
+            menu_item(
+                "file.import_external_file",
+                "Import glTF",
+                "file.import_external_file",
+            ),
             menu_item("file.add_ibl", "Add Ibl", "file.add_ibl"),
             menu_item("file.clear", "Clear Scene", "file.clear"),
             UiNode::new("file.separator.2", UiNodeKind::Separator),
@@ -110,22 +114,34 @@ impl MenuBarUi {
                     commands.send(EditorCommand::Scene(SceneCommand::Clear));
                 }
                 "file.open" => {
-                    if let Some(path) = file_open(FileFilter::Json) {
+                    if let Some(path) = file_open_in_directory(
+                        FileFilter::Scene,
+                        Some(&self.scene_settings.scene_directory),
+                    ) {
                         commands.send(EditorCommand::Scene(SceneCommand::Open(path)));
                     }
                 }
                 "file.save_as" => {
-                    if let Some(path) = file_save(FileFilter::Json) {
+                    if let Some(path) = file_save_scene(Some(&self.scene_settings.scene_directory))
+                    {
                         commands.send(EditorCommand::Scene(SceneCommand::SaveAs(path)));
                     }
                 }
-                "file.save" => commands.send(EditorCommand::Scene(SceneCommand::Save)),
+                "file.save" => {
+                    if self.scene_settings.current_file.is_some() {
+                        commands.send(EditorCommand::Scene(SceneCommand::Save));
+                    } else if let Some(path) =
+                        file_save_scene(Some(&self.scene_settings.scene_directory))
+                    {
+                        commands.send(EditorCommand::Scene(SceneCommand::SaveAs(path)));
+                    }
+                }
                 "file.demo_cube" => {
                     commands.send(EditorCommand::Scene(SceneCommand::CreateDemoCube));
                 }
-                "file.load_gltf" => {
+                "file.import_external_file" => {
                     if let Some(path) = file_open(FileFilter::Gltf) {
-                        commands.send(EditorCommand::Asset(AssetCommand::LoadGltf(path)));
+                        commands.send(EditorCommand::Asset(AssetCommand::ImportExternalFile(path)));
                     }
                 }
                 "file.add_ibl" => {
@@ -177,7 +193,8 @@ fn menu_item(id: impl Into<String>, label: impl Into<String>, action: impl Into<
 
 pub enum FileFilter {
     Gltf,
-    Json,
+    Scene,
+    SceneSave,
     Hdr,
 }
 
@@ -185,25 +202,79 @@ impl FileFilter {
     fn as_args(&self) -> (&str, &[&str]) {
         match self {
             Self::Gltf => ("glTF", &["gltf", "glb"]),
-            Self::Json => ("json", &["json"]),
+            Self::Scene => ("ORBIS scene", &["json"]),
+            Self::SceneSave => ("ORBIS scene", &["json"]),
             Self::Hdr => ("hdr", &["hdr"]),
         }
     }
 }
 
-pub fn file_save(filter: FileFilter) -> Option<PathBuf> {
+fn file_save_scene(directory: Option<&PathBuf>) -> Option<PathBuf> {
+    let path = file_save_in_directory(FileFilter::SceneSave, directory)?;
+    Some(with_scene_extension(path))
+}
+
+fn with_scene_extension(mut path: PathBuf) -> PathBuf {
+    if !path
+        .extension()
+        .and_then(|extension| extension.to_str())
+        .is_some_and(|extension| extension.eq_ignore_ascii_case("json"))
+    {
+        path.set_extension("json");
+    }
+    path
+}
+
+fn file_save_in_directory(filter: FileFilter, directory: Option<&PathBuf>) -> Option<PathBuf> {
     let (name, ext) = filter.as_args();
-    rfd::FileDialog::new().add_filter(name, ext).save_file()
+    let mut dialog = rfd::FileDialog::new().add_filter(name, ext);
+    if let Some(directory) = directory.filter(|path| path.is_dir()) {
+        dialog = dialog.set_directory(directory);
+    }
+    dialog.save_file()
 }
 
 pub fn file_open(filter: FileFilter) -> Option<PathBuf> {
+    file_open_in_directory(filter, None)
+}
+
+fn file_open_in_directory(filter: FileFilter, directory: Option<&PathBuf>) -> Option<PathBuf> {
     let (name, ext) = filter.as_args();
-    rfd::FileDialog::new().add_filter(name, ext).pick_file()
+    let mut dialog = rfd::FileDialog::new().add_filter(name, ext);
+    if let Some(directory) = directory.filter(|path| path.is_dir())
+        && let Ok(directory) = std::fs::canonicalize(directory)
+    {
+        dialog = dialog.set_directory(directory);
+    }
+
+    dialog.pick_file()
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn scene_save_path_uses_json_extension() {
+        assert_eq!(
+            with_scene_extension(PathBuf::from("scene.ron")),
+            PathBuf::from("scene.json")
+        );
+        assert_eq!(
+            with_scene_extension(PathBuf::from("scene.json")),
+            PathBuf::from("scene.json")
+        );
+        assert_eq!(
+            with_scene_extension(PathBuf::from("scene")),
+            PathBuf::from("scene.json")
+        );
+    }
+
+    #[test]
+    fn scene_file_dialogs_only_accept_json() {
+        assert_eq!(FileFilter::Scene.as_args().1, &["json"]);
+        assert_eq!(FileFilter::SceneSave.as_args().1, &["json"]);
+    }
 
     #[test]
     fn clear_action_routes_to_scene_clear_command() {

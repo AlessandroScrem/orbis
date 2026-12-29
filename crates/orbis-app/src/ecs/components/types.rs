@@ -27,6 +27,18 @@ impl Default for LightComponent {
     }
 }
 
+#[derive(Clone, Copy, Debug)]
+pub struct PersistentIdComponent {
+    pub id: uuid::Uuid,
+}
+
+#[derive(Clone, Debug)]
+pub struct CameraComponent {
+    pub fov_y: f32,
+    pub near: f32,
+    pub far: f32,
+}
+
 #[derive(Clone)]
 pub struct MeshComponent {
     pub handle: MeshId,
@@ -90,10 +102,7 @@ pub struct HierarchyComponent {
 }
 
 #[derive(Clone, Debug)]
-pub struct SceneComponent {
-    /// Asset da cui proviene la scena
-    pub path: String,
-}
+pub struct SceneComponent;
 
 #[derive(Clone, Debug)]
 pub struct Hidden;

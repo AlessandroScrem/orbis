@@ -619,6 +619,7 @@ mod tests {
         commands.inspector = Some(inspector(7, "entity"));
         commands.scene_settings = SceneSettingsData {
             recent: vec![("scene.json".into(), "/tmp/scene.json".into())],
+            ..SceneSettingsData::default()
         };
 
         commands.apply_event(EditorEvent::SceneChanged);

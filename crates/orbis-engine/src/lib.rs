@@ -145,49 +145,6 @@ impl<A: Application> Engine<A> {
     }
 }
 
-/// Resolves a runtime asset from the packaged executable or the workspace.
-pub fn asset_path(path: impl AsRef<std::path::Path>) -> std::path::PathBuf {
-    use std::path::Path;
-
-    let path = path.as_ref();
-    let executable_assets = std::env::current_exe()
-        .ok()
-        .and_then(|executable| executable.parent().map(|parent| parent.join("assets")));
-
-    if let Some(asset_path) = executable_assets
-        .as_ref()
-        .map(|assets_dir| assets_dir.join(path))
-        .filter(|asset_path| asset_path.is_file())
-    {
-        return asset_path;
-    }
-
-    let workspace_asset = Path::new(env!("ORBIS_WORKSPACE_DIR"))
-        .join("assets")
-        .join(path);
-
-    if workspace_asset.is_file() {
-        return workspace_asset;
-    }
-
-    #[cfg(debug_assertions)]
-    {
-        workspace_asset
-    }
-
-    #[cfg(not(debug_assertions))]
-    {
-        executable_assets
-            .unwrap_or_else(|| std::path::PathBuf::from("assets"))
-            .join(path)
-    }
-}
-
-/// Resolves a path relative to the engine crate directory.
-pub fn project_path(path: impl AsRef<std::path::Path>) -> std::path::PathBuf {
-    std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join(path)
-}
-
 #[macro_export]
 macro_rules! impl_debug_drop {
     ($t:ty) => {
@@ -197,36 +154,6 @@ macro_rules! impl_debug_drop {
             }
         }
     };
-}
-
-#[macro_export]
-macro_rules! asset_bytes {
-    ($path:expr) => {
-        include_bytes!(concat!(env!("CARGO_MANIFEST_DIR"), "/assets/", $path))
-    };
-}
-
-#[macro_export]
-macro_rules! asset_path {
-    ($path:expr) => {
-        concat!(env!("CARGO_MANIFEST_DIR"), "/../../assets/", $path)
-    };
-}
-
-#[macro_export]
-macro_rules! project_path {
-    ($path:expr) => {
-        concat!(env!("CARGO_MANIFEST_DIR"), "/", $path)
-    };
-}
-
-#[cfg(all(test, debug_assertions))]
-mod asset_path_tests {
-    #[test]
-    fn resolves_runtime_ibl_source_from_workspace_assets() {
-        let path = super::asset_path("core/Cannon_Exterior.hdr");
-        assert!(path.is_file(), "IBL source asset not found: {}", path.display());
-    }
 }
 
 pub(crate) mod colors {

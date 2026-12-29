@@ -46,35 +46,54 @@ pub fn handle_scene_event(app: &mut App, event: SceneEvent) {
             app.selected.clear();
             app.editor_scene_revision = app.editor_scene_revision.wrapping_add(1);
         }
-        SceneEvent::SaveAs(path) => match app.current_scene.save_scene_json(&path) {
-            Ok(()) => add_recent_file(app, path),
+        SceneEvent::SaveAs(path) => match app
+            .current_scene
+            .save_persistent_scene(&path, &app.asset_store)
+        {
+            Ok(()) => {
+                log::info!("Scene saved: {}", path.display());
+                add_recent_file(app, path);
+            }
             Err(error) => {
                 log::warn!("Failed to save scene '{}': {error}", path.display());
             }
         },
-        SceneEvent::Save => match app.current_scene.save() {
+        SceneEvent::Save => match app.current_scene.save(&app.asset_store) {
             Ok(()) => {
                 if let Some(path) = app.current_scene.filename.clone() {
+                    log::info!("Scene saved: {path}");
                     add_recent_file(app, path.into());
                 }
             }
             Err(error) => log::warn!("Failed to save current scene: {error}"),
         },
-        SceneEvent::Open(path) => {
-            app.current_scene.clear_scene(&mut app.asset_store);
-            app.selected.clear();
-            match app.current_scene.open_scene(&path) {
-                Ok(events) => {
-                    for event in events {
-                        app.send_domain_event(event);
+        SceneEvent::Open(path) => match orbis_scene::SceneDocument::load_from_file(&path) {
+            Ok(document) => {
+                let entity_count = document.scene.entities.len();
+                match app
+                    .current_scene
+                    .open_persistent_scene(&path, document, &mut app.asset_store)
+                {
+                    Ok(()) => {
+                        log::info!(
+                            "Scene loaded: {} ({} entities)",
+                            path.display(),
+                            entity_count
+                        );
+                        app.selected.clear();
+                        add_recent_file(app, path);
+                        app.editor_scene_revision = app.editor_scene_revision.wrapping_add(1);
+                        app.send_domain_event(DomainEvent::Camera(CameraEvent::RecenterCamera));
                     }
-                    add_recent_file(app, path);
-                }
-                Err(error) => {
-                    log::warn!("Failed to open scene '{}': {error}", path.display());
+                    Err(error) => {
+                        log::warn!("Failed to open scene '{}': {error}", path.display());
+                    }
                 }
             }
-        }
+            Err(error) => {
+                log::warn!("Failed to read ORBIS scene '{}': {error}", path.display());
+            }
+        },
         // Loading produced CPU assets and a temporary GltfGroup. Spawning
         // creates the ECS owners; GPU resources are synchronized separately
         // from the AssetStore events on the render/runtime side.
@@ -97,15 +116,6 @@ pub fn handle_scene_event(app: &mut App, event: SceneEvent) {
             );
             app.editor_scene_revision = app.editor_scene_revision.wrapping_add(1);
             app.send_domain_event(DomainEvent::Camera(CameraEvent::RecenterCamera));
-        }
-        SceneEvent::AddLightComponent(light_component, tag, transform) => {
-            light::add(
-                &mut app.current_scene.world,
-                light_component,
-                tag,
-                transform,
-            );
-            app.editor_scene_revision = app.editor_scene_revision.wrapping_add(1);
         }
     }
 }
@@ -173,7 +183,7 @@ pub fn handle_asset_event(app: &mut App, event: AssetEvent) {
         }
         // Decode the file into raw CPU vectors, then enqueue scene creation.
         // AssetStore registration and GPU synchronization happen in later stages.
-        AssetEvent::LoadGltf(path) => {
+        AssetEvent::ImportExternalFile(path) => {
             if let Some(loaded) = orbis_engine::assets::gltf_loader::load_gltf(path) {
                 info!("Loaded: {} Meshes", loaded.meshes.len());
                 app.send_domain_event(DomainEvent::Scene(SceneEvent::AddComponent(
