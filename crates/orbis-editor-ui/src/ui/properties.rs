@@ -278,7 +278,7 @@ impl PropertyUi {
                             if material.desc.texture(*slot).is_some() {
                                 controls.push(checkbox(
                                     &format!("properties.material.{material_id}.texture.{slot_index}.enabled"),
-                                    &format!("{} Enabled", slot.as_str()),
+                                    &format!("Texture {} Enabled", slot.as_str()),
                                     material.desc.slot_get(*slot),
                                 ));
                             }
@@ -348,8 +348,8 @@ impl PropertyUi {
                                 "Thickness",
                                 value.thickness_factor,
                                 0.01,
-                                Some(0.0),
-                                Some(1.0),
+                                Some(0.01),
+                                Some(100.0),
                             ));
                             controls.push(drag_material(
                                 material_id,
