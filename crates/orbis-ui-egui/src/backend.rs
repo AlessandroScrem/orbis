@@ -332,7 +332,7 @@ impl EguiBackend {
             }
             UiEvent::PointerWheel { delta } => {
                 self.events.push(Event::MouseWheel {
-                    unit: egui::MouseWheelUnit::Point,
+                    unit: egui::MouseWheelUnit::Line,
                     delta: Vec2::new(delta[0], delta[1]),
                     phase: egui::TouchPhase::Move,
                     modifiers: egui_modifiers(self.input.modifiers),
