@@ -1,17 +1,20 @@
 use std::path::{Path, PathBuf};
 
-/// Resolves a path under the workspace assets during development or beside
+/// Resolves a path under ORBIS_ASSETS_DIR (runtime or compile-time) or beside
 /// the executable in a packaged distribution.
 pub(crate) fn asset_path(path: impl AsRef<Path>) -> PathBuf {
     let executable = std::env::current_exe().expect("Failed to locate the Orbis executable");
     let executable_dir = executable
         .parent()
         .expect("Orbis executable has no parent directory");
-    let workspace_dir = std::env::var_os("ORBIS_WORKSPACE_DIR")
-        .filter(|value| !value.is_empty())
-        .map(PathBuf::from);
 
-    let root = asset_root(workspace_dir.as_deref(), executable_dir);
+    // 1. Controlla prima a runtime, poi a compile-time (da .cargo/config.toml)
+    let env_assets_dir = std::env::var_os("ORBIS_ASSETS_DIR")
+        .filter(|v| !v.is_empty())
+        .map(PathBuf::from)
+        .or_else(|| option_env!("ORBIS_ASSETS_DIR").filter(|v| !v.is_empty()).map(PathBuf::from));
+
+    let root = asset_root(env_assets_dir.as_deref(), executable_dir);
 
     static ASSET_ROOT_LOG: std::sync::Once = std::sync::Once::new();
     ASSET_ROOT_LOG.call_once(|| {
@@ -21,9 +24,9 @@ pub(crate) fn asset_path(path: impl AsRef<Path>) -> PathBuf {
     root.join(path)
 }
 
-fn asset_root(workspace_dir: Option<&Path>, executable_dir: &Path) -> PathBuf {
-    match workspace_dir {
-        Some(workspace_dir) => workspace_dir.join("assets"),
+fn asset_root(assets_dir: Option<&Path>, executable_dir: &Path) -> PathBuf {
+    match assets_dir {
+        Some(dir) => dir.to_path_buf(),
         None => executable_dir.join("assets"),
     }
 }
