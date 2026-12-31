@@ -19,6 +19,11 @@ impl GpuSurface {
             .create_surface(window)
             .expect("unable to create Surface");
         let surface_caps = surface.get_capabilities(adapter);
+
+        info!("Surface formats: {:?}", surface_caps.formats);
+        info!("Surface present modes: {:?}", surface_caps.present_modes);
+        info!("Surface alpha modes: {:?}", surface_caps.alpha_modes);
+
         let surface_format = surface_caps.formats[0];
 
         let surface_config = SurfaceConfiguration {
