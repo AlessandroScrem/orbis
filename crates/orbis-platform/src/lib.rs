@@ -37,6 +37,7 @@ struct PlatformApplication<A: Application> {
     window: Option<Arc<Window>>,
     last_frame: Instant,
     last_ui_cursor: Option<UiCursor>,
+    last_cursor_position: Option<PhysicalPosition<f64>>,
 }
 
 impl<A: Application> PlatformApplication<A> {
@@ -54,6 +55,7 @@ impl<A: Application> PlatformApplication<A> {
             window: None,
             last_frame: Instant::now(),
             last_ui_cursor: None,
+            last_cursor_position: None,
         }
     }
 
@@ -148,13 +150,14 @@ fn translate_input_event(event: &Event<()>) -> Option<InputEvent> {
             event: WindowEvent::MouseWheel { delta, .. },
             ..
         } => {
-            let delta = match delta {
-                MouseScrollDelta::LineDelta(x, y) => Vec2::new(*x, *y),
-                MouseScrollDelta::PixelDelta(position) => {
-                    Vec2::new(position.x as f32, position.y as f32)
+            match delta {
+                MouseScrollDelta::PixelDelta(_position) => None,
+                MouseScrollDelta::LineDelta(x, y) => {
+                    println!("[WINDOW] MouseWheel: {:?}", (x, y));
+                    let d = Vec2::new(*x , *y );
+                    Some(InputEvent::MouseWheel(d))
                 }
-            };
-            Some(InputEvent::MouseWheel(delta))
+            }
         }
         Event::WindowEvent {
             event: WindowEvent::CursorMoved { position, .. },
@@ -163,6 +166,8 @@ fn translate_input_event(event: &Event<()>) -> Option<InputEvent> {
             position.x as f32,
             position.y as f32,
         ))),
+
+        #[cfg(not(target_os = "linux"))]
         Event::DeviceEvent {
             event: DeviceEvent::MouseMotion { delta },
             ..
@@ -289,6 +294,7 @@ impl<A: Application> ApplicationHandler for PlatformApplication<A> {
         }
 
         let window = create_window(event_loop, self.size);
+
         let size = window.inner_size();
         let Some(adapter_string) = self
             .engine
@@ -370,6 +376,22 @@ impl<A: Application> ApplicationHandler for PlatformApplication<A> {
             .engine
             .ui_input()
             .is_some_and(|input| input.pointer_captured);
+
+        #[cfg(target_os = "linux")]
+        if let WindowEvent::CursorMoved { position, .. } = &event {
+            if let Some(previous) = self.last_cursor_position {
+                let delta = Vec2::new(
+                    (position.x - previous.x) as f32,
+                    (position.y - previous.y) as f32,
+                );
+
+                self.engine
+                    .handle_input_event(InputEvent::MouseMotion(delta), capture_mouse);
+            }
+
+            self.last_cursor_position = Some(*position);
+        }
+
         if let Some(input_event) = translate_input_event(&evt) {
             self.engine.handle_input_event(input_event, capture_mouse);
         }
@@ -412,11 +434,7 @@ impl<A: Application> ApplicationHandler for PlatformApplication<A> {
                 });
 
                 if let Some(input) = self.engine.ui_input() {
-                    apply_ui_cursor(
-                        window.as_ref(),
-                        input.cursor,
-                        &mut self.last_ui_cursor,
-                    );
+                    apply_ui_cursor(window.as_ref(), input.cursor, &mut self.last_ui_cursor);
                 }
 
                 if let Some(ui) = self.ui_frontend.as_mut() {
@@ -463,11 +481,7 @@ fn winit_cursor(cursor: UiCursor) -> winit::window::CursorIcon {
     }
 }
 
-fn apply_ui_cursor(
-    window: &Window,
-    cursor: Option<UiCursor>,
-    last_cursor: &mut Option<UiCursor>,
-) {
+fn apply_ui_cursor(window: &Window, cursor: Option<UiCursor>, last_cursor: &mut Option<UiCursor>) {
     let Some(cursor) = cursor else {
         return;
     };
