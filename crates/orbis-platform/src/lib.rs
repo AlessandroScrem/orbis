@@ -153,7 +153,6 @@ fn translate_input_event(event: &Event<()>) -> Option<InputEvent> {
             match delta {
                 MouseScrollDelta::PixelDelta(_position) => None,
                 MouseScrollDelta::LineDelta(x, y) => {
-                    println!("[WINDOW] MouseWheel: {:?}", (x, y));
                     let d = Vec2::new(*x , *y );
                     Some(InputEvent::MouseWheel(d))
                 }
