@@ -1,14 +1,13 @@
-use orbis_app::{App, EditorConnection};
 mod editor_ui;
 use editor_ui::EditorUiFactory;
+use orbis_app::{App, EditorConnection};
 use orbis_engine::Engine;
 use orbis_ui_egui::EguiBackendFactory;
 use orbis_ui_imgui::ImguiBackendFactory;
 
-use clap::crate_version;
-use clap::{AppSettings, Arg};
-
+use clap::{Arg, ArgAction, Command, crate_version};
 use colored::*;
+
 use log::Level;
 use log::LevelFilter;
 use std::env;
@@ -72,76 +71,67 @@ fn init_logger(verbose_count: u64) {
 }
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
-    let args = clap::App::new("App WGPU")
+    let args = Command::new("App WGPU")
         .version(option_env!("VERSION").unwrap_or(crate_version!()))
-        .setting(AppSettings::UnifiedHelpMessage)
-        .setting(AppSettings::DeriveDisplayOrder)
+        .styles(clap_cargo::style::CLAP_STYLING)
         .before_help(
-            "Wgpu App viewer\n\nNavigate with the mouse (left/right click + drag, mouse wheel)",
+            "Wgpu App viewer.\nNavigate with the mouse (left/right click + drag, mouse wheel)",
         )
         .arg(
-            Arg::with_name("FILE")
+            Arg::new("FILE")
                 .required(false)
-                .takes_value(true)
+                .num_args(1)
                 .help("glTF file name"),
         )
         .arg(
-            Arg::with_name("verbose")
+            Arg::new("verbose")
                 .long("verbose")
-                .short("v")
-                .multiple(true)
+                .short('v')
+                .action(ArgAction::Count)
                 .help("Enable verbose logging (log level INFO). Can be repeated up to 3 times to increase log level to DEBUG/TRACE"),
         )
         .arg(
-            Arg::with_name("ASSET_DIR")
+            Arg::new("ASSET_DIR")
                 .long("asset")
-                .takes_value(true)
+                .num_args(1)
                 .value_name("DIR")
                 .help("Asset directory"),
         )
         .arg(
-            Arg::with_name("SIZE")
+            Arg::new("SIZE")
                 .long("size")
-                .short("s")
+                .short('s')
                 .number_of_values(2)
                 .value_names(&["WIDTH", "HEIGHT"])
-                .validator(|value| {
-                    value
-                        .parse::<u32>()
-                        .map(|_| ())
-                        .map_err(|err| err.to_string())
-                })
+                .value_parser(clap::value_parser!(u32))
                 .help("Window size in pixels"),
         )
         .arg(
-            Arg::with_name("UI_BACKEND")
+            Arg::new("UI_BACKEND")
                 .long("ui-backend")
-                .takes_value(true)
-                .possible_values(&["imgui", "egui"])
+                .num_args(1)
+                .value_parser(["imgui", "egui"])
                 .default_value("imgui")
                 .help("UI rendering backend"),
         )
         .get_matches();
 
-    let _source = args.value_of("FILE");
+    let _source = args.get_one::<String>("FILE");
 
-    let (width, height) = match args.values_of("SIZE") {
-        Some(mut values) => (
-            values.next().unwrap().parse::<u32>()?,
-            values.next().unwrap().parse::<u32>()?,
-        ),
+    let (width, height) = match args.get_many::<u32>("SIZE") {
+        Some(mut values) => (*values.next().unwrap(), *values.next().unwrap()),
         None => (2400, 1200),
     };
 
-    init_logger(args.occurrences_of("verbose"));
+    init_logger(u64::from(args.get_count("verbose")));
 
     let (connection, channels) = EditorConnection::new();
     let app = App::new(channels);
     let ui_factory = Box::new(EditorUiFactory::new(connection));
 
     let backend: Box<dyn orbis_ui_wgpu::UiWgpuBackendFactory> =
-        match args.value_of("UI_BACKEND").unwrap_or("imgui") {
-            "egui" => Box::new(EguiBackendFactory),
+        match args.get_one::<String>("UI_BACKEND").map(String::as_str) {
+            Some("egui") => Box::new(EguiBackendFactory),
             _ => Box::new(ImguiBackendFactory),
         };
 
