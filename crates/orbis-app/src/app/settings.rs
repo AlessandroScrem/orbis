@@ -121,8 +121,6 @@ impl Settings {
 fn normalize_recent_path(path: &Path) -> PathBuf {
     let asset_root = crate::asset_path("");
 
-    // Resolve relative inputs against the same working directory, then remove
-    // lexical components such as "." before comparing the two paths.
     let absolute_path = if path.is_absolute() {
         path.to_path_buf()
     } else {
@@ -132,17 +130,21 @@ fn normalize_recent_path(path: &Path) -> PathBuf {
     let absolute_path: PathBuf = absolute_path.components().collect();
     let asset_root: PathBuf = asset_root.components().collect();
 
-    // Canonicalize both paths together to account for symlinks. If either
-    // path does not exist, compare the lexical absolute paths instead.
-    let (absolute_path, asset_root) = match (
+    let (canonical_path, canonical_root) = match (
         fs::canonicalize(&absolute_path),
         fs::canonicalize(&asset_root),
     ) {
-        (Ok(absolute_path), Ok(asset_root)) => (absolute_path, asset_root),
-        _ => (absolute_path, asset_root),
+        (Ok(path), Ok(root)) => (path, root),
+        _ => {
+            return absolute_path
+                .strip_prefix(&asset_root)
+                .map(Path::to_path_buf)
+                .unwrap_or(absolute_path);
+        }
     };
 
-    path.strip_prefix(&asset_root)
+    canonical_path
+        .strip_prefix(&canonical_root)
         .map(Path::to_path_buf)
         .unwrap_or(absolute_path)
 }
