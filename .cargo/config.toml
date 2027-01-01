@@ -2,7 +2,7 @@
 ORBIS_ASSETS_DIR = { value = "assets", force = false,  relative = true }
 
 [alias]
-test-summary = "run -p orbis-test-runner --"
+test-all = "run -p orbis-test-runner --"
 
 [target.x86_64-pc-windows-gnu]
 runner = ["sh", "-c", "WSLENV=\"${WSLENV:+$WSLENV:}ORBIS_ASSETS_DIR/p:CARGO/p\" exec \"$@\"", "--"]
