@@ -35,9 +35,11 @@ During registration, AssetStore creates global IDs and translates each local ref
 
 ## Runtime asset paths
 
-Runtime assets are resolved by `orbis_engine::asset_path()`:
+Runtime asset paths are resolved by `asset_path()` in `orbis-app`:
 
-- When `ORBIS_WORKSPACE_DIR` is set, assets are loaded from `$ORBIS_WORKSPACE_DIR/assets`. The repository's `.cargo/config.toml` sets it to the workspace root for Cargo commands (including `cargo run`, `cargo test`, and release profiles); the VS Code launch configuration also sets it for direct debugger launches.
-- When the variable is absent, assets are loaded from the `assets` directory beside the executable. Release packaging copies the workspace assets into that location.
+- When `ORBIS_ASSETS_DIR` is set, assets are loaded relative to that directory.
+- When the variable is absent, assets are loaded from the `assets` directory beside the executable.
 
-The build does not copy runtime assets into Cargo's `target` directory. The build script still embeds the Engine's small built-in textures into the executable; these are separate from the runtime asset directory. Only the release packaging steps assemble the distribution asset directory. There is no fallback between the two locations.
+The function is crate-private and is used by the application to resolve paths for settings, scenes, and other runtime assets. `orbis-engine` does not provide or use this path-resolution function.
+
+The build does not copy runtime assets into Cargo's `target` directory. Release packaging is responsible for placing the `assets` directory beside the executable. There is no fallback between the two locations.

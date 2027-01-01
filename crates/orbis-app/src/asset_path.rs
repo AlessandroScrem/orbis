@@ -8,15 +8,9 @@ pub(crate) fn asset_path(path: impl AsRef<Path>) -> PathBuf {
         .parent()
         .expect("Orbis executable has no parent directory");
 
-    // 1. Controlla prima a runtime, poi a compile-time (da .cargo/config.toml)
     let env_assets_dir = std::env::var_os("ORBIS_ASSETS_DIR")
         .filter(|v| !v.is_empty())
         .map(PathBuf::from);
-
-    // println!(
-    //     "ORBIS_ASSETS_DIR: {:?}",
-    //     std::env::var("ORBIS_ASSETS_DIR")
-    // );
 
     let root = asset_root(env_assets_dir.as_deref(), executable_dir);
 
