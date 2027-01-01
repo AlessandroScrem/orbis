@@ -4,7 +4,6 @@
 </div>
 
 
-
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE-MIT.txt)
 [![Rust Linux](https://github.com/AlessandroScrem/app/actions/workflows/rust-linux.yml/badge.svg)](https://github.com/AlessandroScrem/app/actions/workflows/rust-linux.yml)
 [![Rust Windows](https://github.com/AlessandroScrem/app/actions/workflows/rust-windows.yml/badge.svg)](https://github.com/AlessandroScrem/app/actions/workflows/rust-windows.yml)
@@ -22,7 +21,6 @@ winit = "0.30.9"
 legion = {version = "0.4.0", features = ["extended-tuple-impls"]}
 cgmath = "0.18.0"
 ```
-
 
 ## Features
 
@@ -57,12 +55,12 @@ cgmath = "0.18.0"
 - [x] Object toggle visiblility 
 - [x] Direct Light shadow
 - [ ] SSAO   
-- [ ] 
+
 
 ## Platforms
  - [x] Windows
- - [ ] Linux
- - [ ] MacOs
+ - [x] Linux (tested on WSL Ubuntu 26.04)
+ - [ ] MacOs (not tested)
 
 ## Documentation
 
@@ -80,34 +78,17 @@ cargo build
 cargo test --workspace --lib
 cargo run -p orbis --release -- -v
 
-// run with options 
-cargo run -p orbis --release -- --help
-cargo run -p orbis --release -- -w<WIDTH> -h<HEIGHT> --verbose
-```
-
-
 ## UI backends
 
-The editor UI is rendered through a selectable backend. Choose it at launch with
-`--ui-backend`:
-
-```bash
 # Dear ImGui (default; includes docking support)
 cargo run -p orbis --release -- --ui-backend imgui
 
 # egui (alternative backend; docking is not currently supported)
 cargo run -p orbis --release -- --ui-backend egui
 
-# Combine the backend option with the usual application arguments
-cargo run -p orbis --release -- scene.gltf --width 1600 --height 900 --ui-backend egui
-
 # Run tests suite
 cargo test-summary
 ```
-
-Available values are `imgui` and `egui`. If the option is omitted, the launcher
-uses `imgui`. Docking is currently an ImGui-specific feature and is not part of
-the toolkit-independent UI interface.
 
 ## Screenshots
 ![Editor](/screenshots/Screenshot_173856.jpg?raw=true "Editor!")
