@@ -1,10 +1,10 @@
 [env]
-ORBIS_ASSETS_DIR = { value = "assets", force = true }
+ORBIS_ASSETS_DIR = { value = "assets", force = false,  relative = true }
 
 [alias]
 test-summary = "run -p orbis-test-runner --"
 
-
 [target.x86_64-pc-windows-gnu]
-linker = "x86_64-w64-mingw32-gcc"
-rustflags = ["-C", "link-arg=-static-libgcc", "-C", "link-arg=-static-libstdc++"]
+runner = ["sh", "-c", "WSLENV=\"${WSLENV:+$WSLENV:}ORBIS_ASSETS_DIR/p:CARGO/p\" exec \"$@\"", "--"]
+# linker = "x86_64-w64-mingw32-gcc"
+# rustflags = ["-C", "link-arg=-static-libgcc", "-C", "link-arg=-static-libstdc++"]

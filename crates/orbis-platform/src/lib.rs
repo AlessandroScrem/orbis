@@ -37,6 +37,7 @@ struct PlatformApplication<A: Application> {
     window: Option<Arc<Window>>,
     last_frame: Instant,
     last_ui_cursor: Option<UiCursor>,
+    #[cfg(target_os = "linux")]
     last_cursor_position: Option<PhysicalPosition<f64>>,
 }
 
@@ -55,6 +56,7 @@ impl<A: Application> PlatformApplication<A> {
             window: None,
             last_frame: Instant::now(),
             last_ui_cursor: None,
+            #[cfg(target_os = "linux")]
             last_cursor_position: None,
         }
     }

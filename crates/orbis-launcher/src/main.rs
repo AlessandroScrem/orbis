@@ -76,51 +76,76 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         .version(option_env!("VERSION").unwrap_or(crate_version!()))
         .setting(AppSettings::UnifiedHelpMessage)
         .setting(AppSettings::DeriveDisplayOrder)
-        .before_help("Wgpu App viewer\n\nNavigate with the mouse (left/right click + drag, mouse wheel)")
-        .arg(Arg::with_name("FILE")
-            .required(false)
-            .takes_value(true)
-            .help("glTF file name"))
-        .arg(Arg::with_name("verbose")
-            .long("verbose")
-            .short("v")
-            .multiple(true)
-            .help("Enable verbose logging (log level INFO). Can be repeated up to 3 times to increase log level to DEBUG/TRACE)"))
-        .arg(Arg::with_name("WIDTH")
-            .long("width")
-            .short("w")
-            .default_value("2400")
-            .help("Width in pixels")
-            .validator(|value| value.parse::<u32>().map(|_| ()).map_err(|err| err.to_string())))
-        .arg(Arg::with_name("UI_BACKEND")
-            .long("ui-backend")
-            .takes_value(true)
-            .possible_values(&["imgui", "egui"])
-            .default_value("imgui")
-            .help("UI rendering backend"))
-        .arg(Arg::with_name("HEIGHT")
-            .long("height")
-            .short("h")
-            .default_value("1200")
-            .help("Height in pixels")
-            .validator(|value| value.parse::<u32>().map(|_| ()).map_err(|err| err.to_string())))
+        .before_help(
+            "Wgpu App viewer\n\nNavigate with the mouse (left/right click + drag, mouse wheel)",
+        )
+        .arg(
+            Arg::with_name("FILE")
+                .required(false)
+                .takes_value(true)
+                .help("glTF file name"),
+        )
+        .arg(
+            Arg::with_name("verbose")
+                .long("verbose")
+                .short("v")
+                .multiple(true)
+                .help("Enable verbose logging (log level INFO). Can be repeated up to 3 times to increase log level to DEBUG/TRACE"),
+        )
+        .arg(
+            Arg::with_name("ASSET_DIR")
+                .long("asset")
+                .takes_value(true)
+                .value_name("DIR")
+                .help("Asset directory"),
+        )
+        .arg(
+            Arg::with_name("SIZE")
+                .long("size")
+                .short("s")
+                .number_of_values(2)
+                .value_names(&["WIDTH", "HEIGHT"])
+                .validator(|value| {
+                    value
+                        .parse::<u32>()
+                        .map(|_| ())
+                        .map_err(|err| err.to_string())
+                })
+                .help("Window size in pixels"),
+        )
+        .arg(
+            Arg::with_name("UI_BACKEND")
+                .long("ui-backend")
+                .takes_value(true)
+                .possible_values(&["imgui", "egui"])
+                .default_value("imgui")
+                .help("UI rendering backend"),
+        )
         .get_matches();
 
     let _source = args.value_of("FILE");
 
-    let width: u32 = args.value_of("WIDTH").unwrap().parse().unwrap();
-    let height: u32 = args.value_of("HEIGHT").unwrap().parse().unwrap();
+    let (width, height) = match args.values_of("SIZE") {
+        Some(mut values) => (
+            values.next().unwrap().parse::<u32>()?,
+            values.next().unwrap().parse::<u32>()?,
+        ),
+        None => (2400, 1200),
+    };
 
     init_logger(args.occurrences_of("verbose"));
 
     let (connection, channels) = EditorConnection::new();
     let app = App::new(channels);
     let ui_factory = Box::new(EditorUiFactory::new(connection));
+
     let backend: Box<dyn orbis_ui_wgpu::UiWgpuBackendFactory> =
         match args.value_of("UI_BACKEND").unwrap_or("imgui") {
             "egui" => Box::new(EguiBackendFactory),
             _ => Box::new(ImguiBackendFactory),
         };
+
     let engine = Engine::new_with_ui_backend_factory(app, backend);
+
     orbis_platform::run(engine, ui_factory, width, height)
 }

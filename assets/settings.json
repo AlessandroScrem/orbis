@@ -1,12 +1,12 @@
 {
   "recent_files": [
     {
-      "name": "shader_ball.json",
-      "path": "scenes\\shader_ball.json"
+      "name": "scena1.json",
+      "path": "scenes/scena1.json"
     },
     {
-      "name": "scena1.json",
-      "path": "scenes\\scena1.json"
+      "name": "shader_ball.json",
+      "path": "scenes/shader_ball.json"
     }
   ]
 }
