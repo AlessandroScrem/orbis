@@ -23,7 +23,7 @@ impl From<PathBuf> for RecentFile {
 
         Self {
             name,
-            path: path.to_string_lossy().into_owned(),
+            path: path.to_string_lossy().replace('\\', "/"),
         }
     }
 }
