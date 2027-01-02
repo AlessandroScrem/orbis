@@ -281,7 +281,7 @@ impl BindgroupCache {
                     resource: buffer_cache.get(BufferKind::Selection).as_entire_binding(),
                 }],
                 label: Some("Selection Bind Group"),
-            })
+            }),
         }
     }
 }
