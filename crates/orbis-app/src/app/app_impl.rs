@@ -121,15 +121,12 @@ impl Application for App {
                 view: self.camera.get_view_mat().into(),
                 projection: self.camera.get_projection_mat().into(),
             },
-            selected: if self.selected.len() == 1 {
-                self.selected
-                    .iter()
-                    .next()
-                    .copied()
-                    .map(|entity| RenderObjectId(entity.as_raw_u64()))
-            } else {
-                None
-            },
+            selected: self
+                .selected
+                .iter()
+                .copied()
+                .map(|entity| RenderObjectId(entity.as_raw_u64()))
+                .collect(),
         }
     }
 }
