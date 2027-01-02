@@ -11,6 +11,14 @@ struct Globals {
 
 @group(1) @binding(1) var<uniform> globals: Globals;
 
+struct Selection {
+    count: u32,
+    _padding: u32,
+    ids: array<vec2<u32>>,
+};
+
+@group(2) @binding(0) var<storage, read> selection: Selection;
+
 struct VSOut {
   @builtin(position) pos : vec4<f32>,
   @location(0) uv : vec2<f32>,
@@ -37,7 +45,12 @@ fn vs_main(@builtin(vertex_index) vid : u32) -> VSOut {
 @group(0) @binding(1) var t_mask: texture_2d<u32>;
 
 fn is_selected(color: vec2<u32>) -> bool {
-    return color.r == globals.selected_entity_id_low && color.g == globals.selected_entity_id_high;
+    for (var index = 0u; index < selection.count; index += 1u) {
+        if (all(color == selection.ids[index])) {
+            return true;
+        }
+    }
+    return false;
 }
 
 
