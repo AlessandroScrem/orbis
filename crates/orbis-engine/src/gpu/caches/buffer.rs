@@ -15,6 +15,10 @@ use crate::assets::LinesVertexData;
 pub const MAX_INSTANCES: usize = 1000;
 pub const MAX_LINE_VERTICES: usize = 100000;
 
+const SELECTION_HEADER_SIZE: usize = 2 * size_of::<u32>();
+const SELECTION_ID_SIZE: usize = size_of::<[u32; 2]>();
+const SELECTION_INITIAL_SIZE: usize = SELECTION_HEADER_SIZE + SELECTION_ID_SIZE;
+
 const RED: [f32; 3] = [1.0, 0.0, 0.0];
 const GREEN: [f32; 3] = [0.0, 1.0, 0.0];
 const BLUE: [f32; 3] = [0.0, 0.0, 1.0];
@@ -53,7 +57,7 @@ impl BufferKind {
             BufferKind::Lights => size_of::<LightsUniform>(),
             BufferKind::Light => size_of::<LightUniform>(),
             BufferKind::Axis => size_of::<AxisData>(),
-            BufferKind::Selection => 8 + size_of::<[u32; 2]>(),
+            BufferKind::Selection => SELECTION_INITIAL_SIZE,
         }
     }
 }
@@ -104,7 +108,7 @@ impl BufferCache {
             let limits = device.limits();
             let max_size =
                 (limits.max_storage_buffer_binding_size as u64).min(limits.max_buffer_size);
-            let max_capacity = (max_size.saturating_sub(8) / 8) as usize;
+            let max_capacity = (max_size.saturating_sub(SELECTION_HEADER_SIZE as u64) / SELECTION_ID_SIZE as u64) as usize;
             let capacity = required_capacity
                 .checked_next_power_of_two()
                 .unwrap_or(required_capacity)
@@ -115,7 +119,7 @@ impl BufferCache {
                 "Selection buffer exceeds the device storage-buffer limit"
             );
 
-            let size = 8 + capacity * size_of::<[u32; 2]>();
+            let size = SELECTION_HEADER_SIZE + capacity * SELECTION_ID_SIZE;
 
             self.buffers[BufferKind::Selection as usize] =
                 device.create_buffer(&wgpu::BufferDescriptor {
@@ -191,7 +195,7 @@ impl BufferCache {
             }),
             BufferKind::Selection => device.create_buffer(&wgpu::BufferDescriptor {
                 label: Some("Selected Objects Storage Buffer"),
-                size: (8 + size_of::<[u32; 2]>()) as u64,
+                size: SELECTION_INITIAL_SIZE as u64,
                 usage: wgpu::BufferUsages::STORAGE | wgpu::BufferUsages::COPY_DST,
                 mapped_at_creation: false,
             }),
