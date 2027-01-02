@@ -1,6 +1,8 @@
 use crate::{
     assets::VertexInstance,
-    renderer::uniform::{CameraUniform, GlobalUniform, LightUniform, LightsUniform},
+    renderer::uniform::{
+        CameraUniform, GlobalUniform, LightUniform, LightsUniform, RenderObjectId,
+    },
 };
 
 use strum::IntoEnumIterator;
@@ -11,6 +13,7 @@ use wgpu::util::DeviceExt;
 use crate::assets::LinesVertexData;
 pub const MAX_INSTANCES: usize = 1000;
 pub const MAX_LINE_VERTICES: usize = 100000;
+pub const MAX_SELECTED_OBJECTS: usize = 1024;
 
 const RED: [f32; 3] = [1.0, 0.0, 0.0];
 const GREEN: [f32; 3] = [0.0, 1.0, 0.0];
@@ -37,6 +40,7 @@ pub enum BufferKind {
     Axis,
     Instances,
     Lines,
+    Selection,
 }
 
 impl BufferKind {
@@ -49,6 +53,7 @@ impl BufferKind {
             BufferKind::Lights => size_of::<LightsUniform>(),
             BufferKind::Light => size_of::<LightUniform>(),
             BufferKind::Axis => size_of::<AxisData>(),
+            BufferKind::Selection => size_of::<RenderObjectId>(),
         }
     }
 }
@@ -124,6 +129,11 @@ impl BufferCache {
                 size: (std::mem::size_of::<LinesVertexData>() * MAX_LINE_VERTICES) as u64, // TODO! dynamic
                 usage: wgpu::BufferUsages::VERTEX | wgpu::BufferUsages::COPY_DST,
                 mapped_at_creation: false,
+            }),
+            BufferKind::Selection => device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
+                label: Some("Selected Buffer"),
+                contents: &[RenderObjectId::default(); MAX_SELECTED_OBJECTS],
+                usage: wgpu::BufferUsages::STORAGE | wgpu::BufferUsages::COPY_DST,
             }),
         }
     }
