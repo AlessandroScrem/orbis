@@ -436,6 +436,7 @@ fn create_pipeline(
             let layouts = [
                 Some(gpu_resource_manager.get_bindgroup_layout(BindgroupLayoutKind::EntityId)), //0
                 Some(gpu_resource_manager.get_bindgroup_layout(BindgroupLayoutKind::PerFrame)), //1
+                Some(gpu_resource_manager.get_bindgroup_layout(BindgroupLayoutKind::Selection)), //2
             ];
 
             let render_pipeline_layout =
