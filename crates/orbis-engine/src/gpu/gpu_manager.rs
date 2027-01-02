@@ -89,6 +89,24 @@ impl GpuManager {
         self.buffer_cache.write(queue, kind, data);
     }
 
+    pub fn update_selection(
+        &mut self,
+        gpu: &GpuContextRef,
+        selected: &[crate::renderer::RenderObjectId],
+    ) {
+        if self
+            .buffer_cache
+            .write_selection(gpu.device, gpu.queue, selected)
+        {
+            self.bindgroup_cache.refresh_selection(
+                gpu,
+                &self.buffer_cache,
+                &self.framebuffer_cache,
+                &self.layout_cache,
+            );
+        }
+    }
+
     pub fn get_ibl_skybox_bg(&self, blur_flag: bool) -> &wgpu::BindGroup {
         if blur_flag {
             self.bindgroup_cache.get(BindgroupKind::SkyboxBlur)

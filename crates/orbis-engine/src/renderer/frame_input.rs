@@ -8,5 +8,5 @@ use crate::renderer::uniform::CameraFrame;
 pub struct RenderFrameInput<'a> {
     pub render_objects: &'a RenderObjects,
     pub camera: CameraFrame,
-    pub selected: Option<RenderObjectId>,
+    pub selected: Vec<RenderObjectId>,
 }

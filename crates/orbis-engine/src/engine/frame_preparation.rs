@@ -10,7 +10,7 @@ pub(crate) fn prepare_frame_data(
     gpu_context: &GpuContext,
     gpu_surface: &GpuSurface,
     gpu_cache: &GpuCache,
-    gpu_manager: &GpuManager,
+    gpu_manager: &mut GpuManager,
 ) -> FrameData {
     let RenderFrameInput {
         render_objects,
@@ -20,10 +20,11 @@ pub(crate) fn prepare_frame_data(
     let frame = FrameBuilder::prepare(render_objects, asset_store, gpu_cache);
     let config = gpu_surface.get_config();
     let camera_uniform = CameraUniform::from_frame(&camera, (config.width, config.height));
-    let global_uniform = GlobalUniform::from_render_settings(
-        &render_objects.settings,
-        selected.map(|id| id.0).unwrap_or(0),
-    );
+    let selected_id = selected.first().map_or(0, |id| id.0);
+    let global_uniform =
+        GlobalUniform::from_render_settings(&render_objects.settings, selected_id);
+
+    gpu_manager.update_selection(&gpu_context.as_ref(), &selected);
 
     gpu_manager.update_buffer(
         &gpu_context.queue,

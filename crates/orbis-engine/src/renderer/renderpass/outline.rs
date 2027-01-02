@@ -28,7 +28,7 @@ impl RenderPass for OutlinePass {
         ctx: &mut RenderContext,
         frame: &FrameData,
     ) {
-        if frame.tasks.selected_object.is_none() {
+        if frame.tasks.selected_object.is_empty() {
             return;
         }
 
@@ -59,6 +59,7 @@ impl RenderPass for OutlinePass {
             &[],
         );
         renderpass.set_bind_group(1, ctx.bindgroup(BindgroupKind::Perframe), &[]);
+        renderpass.set_bind_group(2, ctx.bindgroup(BindgroupKind::Selection), &[]);
         renderpass.draw(0..3, 0..1);
     }
 }
