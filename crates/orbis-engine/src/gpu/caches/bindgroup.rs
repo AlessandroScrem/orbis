@@ -16,6 +16,7 @@ pub enum BindgroupKind {
     PbrMap,
     Skybox,
     SkyboxBlur,
+    Selection,
 }
 
 pub struct BindgroupCache {
@@ -72,6 +73,16 @@ impl BindgroupCache {
             layouts,
             BindgroupKind::PbrMap,
         );
+    }
+
+    pub(crate) fn refresh_selection(
+        &mut self,
+        gpu: &GpuContextRef,
+        buffer_cache: &BufferCache,
+        layouts: &BindgroupLayoutCache,
+    ) {
+        self.bg[BindgroupKind::Selection as usize] =
+            Self::create(gpu, buffer_cache, &FramebufferCache::empty_placeholder(), layouts, BindgroupKind::Selection);
     }
 }
 
