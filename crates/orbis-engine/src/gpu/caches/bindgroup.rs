@@ -79,10 +79,16 @@ impl BindgroupCache {
         &mut self,
         gpu: &GpuContextRef,
         buffer_cache: &BufferCache,
+        framebuffer_cache: &FramebufferCache,
         layouts: &BindgroupLayoutCache,
     ) {
-        self.bg[BindgroupKind::Selection as usize] =
-            Self::create(gpu, buffer_cache, &FramebufferCache::empty_placeholder(), layouts, BindgroupKind::Selection);
+        self.bg[BindgroupKind::Selection as usize] = Self::create(
+            gpu,
+            buffer_cache,
+            framebuffer_cache,
+            layouts,
+            BindgroupKind::Selection,
+        );
     }
 }
 
@@ -268,6 +274,14 @@ impl BindgroupCache {
                     label: Some("Dummy SkyboxBlur BindGroup"),
                 })
             }
+            BindgroupKind::Selection => gpu.device.create_bind_group(&wgpu::BindGroupDescriptor {
+                layout: layouts.get(BindgroupLayoutKind::Selection),
+                entries: &[wgpu::BindGroupEntry {
+                    binding: 0,
+                    resource: buffer_cache.get(BufferKind::Selection).as_entire_binding(),
+                }],
+                label: Some("Selection Bind Group"),
+            })
         }
     }
 }
