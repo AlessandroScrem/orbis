@@ -101,15 +101,21 @@ impl BufferCache {
         let mut resized = false;
 
         if required_capacity > self.selection_capacity {
-            let capacity = required_capacity.next_power_of_two();
-            let size = 8 + capacity * size_of::<[u32; 2]>();
             let limits = device.limits();
+            let max_size =
+                (limits.max_storage_buffer_binding_size as u64).min(limits.max_buffer_size);
+            let max_capacity = (max_size.saturating_sub(8) / 8) as usize;
+            let capacity = required_capacity
+                .checked_next_power_of_two()
+                .unwrap_or(required_capacity)
+                .min(max_capacity);
 
             assert!(
-                size as u64 <= limits.max_storage_buffer_binding_size as u64
-                    && size as u64 <= limits.max_buffer_size,
+                capacity >= required_capacity,
                 "Selection buffer exceeds the device storage-buffer limit"
             );
+
+            let size = 8 + capacity * size_of::<[u32; 2]>();
 
             self.buffers[BufferKind::Selection as usize] =
                 device.create_buffer(&wgpu::BufferDescriptor {
