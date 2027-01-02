@@ -42,4 +42,8 @@ Runtime asset paths are resolved by `asset_path()` in `orbis-app`:
 
 The function is crate-private and is used by the application to resolve paths for settings, scenes, and other runtime assets. `orbis-engine` does not provide or use this path-resolution function.
 
+The asset root is discovered once per process and cached. Each call only joins the requested relative path to that cached root; it does not query the executable location or environment again.
+
+Persistent scene asset references (for example, model references) remain relative to the asset directory. They are resolved to filesystem paths only when the application needs to read or write the corresponding files. Paths selected outside the asset directory remain external filesystem paths.
+
 The build does not copy runtime assets into Cargo's `target` directory. Release packaging is responsible for placing the `assets` directory beside the executable. There is no fallback between the two locations.
