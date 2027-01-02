@@ -38,7 +38,7 @@ pub struct DrawStats {
 #[derive(Default)]
 pub struct FrameTasks {
     pub axis_enable: bool,
-    pub selected_object: Option<RenderObjectId>,
+    pub selected_object: Vec<RenderObjectId>,
     pub skybox_enable: bool,
     pub skybox_blur: bool,
     pub build_mips_cp: bool,
