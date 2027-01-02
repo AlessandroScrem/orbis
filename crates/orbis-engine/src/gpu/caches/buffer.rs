@@ -108,7 +108,8 @@ impl BufferCache {
             let limits = device.limits();
             let max_size =
                 (limits.max_storage_buffer_binding_size as u64).min(limits.max_buffer_size);
-            let max_capacity = (max_size.saturating_sub(SELECTION_HEADER_SIZE as u64) / SELECTION_ID_SIZE as u64) as usize;
+            let max_capacity = (max_size.saturating_sub(SELECTION_HEADER_SIZE as u64)
+                / SELECTION_ID_SIZE as u64) as usize;
             let capacity = required_capacity
                 .checked_next_power_of_two()
                 .unwrap_or(required_capacity)
